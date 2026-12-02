@@ -3,19 +3,70 @@ import { describe, expect, it } from "vitest";
 import { MethodComparison } from "./MethodComparison.js";
 import type { ComparisonMethod } from "./types.js";
 
-const methods: ComparisonMethod[] = [{
-  name: "PLS", id: "models.pls", family: "Regression", documentation: "methods/pls.html",
-  scenarios: [{ id: "wide", label: "12 × 60", reference: { name: "sklearn", language: "Python", version: "1.5", status: "Reference" },
-    native: { name: "Scalar", language: "C++", status: "Qualified", referenceDelta: { value: 0, metric: "RMSE" }, milliseconds: 0 },
-    libraries: [{ name: "pls", language: "R", status: "Informational" }], variants: [{ name: "WASM", language: "JS", status: "Not run" }] }],
-}];
+const methods: ComparisonMethod[] = [
+  {
+    name: "PLS",
+    id: "models.pls",
+    family: "Regression",
+    documentation: "methods/pls.html",
+    scenarios: [
+      {
+        id: "wide",
+        label: "12 × 60",
+        reference: {
+          name: "sklearn",
+          language: "Python",
+          version: "1.5",
+          status: "Reference",
+        },
+        native: {
+          name: "Scalar",
+          language: "C++",
+          status: "Qualified",
+          referenceDelta: { value: 0, metric: "RMSE" },
+          milliseconds: 0,
+        },
+        libraries: [{ name: "pls", language: "R", status: "Informational" }],
+        variants: [{ name: "WASM", language: "JS", status: "Not run" }],
+      },
+    ],
+  },
+];
 describe("MethodComparison", () => {
   it("displays all comparison groups, including exact zeros and absent measurements", () => {
-    const html = renderToStaticMarkup(<MethodComparison methods={methods} selection={{ method: "models.pls", scenario: "wide", metric: "delta" }} onSelect={() => {}} />);
-    for (const text of ["0 RMSE", "0 ms", "—", "12 × 60", "Canonical reference", "Other libraries", "Methods bindings &amp; build variants", "sklearn", "WASM", "Not run", "1.5", "methods/pls.html"]) expect(html).toContain(text);
+    const html = renderToStaticMarkup(
+      <MethodComparison
+        methods={methods}
+        selection={{ method: "models.pls", scenario: "wide", metric: "delta" }}
+        onSelect={() => {}}
+      />,
+    );
+    for (const text of [
+      "0 RMSE",
+      "0 ms",
+      "—",
+      "12 × 60",
+      "Canonical reference",
+      "Other libraries",
+      "Methods bindings &amp; build variants",
+      "sklearn",
+      "WASM",
+      "Not run",
+      "1.5",
+      "methods/pls.html",
+    ])
+      expect(html).toContain(text);
   });
   it("supports catalog entries with no measured scenario", () => {
-    const html = renderToStaticMarkup(<MethodComparison methods={[{ id: "original", name: "Original", family: "Models", scenarios: [] }]} selection={{ method: "original", scenario: "", metric: "score" }} onSelect={() => {}} />);
+    const html = renderToStaticMarkup(
+      <MethodComparison
+        methods={[
+          { id: "original", name: "Original", family: "Models", scenarios: [] },
+        ]}
+        selection={{ method: "original", scenario: "", metric: "score" }}
+        onSelect={() => {}}
+      />,
+    );
     expect(html).toContain("No scenario was measured");
   });
 });
