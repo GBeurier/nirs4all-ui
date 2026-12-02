@@ -1,9 +1,13 @@
+export type ComparisonCheck = "pass" | "fail" | "informational" | "unavailable";
+
 /** All measurements, operands and verdicts are supplied by the scientific owner. */
 export interface ComparisonMeasurement {
   name: string;
   language: string;
   version?: string;
   status: string;
+  referenceCheck?: ComparisonCheck;
+  nativeCheck?: ComparisonCheck;
   referenceDelta?: ComparisonValue;
   nativeDelta?: ComparisonValue;
   score?: ComparisonValue;
@@ -17,11 +21,18 @@ export interface ComparisonValue {
   value: number;
   metric: string;
   tolerance?: number;
+  acceptance?: "minimum" | "maximum";
 }
 
 export interface ComparisonScenario {
   id: string;
   label: string;
+  /** Generator seed for the dataset, when recorded. */
+  seed?: number;
+  /** Seed of a stochastic algorithm; separate from the dataset generator. */
+  algorithmSeed?: number;
+  seedPolicy?: "fixed" | "unrecorded" | "varies";
+  stochastic?: boolean;
   reference?: ComparisonMeasurement;
   native?: ComparisonMeasurement;
   libraries: ComparisonMeasurement[];
