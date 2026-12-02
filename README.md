@@ -391,3 +391,15 @@ python scripts/sync-studio-presets.py --studio ../nirs4all-studio
 `getStudioPipelinePresets()` returns independent copies of all ten defaults and
 both task variants. Studio checks the snapshot against its authored YAML hashes;
 Repository checks its recipes against the same shared data before rendering.
+
+### Method comparison table
+
+Import `MethodComparison` from `nirs4all-ui/methodComparison` and the stylesheet
+`nirs4all-ui/assets/methodComparison.css`. A vanilla host can call
+`mountMethodComparison(element, props)` from the browser entry. Supply method IDs,
+documentation URLs and scenarios with their reference, native result, other
+libraries and build/binding records. The host owns the selected method, scenario
+and metric through `selection` and `onSelect`. Provide numeric values with their
+metric and comparison operand. Absent measurements render as a dash. Library
+versions, timing statistics, sample counts, tolerances and status come from the
+host's evidence artifact. The component performs no scientific comparison.

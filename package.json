@@ -1,6 +1,6 @@
 {
   "name": "nirs4all-ui",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "Shared React UI components, visual assets, and pure view-model helpers for nirs4all apps.",
   "type": "module",
   "license": "(CECILL-2.1 OR AGPL-3.0-or-later)",
@@ -135,6 +135,10 @@
     "./pipelineEditor": {
       "types": "./dist/pipelineEditor/index.d.ts",
       "import": "./dist/pipelineEditor/index.js"
+    },
+    "./methodComparison": {
+      "types": "./dist/methodComparison/index.d.ts",
+      "import": "./dist/methodComparison/index.js"
     }
   },
   "scripts": {
