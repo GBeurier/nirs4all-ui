@@ -69,11 +69,11 @@ export function MethodComparison({ methods, selection, onSelect }: MethodCompari
   return <section className="n4mc" aria-label="Method comparison browser">
     <div className="n4mc-tools">
       <label className="n4mc-search">Find a method<input type="search" value={query} placeholder="Search by name or method ID" onChange={event => { setQuery(event.target.value); reset(); }} /></label>
-      <label>Family<select value={family} onChange={event => { setFamily(event.target.value); reset(); }}><option value="">All families</option>{families.map(f => <option key={f}>{f}</option>)}</select></label>
-      <label>Show metric<select value={selection.metric} onChange={event => onSelect({ ...selection, metric: event.target.value as ComparisonMetric })}>{Object.entries(metricTitles).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
-      <label>Sort by<select value={order} onChange={event => { setOrder(event.target.value); reset(); }}><option value="catalog">Catalog order</option><option value="az">Method name</option><option value="measured">Scenario count</option></select></label>
+      <label>Family<select aria-label="Family" value={family} onChange={event => { setFamily(event.target.value); reset(); }}><option value="">All families</option>{families.map(f => <option key={f}>{f}</option>)}</select></label>
+      <label>Show metric<select aria-label="Show metric" value={selection.metric} onChange={event => onSelect({ ...selection, metric: event.target.value as ComparisonMetric })}>{Object.entries(metricTitles).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
+      <label>Sort by<select aria-label="Sort by" value={order} onChange={event => { setOrder(event.target.value); reset(); }}><option value="catalog">Catalog order</option><option value="az">Method name</option><option value="measured">Scenario count</option></select></label>
     </div>
-    <div className="n4mc-summary" aria-live="polite"><strong>{filtered.length} methods</strong><span>{filtered.length ? `Showing ${start + 1}–${Math.min(start + pageSize, filtered.length)}` : "No results"}</span></div>
+    <div className="n4mc-summary" aria-live="polite"><strong>{filtered.length} entries</strong><span>{filtered.length ? `Showing ${start + 1}–${Math.min(start + pageSize, filtered.length)}` : "No results"}</span></div>
     {filtered.length > 0 ? <div className="n4mc-scroll" role="region" aria-label="Method list" tabIndex={0}><table className="n4mc-list">
       <caption>Native methods with their reference, primary native build and available comparison records.</caption>
       <thead><tr>{["Method", "Canonical reference", "Native build", metricTitles[selection.metric], "Other libraries", "Bindings / variants"].map(title => <th scope="col" key={title}>{title}</th>)}</tr></thead>
@@ -92,7 +92,7 @@ export function MethodComparison({ methods, selection, onSelect }: MethodCompari
         </tr>
         {open && <tr><td colSpan={6} className="n4mc-expanded"><div id={panel}>
           <div className="n4mc-detailbar"><div><strong>{method.name}</strong><small>{method.id}</small></div>
-            {s && <label>Scenario<select value={s.id} onChange={event => onSelect({ ...selection, scenario: event.target.value })}>{method.scenarios.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>}
+            {s && <label>Scenario<select aria-label="Scenario" value={s.id} onChange={event => onSelect({ ...selection, scenario: event.target.value })}>{method.scenarios.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>}
             {method.documentation && <a href={method.documentation}>Method documentation ↗</a>}
           </div>{method.evidenceNote && <p>{method.evidenceNote}</p>}
           {s ? <DetailsTable scenario={s} /> : <p>No scenario was measured for this method in this evidence set.</p>}
