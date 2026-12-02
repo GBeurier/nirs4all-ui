@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { ComparisonMetric, ComparisonScenario } from "./types.js";
 import {
-  comparatorRows,
   metricTitles,
   scenarioWarnings,
   type MethodEvidence,
@@ -169,14 +168,7 @@ export function QuickView({
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const { method } = evidence;
-  const [id, setId] = useState(
-    () =>
-      (
-        method.scenarios.find((s) =>
-          comparatorRows(s).some((r) => r.measurement.milliseconds != null),
-        ) ?? method.scenarios[0]
-      )?.id ?? "",
-  );
+  const [id, setId] = useState(method.scenarios[0]?.id ?? "");
   const scenario = method.scenarios.find((s) => s.id === id);
   useEffect(() => {
     const element = dialog.current;

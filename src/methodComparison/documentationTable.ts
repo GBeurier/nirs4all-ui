@@ -1,3 +1,9 @@
+import {
+  languageIcons,
+  shortName,
+  signedMilliseconds,
+  timingGap,
+} from "./measurementDisplay.js";
 /** Static scientific table for documentation hosts. All measures and checks come from the owner. */
 import {
   comparatorRows,
@@ -12,19 +18,6 @@ import type {
   ComparisonValue,
 } from "./types.js";
 
-const languageIcons: Record<string, string> = {
-  "c++": "cplusplus",
-  cxx: "cplusplus",
-  cpp: "cplusplus",
-  python: "python",
-  r: "r",
-  rust: "rust",
-  js: "javascript",
-  javascript: "javascript",
-  "js/wasm": "wasm",
-  octave: "octave",
-  matlab: "matlab",
-};
 const outcomes = {
   pass: ["✓", "Pass"],
   fail: ["×", "Fail"],
@@ -84,7 +77,7 @@ function result(
   baseline: boolean,
 ): string {
   const [glyph, caption] = baseline
-    ? ["◆", "Basis"]
+    ? ["◆", "Reference"]
     : outcome
       ? outcomes[outcome]
       : ["·", row.status.split(" · ")[0] || "Unrecorded"];
@@ -93,19 +86,6 @@ function result(
 }
 
 type TableMode = "documentation" | "detail" | "quick";
-
-function shortName(name: string): string {
-  const aliases: Record<string, string> = {
-    "Portable libn4m (variant timing run)": "Portable (timing run)",
-    "BLAS + OpenMP libn4m": "BLAS + OpenMP",
-    "OpenMP libn4m": "OpenMP",
-    "BLAS libn4m": "BLAS",
-    "@nirs4all/methods": "n4m (WASM)",
-  };
-  return (
-    aliases[name] ?? (/^[\w.]+::\w+$/.test(name) ? name.split("::")[1]! : name)
-  );
-}
 
 export function renderDocumentationTable(
   scenario: ComparisonScenario,
@@ -116,8 +96,7 @@ export function renderDocumentationTable(
   if (!rows.length) return "";
   const records = rows.map((row) => row.measurement);
   const basis = comparisonBasis(scenario);
-  const fields: MetricKey[] =
-    mode === "documentation" || metric === "score" ? ["score"] : [];
+  const fields: MetricKey[] = ["score"];
   if (basis) fields.push(basis.field);
   const titles = {
     score: "Score",
@@ -127,12 +106,23 @@ export function renderDocumentationTable(
   const labels = fields.map((field) => titles[field]);
   const maxTime = Math.max(0, ...records.map((row) => row.milliseconds ?? 0));
   const common = fields.map((key) => commonMetric(records, key));
+  const focusField =
+    metric === "score"
+      ? "score"
+      : metric === "delta"
+        ? basis?.field
+        : undefined;
   const headings = labels
     .map(
       (label, i) =>
-        `<th scope="col" class="n4-ledger-number-heading" title="${fields[i] === "score" ? "Score" : escapeHtml("Difference from " + basis?.row.name)}">${label}</th>`,
+        `<th scope="col" class="n4-ledger-number-heading${fields[i] === focusField ? " is-highlighted" : ""}" title="${fields[i] === "score" ? "Score" : escapeHtml("Difference from " + basis?.row.name)}">${label}</th>`,
     )
     .join("");
+  const showTimingGap =
+    !!basis &&
+    records.some(
+      (row) => row !== basis.row && timingGap(row, basis.row) !== undefined,
+    );
   const body = rows
     .map(({ role, measurement: row }) => {
       const name = escapeHtml(row.name),
@@ -164,7 +154,7 @@ export function renderDocumentationTable(
       const values = fields
         .map(
           (field, i) =>
-            `<td class="n4-ledger-num">${measured(row[field], common[i])}</td>`,
+            `<td class="n4-ledger-num${field === focusField ? " is-highlighted" : ""}">${measured(row[field], common[i])}</td>`,
         )
         .join("");
       const timing =
@@ -175,10 +165,15 @@ export function renderDocumentationTable(
         .filter(Boolean)
         .join(" · ");
       const outcome = basis && row !== basis.row ? row[basis.gate] : undefined;
+      const gap =
+        basis && row !== basis.row ? timingGap(row, basis.row) : undefined;
+      const gapCell = showTimingGap
+        ? `<td class="n4-ledger-num">${gap == null ? "—" : `<span title="${gap} ms">${signedMilliseconds(gap)}</span>`}</td>`
+        : "";
       return `<tr data-implementation="${name}" class="n4mc-row-${role} role-${role}${outcome === "fail" ? " has-failure" : ""}"><th scope="row">
       <span class="n4-ledger-id" title="${escapeHtml([row.name, row.note].filter(Boolean).join(" · "))}"><span class="n4-ledger-icon">${mark}</span><span><b>${escapeHtml(shortName(row.name))}</b><small>${info}<span class="n4-ledger-mobile-role"> · ${roleLabel}</span></small></span></span></th>
       <td>${roleText}</td>${values}
-      <td class="n4-ledger-num"><span class="n4mc-ms" title="${escapeHtml(stat)}">${timing}</span>${bar}${stat && mode === "documentation" ? `<small>${escapeHtml(stat)}</small>` : ""}</td><td>${result(row, outcome, row === basis?.row)}</td></tr>`;
+      <td class="n4-ledger-num${metric === "time" ? " is-highlighted" : ""}"><span class="n4mc-ms" title="${escapeHtml(stat)}">${timing}</span>${bar}${stat ? `<small>${escapeHtml(stat)}</small>` : ""}</td>${gapCell}<td>${result(row, outcome, row === basis?.row)}</td></tr>`;
     })
     .join("");
   const key = common.flatMap((metric, i) =>
@@ -190,8 +185,8 @@ export function renderDocumentationTable(
         ? `<strong>${basis.gate === "nativeCheck" ? "Native baseline" : "Reference"}</strong> · ${escapeHtml(basis.row.name)} <span>${escapeHtml([basis.row.language, basis.row.version].filter(Boolean).join(" · "))}</span>`
         : "Comparison basis unavailable"
     }${scenario.basisNote ? `<small>${escapeHtml(scenario.basisNote)}</small>` : ""}</div>
-    <div class="n4-ledger-scroll" role="region" aria-label="Implementation measurements" tabindex="0"><table aria-label="Implementation measurements for ${escapeHtml(scenario.label)}"><thead><tr><th scope="col">Implementation</th><th scope="col">Role</th>${headings}<th scope="col" class="n4-ledger-number-heading" title="Recorded wall time. Bars use the largest measured time in this scenario.">Wall time</th><th scope="col">Outcome</th></tr></thead><tbody>${body}</tbody></table></div>
-    ${key.length ? `<div class="n4-ledger-key">${key.join("")}</div>` : ""}</div>${mode === "quick" ? "" : thirdPartyMatrix(scenario, mode === "detail")}`;
+    <div class="n4-ledger-scroll" role="region" aria-label="Implementation measurements" tabindex="0"><table aria-label="Implementation measurements for ${escapeHtml(scenario.label)}"><thead><tr><th scope="col">Implementation</th><th scope="col">Role</th>${headings}<th scope="col" class="n4-ledger-number-heading" title="Recorded wall time. Bars use the largest measured time in this scenario.">Wall time</th>${showTimingGap ? '<th scope="col" class="n4-ledger-number-heading" title="Implementation wall time minus reference wall time.">Time gap</th>' : ""}<th scope="col">Outcome</th></tr></thead><tbody>${body}</tbody></table></div>
+    ${key.length ? `<div class="n4-ledger-key">${key.join("")}</div>` : ""}</div>${thirdPartyMatrix(scenario, mode === "detail")}`;
 }
 
 function thirdPartyMatrix(

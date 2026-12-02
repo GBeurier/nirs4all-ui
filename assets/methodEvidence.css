@@ -402,9 +402,6 @@
 .n4-ledger-quick .n4-ledger-key {
   border-top: 1px solid var(--n4-line);
 }
-.n4-ledger-detail:not(.focus-time) .n4-ledger-bar {
-  display: none;
-}
 .n4-ledger-quick .n4-ledger-result[open] > div {
   max-width: 9rem;
 }
@@ -500,4 +497,20 @@
 .n4-pair-identity .n4-lang {
   width: 13px;
   height: 13px;
+}
+
+.n4-ledger td.is-highlighted,
+.n4-ledger th.is-highlighted {
+  background: color-mix(in srgb, #00a5ca 6%, transparent);
+}
+.n4-ledger-quick .n4-ledger-scroll table {
+  min-width: 580px;
+}
+@media (max-width: 550px) {
+  .n4-ledger-quick .n4-ledger-scroll table {
+    min-width: 490px;
+  }
+  .n4-ledger-quick .n4-ledger-scroll {
+    padding-bottom: 5px;
+  }
 }

@@ -12,6 +12,10 @@ export interface ComparisonMeasurement {
   nativeDelta?: ComparisonValue;
   score?: ComparisonValue;
   milliseconds?: number;
+  /** Owner-defined comparable timing protocol within this scenario. */
+  timingGroup?: string;
+  /** The owner actually measured its primary implementation via this binding. */
+  primaryBinding?: boolean;
   statistic?: string;
   samples?: number;
   note?: string;

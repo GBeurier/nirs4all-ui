@@ -1,32 +1,14 @@
-/**
- * Compact scientific result card. The documentation URL sits behind the title
- * and the stretched card surface (`.n4mc-card-open`); entries without a
- * documentation page fall back to opening the comparison matrix. Evidence is
- * one named active comparison basis plus one passed-vs-evaluated check count
- * with honest diagnostics (fails, info, n/a, not recorded, missing native).
- */
+/** Method documentation link, featured measurement and comparison summary. */
 import type { CSSProperties } from "react";
+import { comparisonBasis, countText, type MethodEvidence } from "./evidence.js";
 import {
-  countText,
-  identityText,
-  tallyText,
-  type MethodEvidence,
-} from "./evidence.js";
-
-/** Languages with a local icon under assets/method-languages (methodCards.css). */
-const languageIconSlugs: Record<string, string> = {
-  python: "python",
-  r: "r",
-  "c++": "cplusplus",
-  cpp: "cplusplus",
-  matlab: "matlab",
-  octave: "octave",
-  javascript: "javascript",
-  js: "javascript",
-  rust: "rust",
-  wasm: "wasm",
-  webassembly: "wasm",
-};
+  compactNumber,
+  languageIcons,
+  shortName,
+  signedMilliseconds,
+  timingGap,
+} from "./measurementDisplay.js";
+import { ComparisonBarcode } from "./ComparisonBarcode.js";
 
 export interface MethodCardProps {
   evidence: MethodEvidence;
@@ -44,35 +26,20 @@ export function MethodCard({
   onOpen,
   onPreview,
 }: MethodCardProps) {
-  const { method, references, nativeBasisCount } = evidence;
-  const checks = evidence.activeTally;
-  const firstReference = references[0];
-  const languageSlug = firstReference
-    ? languageIconSlugs[firstReference.language.trim().toLowerCase()]
-    : undefined;
-  const basisTitle = [
-    references.length > 0
-      ? `Distinct reference identities: ${references.map(identityText).join(", ")}`
-      : "No external reference recorded in this evidence set",
-    nativeBasisCount > 0
-      ? `${countText(nativeBasisCount, "scenario")} use the native comparison basis`
-      : "",
-  ]
-    .filter(Boolean)
-    .join(". ");
-  const diagnostics: string[] = [];
-  if (checks.informational > 0)
-    diagnostics.push(`${checks.informational} info`);
-  if (checks.unavailable > 0)
-    diagnostics.push(`${checks.unavailable} unavailable`);
-  if (checks.unobserved > 0) diagnostics.push(`${checks.unobserved} unchecked`);
-  if (evidence.missingNative > 0)
-    diagnostics.push(`native missing ×${evidence.missingNative}`);
-  const checksTitle =
-    `Checks against the active basis of each scenario: ${tallyText(checks)}` +
-    (evidence.missingNative > 0
-      ? `. Expected native measurement absent in ${countText(evidence.missingNative, "scenario")}`
-      : "");
+  const { method } = evidence;
+  const featured = method.scenarios[0];
+  const basis = featured && comparisonBasis(featured);
+  const primary =
+    featured?.native ?? featured?.variants.find((row) => row.primaryBinding);
+  const comparator = basis?.row;
+  const compare =
+    comparator && primary && comparator !== primary ? primary : undefined;
+  const gap =
+    comparator && compare ? timingGap(compare, comparator) : undefined;
+  const difference = basis && compare?.[basis.field];
+  const language =
+    comparator && languageIcons[comparator.language.toLowerCase()];
+  const comparisonName = primary?.primaryBinding ? "Methods binding" : "Native";
   return (
     <article
       className="n4mc-card mcard"
@@ -110,72 +77,71 @@ export function MethodCard({
           </span>
         )}
       </header>
-      <code className="n4mc-card-id m-sym">{method.id}</code>
-      <p className="n4mc-card-basis" title={basisTitle}>
-        <span
-          className={`n4mc-role-tag n4mc-basis-tag${
-            !firstReference && nativeBasisCount > 0
-              ? " n4mc-basis-tag-native"
-              : ""
-          }`}
-        >
-          Basis
+      <p className="n4mc-card-reference">
+        <span>
+          {basis?.gate === "nativeCheck" ? "Native reference" : "Reference"}
         </span>
-        {firstReference ? (
-          <>
-            {languageSlug && (
+        {comparator ? (
+          <strong
+            title={[comparator.name, comparator.language, comparator.version]
+              .filter(Boolean)
+              .join(" · ")}
+          >
+            {language && (
               <i
                 className="n4mc-lang"
-                data-lang={languageSlug}
+                data-lang={language}
                 aria-hidden="true"
               />
             )}
-            <span className="n4mc-basis-name">
-              {identityText(firstReference)}
-            </span>
-            {references.length > 1 && (
-              <span className="n4mc-basis-more">
-                +{references.length - 1} more
-              </span>
-            )}
-            {nativeBasisCount > 0 && (
-              <span className="n4mc-basis-native">
-                native ×{nativeBasisCount}
-              </span>
-            )}
-          </>
-        ) : nativeBasisCount > 0 ? (
-          <span className="n4mc-basis-name">
-            native build
-            {nativeBasisCount < evidence.scenarioCount
-              ? ` · ${nativeBasisCount} of ${countText(evidence.scenarioCount, "scenario")}`
-              : ""}
-          </span>
+            {shortName(comparator.name)}
+          </strong>
         ) : (
-          <span className="n4mc-missing">none recorded</span>
+          <span className="n4mc-missing">None recorded</span>
         )}
       </p>
-      <p className="n4mc-card-checks" title={checksTitle}>
-        {checks.evaluated > 0 ? (
-          <>
-            <span className="n4mc-checks-count">
-              <span className="n4mc-checks-glyph" aria-hidden="true">
-                {checks.fail > 0 ? "" : "✓ "}
-              </span>
-              <b>{checks.pass}</b> of <b>{checks.evaluated}</b>{" "}
-              {checks.evaluated === 1 ? "check passes" : "checks pass"}
-            </span>
-            {checks.fail > 0 && (
-              <span className="n4mc-fail-text">▲ {checks.fail} fail</span>
-            )}
-          </>
-        ) : (
-          <span className="n4mc-missing">no evaluated checks</span>
-        )}
-        {diagnostics.length > 0 && (
-          <span className="n4mc-card-diag">{diagnostics.join(" · ")}</span>
-        )}
-      </p>
+      {primary && (
+        <dl className="n4mc-card-measurements" title={featured?.label}>
+          {compare && (
+            <div>
+              <dt>{comparisonName} difference</dt>
+              <dd
+                title={
+                  difference
+                    ? `${difference.value} ${difference.metric}`
+                    : "Difference not measured"
+                }
+              >
+                {difference ? (
+                  <>
+                    {compactNumber(difference.value)}{" "}
+                    <small>{difference.metric}</small>
+                  </>
+                ) : (
+                  "—"
+                )}
+              </dd>
+            </div>
+          )}
+          <div>
+            <dt>{gap !== undefined ? "Time gap" : `${comparisonName} time`}</dt>
+            <dd
+              title={
+                gap !== undefined
+                  ? `${primary.milliseconds} ms − ${comparator?.milliseconds} ms`
+                  : "Recorded elapsed time"
+              }
+            >
+              {gap !== undefined
+                ? signedMilliseconds(gap)
+                : primary.milliseconds != null
+                  ? `${compactNumber(primary.milliseconds)} ms`
+                  : "—"}
+            </dd>
+          </div>
+        </dl>
+      )}
+      <ComparisonBarcode evidence={evidence} />
       {evidence.warnings.length > 0 && (
         <p
           className="n4mc-card-warn"
@@ -207,8 +173,7 @@ export function MethodCard({
           >
             <path d="M2 12s3.7-7 10-7 10 7 10 7-3.7 7-10 7S2 12 2 12Z" />
             <circle cx="12" cy="12" r="3" />
-          </svg>{" "}
-          Quick view
+          </svg>
         </button>
       </footer>
     </article>

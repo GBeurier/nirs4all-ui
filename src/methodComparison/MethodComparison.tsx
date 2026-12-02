@@ -123,6 +123,16 @@ export function MethodComparison({
     [families],
   );
 
+  const methodStates = useMemo(() => {
+    const count = { pass: 0, fail: 0, pending: 0 };
+    for (const entry of catalog) {
+      if (entry.failedChecks) count.fail++;
+      else if (entry.evaluatedChecks) count.pass++;
+      else count.pending++;
+    }
+    return count;
+  }, [catalog]);
+
   const totals = useMemo(() => {
     let evaluated = 0;
     let pass = 0;
@@ -371,6 +381,34 @@ export function MethodComparison({
           </span>
         )}
       </p>
+      {methods.length > 0 && (
+        <div className="n4mc-overview">
+          <strong>Methods by observed checks</strong>
+          <div className="n4mc-overview-chart" aria-hidden="true">
+            {Object.entries(methodStates).map(
+              ([state, count]) =>
+                count > 0 && (
+                  <i
+                    key={state}
+                    className={`is-${state}`}
+                    style={{ flex: count }}
+                  />
+                ),
+            )}
+          </div>
+          <div className="n4mc-overview-counts">
+            <span className="is-pass">
+              <b>{methodStates.pass}</b> observed checks pass
+            </span>
+            <span className="is-fail">
+              <b>{methodStates.fail}</b> with failures
+            </span>
+            <span className="is-pending">
+              <b>{methodStates.pending}</b> without evaluated checks
+            </span>
+          </div>
+        </div>
+      )}
       <div className="n4mc-tools controls">
         <label className="n4mc-search search-wrap">
           Search
