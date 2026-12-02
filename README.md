@@ -403,3 +403,8 @@ and metric through `selection` and `onSelect`. Provide numeric values with their
 metric and comparison operand. Absent measurements render as a dash. Library
 versions, timing statistics, sample counts, tolerances and status come from the
 host's evidence artifact. The component performs no scientific comparison.
+The card's eye opens a keyboard-accessible comparison of measured times and
+deltas for one scenario. Select the title to navigate the full results or the
+documentation link to open the method page. Documentation hosts can render
+the same evidence to static HTML with `renderDocumentationTable(scenario)`
+and serve `assets/methodEvidence.css` beside its `method-languages/` directory.

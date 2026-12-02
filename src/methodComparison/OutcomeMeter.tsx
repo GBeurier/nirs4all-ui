@@ -132,36 +132,3 @@ export function CheckLegend() {
     </p>
   );
 }
-
-export interface CheckChipProps {
-  /** Short gate name shown in the chip, e.g. "ref" or "native". */
-  gate: string;
-  outcome: CheckOutcome | undefined;
-}
-
-export function CheckChip({ gate, outcome }: CheckChipProps) {
-  if (!outcome) {
-    return (
-      <span
-        className="n4mc-chip n4mc-chip-nr"
-        title={`${gate} check: not recorded in this evidence set`}
-      >
-        <span className="n4mc-gly" aria-hidden="true">
-          ·
-        </span>
-        {gate} NR
-      </span>
-    );
-  }
-  return (
-    <span
-      className={`n4mc-chip n4mc-chip-${outcome}`}
-      title={`${gate} check: ${outcomeLabels[outcome]}`}
-    >
-      <span className="n4mc-gly" aria-hidden="true">
-        {outcomeGlyphs[outcome]}
-      </span>
-      {gate} {outcomeLabels[outcome]}
-    </span>
-  );
-}

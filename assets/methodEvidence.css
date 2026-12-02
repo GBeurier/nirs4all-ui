@@ -1,0 +1,460 @@
+/* Compact result tables and test disclosures for scientific documentation hosts. */
+.n4-ledger,
+.n4-protocol {
+  --n4-panel: #fff;
+  --n4-ink: #143649;
+  --n4-muted: #526977;
+  --n4-line: #d3dedf;
+  --n4-subtle: #f4f8f8;
+  --n4-pass: #006858;
+  --n4-pass-bg: #daf4e9;
+  --n4-warn: #83530a;
+  --n4-warn-bg: #fff0cc;
+  --n4-fail: #952f37;
+  --n4-fail-bg: #ffe6e5;
+  color: var(--n4-ink);
+  background: var(--n4-panel);
+  border: 1px solid var(--n4-line);
+  border-radius: 9px;
+  font: 13px/1.35 var(--sans, system-ui);
+  margin: 10px 0 18px;
+  min-width: 0;
+}
+.n4-ledger-caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 11px 13px;
+  gap: 5px 12px;
+  background: #e6f4f0;
+  border-top: 3px solid #088575;
+  border-radius: 8px 8px 0 0;
+  color: #075a50;
+}
+.n4-ledger-caption strong {
+  font-size: 13px;
+  font-weight: 720;
+}
+.n4-ledger-caption > span {
+  font-size: 11px;
+}
+.n4-ledger-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+}
+.n4-ledger .n4-ledger-scroll table {
+  width: 100%;
+  min-width: 620px;
+  border: 0;
+  border-collapse: collapse;
+  table-layout: auto;
+  margin: 0;
+  background: var(--n4-panel);
+  font: inherit;
+}
+.n4-ledger table :is(th, td) {
+  padding: 7px 6px;
+  border: 0;
+  border-bottom: 1px solid var(--n4-line);
+  vertical-align: middle;
+  text-align: left;
+  background: transparent;
+  color: var(--n4-ink);
+  line-height: 1.3;
+}
+.n4-ledger table thead th {
+  white-space: nowrap;
+  padding-block: 9px;
+  color: var(--n4-muted);
+  background: var(--n4-subtle);
+  font: 650 10px/1.2 var(--sans, system-ui);
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+}
+.n4-ledger table thead th.n4-ledger-number-heading,
+.n4-ledger table td.n4-ledger-num {
+  text-align: right;
+}
+.n4-ledger table tbody th {
+  border-left: 3px solid var(--role);
+  max-width: 225px;
+  padding-left: 8px;
+}
+.n4-ledger tr {
+  --role: #4995ab;
+  --role-bg: #e2f1f5;
+  --role-text: #18536a;
+}
+.n4-ledger .role-reference {
+  --role: #c79119;
+  --role-bg: #fff0c8;
+  --role-text: #76500b;
+}
+.n4-ledger .role-native {
+  --role: #0c8d79;
+  --role-bg: #d7eee6;
+  --role-text: #075b50;
+}
+.n4-ledger .role-library {
+  --role: #7969b5;
+  --role-bg: #f0ebff;
+  --role-text: #50417f;
+}
+.n4-ledger .has-failure th {
+  border-left-color: #bf4246;
+}
+.n4-ledger .role-reference {
+  background: color-mix(in srgb, var(--role-bg) 26%, var(--n4-panel));
+}
+.n4-ledger .role-native {
+  background: color-mix(in srgb, var(--role-bg) 28%, var(--n4-panel));
+}
+.n4-ledger tr:hover {
+  background-color: var(--n4-subtle);
+}
+.n4-ledger-id {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.n4-ledger-id b {
+  font-size: 12px;
+  font-weight: 720;
+  overflow-wrap: anywhere;
+}
+.n4-ledger-icon {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: #fff;
+  border: 1px solid #d5dfdf;
+  border-radius: 6px;
+}
+.n4-ledger-icon img {
+  display: block;
+  max-width: 17px;
+}
+.n4-ledger small {
+  display: block;
+  margin-top: 2px;
+  font: 10px/1.3 var(--sans, system-ui);
+  color: var(--n4-muted);
+}
+.n4-ledger-num {
+  font: 500 11.5px/1.3 var(--mono, monospace);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.n4-ledger-num small {
+  white-space: normal;
+}
+.n4-ledger-exp {
+  font-size: 0.88em;
+}
+.n4-ledger-exp sup {
+  font-size: 0.87em;
+}
+.n4-ledger-empty {
+  color: var(--n4-muted);
+}
+.n4-ledger-role,
+.n4-ledger-badge,
+.n4-protocol-status {
+  font: 650 10.5px/1.45 var(--sans, system-ui);
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+.n4-ledger-role {
+  background: var(--role-bg);
+  color: var(--role-text);
+}
+.n4-ledger-badge,
+.n4-protocol-status {
+  background: var(--n4-subtle);
+  color: var(--n4-muted);
+}
+.n4-ledger-result {
+  position: relative;
+}
+.n4-ledger-result summary {
+  cursor: pointer;
+  list-style: none;
+}
+.n4-ledger-result summary::-webkit-details-marker {
+  display: none;
+}
+.n4-ledger-result[open] > div {
+  max-width: 15rem;
+  min-width: 70px;
+  padding: 5px 0;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.n4-ledger-badge.is-pass,
+.n4-protocol-status.is-pass {
+  color: var(--n4-pass);
+  background: var(--n4-pass-bg);
+}
+.n4-ledger-badge.is-fail,
+.n4-protocol-status.is-fail {
+  color: var(--n4-fail);
+  background: var(--n4-fail-bg);
+}
+.n4-ledger-badge:is(.is-informational, .is-unavailable),
+.n4-protocol-status.is-info {
+  color: var(--n4-warn);
+  background: var(--n4-warn-bg);
+}
+.n4-ledger-key {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  gap: 3px 14px;
+  color: var(--n4-muted);
+  font: 11px/1.45 var(--sans, system-ui);
+}
+.n4-ledger-key b {
+  margin-right: 3px;
+  color: var(--n4-ink);
+}
+.n4-protocol > summary,
+.n4-protocol .n4-case > summary {
+  cursor: pointer;
+  padding: 10px 12px;
+}
+.n4-protocol > summary {
+  border-left: 4px solid var(--n4-accent, #008577);
+  border-radius: 7px;
+  color: var(--n4-ink);
+}
+.n4-protocol > summary strong {
+  font-size: 14px;
+}
+.n4-protocol-status {
+  margin-left: 6px;
+}
+.n4-protocol[data-producer="compute-variants"] {
+  --n4-accent: #695bb4;
+}
+.n4-protocol[data-producer="registry"] {
+  --n4-accent: #b38326;
+}
+.n4-protocol[data-producer="family"] {
+  --n4-accent: #317b9c;
+}
+.n4-protocol .n4-case {
+  border-top: 1px solid var(--n4-line);
+  margin: 0;
+}
+.n4-protocol .n4-case > summary {
+  padding-left: 24px;
+  font: 12px/1.5 var(--mono, monospace);
+  overflow-wrap: anywhere;
+}
+.n4-protocol :is(summary:hover, summary:focus-visible) {
+  background: var(--n4-subtle);
+}
+.n4-protocol > p,
+.n4-protocol > dl {
+  margin-inline: 16px;
+}
+.n4-protocol dl {
+  display: grid;
+  grid-template-columns: minmax(100px, 150px) minmax(0, 1fr);
+  margin: 8px 16px 14px;
+  font: 12px/1.55 var(--sans, system-ui);
+}
+.n4-protocol dl :is(dt, dd) {
+  margin: 0;
+  padding: 4px 8px;
+  border-top: 1px solid var(--n4-line);
+  overflow-wrap: anywhere;
+}
+.n4-protocol dl dt {
+  color: var(--n4-muted);
+  font-weight: 620;
+}
+.n4-protocol .n4-summary-counts {
+  float: right;
+}
+@media (max-width: 640px) {
+  .n4-protocol .n4-summary-counts {
+    float: none;
+    display: inline-flex;
+    flex-wrap: wrap;
+  }
+  .n4-protocol dl {
+    grid-template-columns: 90px minmax(0, 1fr);
+    margin-inline: 6px;
+  }
+  .n4-ledger table tbody th {
+    min-width: 115px;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  .n4-ledger,
+  .n4-protocol {
+    --n4-panel: #192830;
+    --n4-ink: #e0eaef;
+    --n4-muted: #b1c6d0;
+    --n4-line: #3d515a;
+    --n4-subtle: #263c46;
+    --n4-pass: #a5e8cf;
+    --n4-pass-bg: #19483e;
+    --n4-fail: #ffb5b2;
+    --n4-fail-bg: #583038;
+    --n4-warn: #f4d396;
+    --n4-warn-bg: #4b412e;
+  }
+  .n4-ledger-caption {
+    color: #b5eddd;
+    background: #20453e;
+  }
+  .n4-ledger .role-reference,
+  .n4-ledger .role-native {
+    background: var(--n4-panel);
+  }
+}
+
+.n4-ledger .n4-lang {
+  display: block;
+  width: 17px;
+  height: 17px;
+  background: center/contain no-repeat;
+}
+.n4-ledger .lang-cplusplus {
+  background-image: url("./method-languages/cplusplus.svg");
+}
+.n4-ledger .lang-rust {
+  background-image: url("./method-languages/rust.svg");
+}
+.n4-ledger .lang-javascript {
+  background-image: url("./method-languages/javascript.svg");
+}
+.n4-ledger .lang-wasm {
+  background-image: url("./method-languages/wasm.svg");
+}
+.n4-ledger .lang-python {
+  background-image: url("./method-languages/python.svg");
+}
+.n4-ledger .lang-r {
+  background-image: url("./method-languages/r.svg");
+}
+.n4-ledger .lang-matlab {
+  background-image: url("./method-languages/matlab.svg");
+}
+.n4-ledger .lang-octave {
+  background-image: url("./method-languages/octave.svg");
+}
+
+.n4-ledger-bar {
+  display: block;
+  width: 100%;
+  min-width: 38px;
+  height: 3px;
+  margin: 4px 0 0;
+  background: #e6eeed;
+  border-radius: 3px;
+}
+.n4-ledger-bar i {
+  display: block;
+  height: 100%;
+  background: #398b81;
+  border-radius: inherit;
+}
+.n4-ledger-detail,
+.n4-ledger-quick {
+  border-radius: 6px;
+  margin-bottom: 8px;
+}
+.n4-ledger-detail .n4-ledger-caption,
+.n4-ledger-quick .n4-ledger-caption {
+  background: var(--n4-subtle);
+  color: var(--n4-ink);
+  border-top: 0;
+}
+.n4-ledger-detail table tbody th,
+.n4-ledger-quick table tbody th {
+  border-left: 0;
+}
+.n4-ledger-detail tr,
+.n4-ledger-quick tr {
+  background: var(--n4-panel);
+}
+.n4-ledger-detail .n4-ledger-role,
+.n4-ledger-quick .n4-ledger-role {
+  background: none;
+  color: var(--n4-muted);
+  padding: 0;
+  font-weight: 550;
+}
+.n4-ledger-detail .n4-ledger-scroll table,
+.n4-ledger-quick .n4-ledger-scroll table {
+  min-width: 450px;
+}
+.n4-ledger-detail .n4-ledger-key,
+.n4-ledger-quick .n4-ledger-key {
+  border-top: 1px solid var(--n4-line);
+}
+.n4-ledger-detail:not(.focus-time) .n4-ledger-bar {
+  display: none;
+}
+.n4-ledger-quick .n4-ledger-result[open] > div {
+  max-width: 9rem;
+}
+@media (max-width: 550px) {
+  .n4-ledger-quick .n4-ledger-scroll table,
+  .n4-ledger-detail .n4-ledger-scroll table {
+    min-width: 360px;
+  }
+  .n4-ledger-quick table :is(th, td),
+  .n4-ledger-detail table :is(th, td) {
+    padding-inline: 3px;
+  }
+  .n4-ledger-quick .n4-ledger-id,
+  .n4-ledger-detail .n4-ledger-id {
+    gap: 3px;
+  }
+  .n4-ledger-quick table tbody th,
+  .n4-ledger-detail table tbody th {
+    min-width: 85px;
+  }
+  .n4-ledger-num {
+    font-size: 10px;
+  }
+}
+
+.n4-ledger-mobile-role {
+  display: none;
+}
+@media (max-width: 550px) {
+  :is(.n4-ledger-quick, .n4-ledger-detail) table :is(th, td):nth-child(2) {
+    display: none;
+  }
+  :is(.n4-ledger-quick, .n4-ledger-detail) .n4-ledger-mobile-role {
+    display: inline;
+  }
+  :is(.n4-ledger-quick, .n4-ledger-detail) .n4-ledger-outcome-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  :is(.n4-ledger-quick, .n4-ledger-detail) .n4-ledger-scroll table {
+    min-width: 0;
+  }
+  :is(.n4-ledger-quick, .n4-ledger-detail) table thead th:last-child {
+    font-size: 0;
+  }
+  :is(.n4-ledger-quick, .n4-ledger-detail) table thead th:last-child::after {
+    content: "✓";
+    font-size: 11px;
+  }
+}

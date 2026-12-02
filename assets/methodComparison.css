@@ -1,3 +1,4 @@
+@import "./methodEvidence.css";
 /* ==========================================================================
    nirs4all-ui · method comparison catalog (visual proposal 2)
    Compact scientific card catalog in the archive explorer's design language:
@@ -32,8 +33,8 @@
   --n4mc-accent: #0d9488;
 
   color: var(--text, #0f172a);
-  font:
-    13.5px/1.45 var(
+  font: 13.5px/1.45
+    var(
       --font,
       Inter,
       -apple-system,
@@ -274,11 +275,7 @@
   color: var(--n4mc-nr);
 }
 .n4mc-term-unobserved i {
-  background: repeating-linear-gradient(
-    45deg,
-    var(--n4mc-nr) 0 2px,
-    transparent 2px 4px
-  );
+  background: #cbd4d8;
   border: 1px dashed var(--n4mc-nr);
 }
 .n4mc-legend-note {
@@ -517,11 +514,7 @@
   opacity: 0.55;
 }
 .n4mc-meter-bar .n4mc-seg-unobserved {
-  background: repeating-linear-gradient(
-    45deg,
-    var(--n4mc-nr) 0 3px,
-    transparent 3px 6px
-  );
+  background: #cbd4d8;
   opacity: 0.7;
 }
 .n4mc-meter-bar .n4mc-seg-empty {
@@ -649,13 +642,6 @@
 }
 
 /* ===================== detail view ===================== */
-.n4mc-detail-bar {
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
 .n4mc-back {
   border: none;
   background: none;
@@ -670,282 +656,6 @@
 .n4mc-back:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
-}
-.n4mc-metric-pick select {
-  width: auto;
-  height: 32px;
-  padding: 4px 8px;
-}
-.n4mc-detail-head {
-  margin: 10px 0 12px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--border, #e2e8f0);
-}
-.n4mc-detail-title {
-  margin: 0;
-  font-size: 22px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  overflow-wrap: anywhere;
-}
-.n4mc-detail-title:focus {
-  outline: none;
-}
-.n4mc-detail-symbol {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 6px 14px;
-  margin: 5px 0 0;
-  font-size: 12px;
-  color: var(--text-2, #475569);
-}
-.n4mc-family-chip {
-  font-size: 10.5px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--n4mc-accent);
-  border: 1px solid var(--n4mc-accent);
-  border-radius: 999px;
-  padding: 1px 8px;
-}
-.n4mc-detail-refs {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 8px 0 0;
-  font-size: 12.5px;
-}
-.n4mc-detail-scope {
-  margin: 7px 0 0;
-  font-size: 11.5px;
-  color: var(--text-2, #64748b);
-  font-variant-numeric: tabular-nums;
-}
-.n4mc-evidence-note {
-  margin: 8px 0 0;
-  font-size: 12.5px;
-  color: var(--text-2, #475569);
-  max-width: 76ch;
-}
-
-/* scenario picker */
-.n4mc-scenarios {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 0 0 10px;
-}
-.n4mc-scenarios button {
-  font-family: var(--mono, monospace);
-  font-size: 11.5px;
-  padding: 4px 10px;
-  border: 1px solid var(--border, #cbd5e1);
-  border-radius: 7px;
-  background: var(--surface, #fff);
-  color: var(--text-2, #475569);
-  cursor: pointer;
-}
-.n4mc-scenarios button:hover {
-  border-color: var(--n4mc-accent);
-}
-.n4mc-scenarios button[aria-pressed="true"] {
-  background: var(--n4mc-accent);
-  border-color: var(--n4mc-accent);
-  color: #fff;
-}
-.n4mc-warn-mark {
-  font-family: var(--font, sans-serif);
-}
-
-/* scenario evidence strip */
-.n4mc-evidence {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 6px 10px;
-  margin: 0 0 8px;
-  font-size: 12px;
-}
-.n4mc-seed {
-  font-family: var(--mono, monospace);
-  font-size: 11.5px;
-  color: var(--text-2, #475569);
-  background: var(--bg-alt, #f5f7fa);
-  border-radius: 6px;
-  padding: 2px 8px;
-}
-.n4mc-warn {
-  font-size: 11.5px;
-  font-weight: 700;
-  color: var(--n4mc-warn);
-  background: var(--n4mc-warn-bg);
-  border: 1px solid var(--n4mc-warn-border);
-  border-radius: 6px;
-  padding: 2px 8px;
-}
-.n4mc-evidence-count {
-  margin-left: auto;
-  font-size: 11.5px;
-  color: var(--text-2, #64748b);
-  font-variant-numeric: tabular-nums;
-}
-.n4mc-warn-detail {
-  margin: 0 0 8px;
-  font-size: 11.5px;
-  color: var(--n4mc-warn);
-  max-width: 86ch;
-}
-.n4mc-meters-detail {
-  max-width: 620px;
-  margin-bottom: 10px;
-}
-
-/* ===================== exact matrix (single compact region) ===================== */
-.n4mc-matrix-wrap {
-  overflow-x: auto;
-  max-width: 100%;
-  border: 1px solid var(--border, #cbd5e1);
-  border-radius: 9px;
-  background: var(--surface, #fff);
-}
-.n4mc-matrix {
-  border-collapse: collapse;
-  text-align: left;
-  width: 100%;
-  min-width: 860px;
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
-.n4mc-matrix th,
-.n4mc-matrix td {
-  padding: 6px 9px;
-  vertical-align: top;
-  border-bottom: 1px solid var(--border, #e2e8f0);
-}
-.n4mc-matrix thead th {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  white-space: nowrap;
-  background: var(--bg-alt, #f1f5f9);
-  color: var(--text-2, #475569);
-  font-size: 10.5px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-.n4mc-matrix tbody tr:last-child :is(td, th) {
-  border-bottom: none;
-}
-.n4mc-matrix .n4mc-role {
-  font-size: 10px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  white-space: nowrap;
-  color: var(--n4mc-row-accent, var(--text-2, #475569));
-  box-shadow: inset 3px 0 var(--n4mc-row-accent, transparent);
-}
-.n4mc-row-reference {
-  --n4mc-row-accent: var(--n4mc-role-reference);
-}
-.n4mc-row-native {
-  --n4mc-row-accent: var(--n4mc-role-native);
-}
-.n4mc-row-library {
-  --n4mc-row-accent: var(--n4mc-role-library);
-}
-.n4mc-row-variant {
-  --n4mc-row-accent: var(--n4mc-role-variant);
-}
-.n4mc-row-reference td {
-  background: var(--n4mc-role-reference-bg);
-}
-.n4mc-matrix tbody tr:hover td {
-  background: rgba(13, 148, 136, 0.045);
-}
-.n4mc-matrix tbody tr.n4mc-row-reference:hover td {
-  background: var(--n4mc-role-reference-bg);
-}
-.n4mc-impl strong {
-  font-weight: 650;
-  overflow-wrap: anywhere;
-}
-.n4mc-matrix .n4mc-num {
-  white-space: nowrap;
-  font-size: 11.5px;
-}
-.n4mc-col-focus {
-  background: color-mix(in srgb, var(--n4mc-accent) 7%, transparent);
-}
-th.n4mc-col-focus {
-  box-shadow: inset 0 -2px var(--n4mc-accent);
-}
-.n4mc-time-cell {
-  min-width: 128px;
-}
-.n4mc-tbar {
-  display: block;
-  height: 4px;
-  margin-top: 3px;
-  border-radius: 2px;
-  background: var(--n4mc-nr-bg);
-  min-width: 90px;
-  overflow: hidden;
-}
-.n4mc-tbar i {
-  display: block;
-  height: 100%;
-  background: var(--n4mc-row-accent, var(--n4mc-na));
-  border-radius: 2px;
-}
-.n4mc-checks {
-  white-space: nowrap;
-}
-.n4mc-status {
-  min-width: 120px;
-  overflow-wrap: anywhere;
-}
-.n4mc-row-missing :is(td, th) {
-  color: var(--n4mc-nr);
-}
-.n4mc-missing-note {
-  font-style: italic;
-  font-size: 11.5px;
-}
-
-/* matrix legend (visible) + notes */
-.n4mc-matrix-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  margin: 8px 0 0;
-  font-size: 11px;
-  color: var(--text-2, #64748b);
-}
-.n4mc-role-key {
-  font-weight: 650;
-}
-.n4mc-role-key-reference {
-  color: var(--n4mc-role-reference);
-}
-.n4mc-role-key-native {
-  color: var(--n4mc-role-native);
-}
-.n4mc-role-key-library {
-  color: var(--n4mc-role-library);
-}
-.n4mc-role-key-variant {
-  color: var(--n4mc-role-variant);
-}
-.n4mc-matrix-note {
-  margin: 5px 0 0;
-  font-size: 11px;
-  color: var(--n4mc-nr);
-  font-style: italic;
 }
 .n4mc-none {
   padding: 24px 0;
@@ -996,4 +706,154 @@ th.n4mc-col-focus {
 .n4mc-scenario-select select {
   max-width: 100%;
   min-width: 0;
+}
+.n4mc-page-tools {
+  float: right;
+}
+.n4mc-page-tools .n4mc-pages {
+  margin: 3px 0 4px;
+  padding: 0;
+  border: 0;
+}
+.n4mc-catalog {
+  clear: both;
+}
+.n4mc-card-matrix {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.n4mc-reading-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin: 9px 0 13px;
+}
+.n4mc-reading-head h2 {
+  margin: 0;
+  font-size: clamp(18px, 2.1vw, 27px);
+  color: var(--n4mc-ink);
+  line-height: 1.16;
+}
+.n4mc-reading-head small,
+.n4mc-science-notes {
+  color: var(--n4mc-muted);
+  font: 12px/1.5 var(--n4mc-sans, system-ui);
+}
+.n4mc-reading-head small {
+  font-style: italic;
+}
+.n4mc-reading-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.n4mc-reading-controls label,
+.n4mc-quick label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.n4mc-reading-controls select,
+.n4mc-quick select {
+  min-width: 0;
+  max-width: 100%;
+}
+.n4mc-quick {
+  box-sizing: border-box;
+  width: min(820px, calc(100vw - 20px));
+  max-height: 88dvh;
+  overflow: auto;
+  border: 1px solid #c9d8d8;
+  border-radius: 12px;
+  padding: 18px 20px;
+  background: #fff;
+  color: #143649;
+  box-shadow: 0 12px 64px #162b3642;
+}
+.n4mc-quick::backdrop {
+  background: #19334055;
+}
+.n4mc-quick .n4mc-reading-head {
+  margin-top: 0;
+}
+.n4mc-quick .n4mc-reading-head button {
+  border: 0;
+  background: #edf2f2;
+  border-radius: 50%;
+  width: 29px;
+  height: 29px;
+  font-size: 21px;
+  line-height: 1;
+}
+.n4mc-quick-links {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+}
+.n4mc-quick-links button,
+.n4mc-read-doc {
+  border: 1px solid #b5ceca;
+  color: #075950;
+  background: #f7fbfa;
+  border-radius: 5px;
+  padding: 5px 9px;
+  font: 600 12px/1.4 system-ui;
+}
+@media (max-width: 600px) {
+  .n4mc-quick {
+    padding: 12px 8px;
+  }
+  .n4mc-page-tools {
+    float: none;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  .n4mc-quick {
+    background: #192830;
+    color: #e0eaef;
+  }
+}
+
+.n4mc-quick-links {
+  margin-left: auto;
+}
+.n4mc-quick .n4mc-reading-head .n4mc-quick-links button {
+  font: 600 12px/1.4 system-ui;
+  width: auto;
+  height: auto;
+  border-radius: 4px;
+  padding: 4px 8px;
+}
+.n4mc-quick:has(.n4mc-scenario-select) .n4-ledger-caption,
+.n4mc-detail:has(.n4mc-scenario-select) .n4-ledger-caption {
+  display: none;
+}
+.n4mc-quick .n4-ledger-key {
+  font-size: 10px;
+}
+.n4mc-quick .n4-ledger table :is(td, th) {
+  padding-block: 5px;
+}
+.n4mc-quick .n4-ledger table .n4-ledger-id {
+  line-height: 1.15;
+}
+@media (max-width: 550px) {
+  .n4mc-quick .n4mc-reading-head {
+    flex-wrap: wrap;
+    gap: 4px 9px;
+  }
+  .n4mc-quick-links {
+    order: 1;
+    width: 100%;
+    margin: 1px 0 0;
+    justify-content: flex-start;
+  }
+  .n4mc-quick .n4mc-reading-head > button {
+    margin-left: auto;
+  }
 }

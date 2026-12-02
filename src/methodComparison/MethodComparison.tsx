@@ -27,7 +27,7 @@ import {
 } from "./evidence.js";
 import { CheckLegend } from "./OutcomeMeter.js";
 import { MethodCard } from "./MethodCard.js";
-import { ScenarioMatrix } from "./ScenarioMatrix.js";
+import { QuickView, ScenarioMatrix } from "./ScenarioMatrix.js";
 
 const pageSize = 48;
 const fallbackAccent = "#0d9488";
@@ -94,6 +94,8 @@ export function MethodComparison({
   const [filter, setFilter] = useState("");
   const [sort, setSort] = useState("category");
   const [page, setPage] = useState(0);
+  const [quick, setQuick] = useState<MethodEvidence | null>(null);
+  const quickTrigger = useRef<HTMLButtonElement>(null);
   const control = useId();
   const rootRef = useRef<HTMLElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -105,13 +107,14 @@ export function MethodComparison({
     const counts = new Map<string, number>();
     for (const method of methods)
       counts.set(method.family, (counts.get(method.family) ?? 0) + 1);
-    return [...counts.keys()].sort((a, b) => a.localeCompare(b)).map(
-      (name, index) => ({
+    return [...counts.keys()]
+      .sort((a, b) => a.localeCompare(b))
+      .map((name, index) => ({
         name,
         count: counts.get(name) ?? 0,
-        accent: categoryAccents[index % categoryAccents.length] ?? fallbackAccent,
-      }),
-    );
+        accent:
+          categoryAccents[index % categoryAccents.length] ?? fallbackAccent,
+      }));
   }, [methods]);
   const accentByFamily = useMemo(
     () =>
@@ -155,7 +158,9 @@ export function MethodComparison({
     else if (sort === "attention")
       list.sort((a, b) => b.failedChecks - a.failedChecks || byName(a, b));
     else if (sort === "evidence")
-      list.sort((a, b) => b.evaluatedChecks - a.evaluatedChecks || byName(a, b));
+      list.sort(
+        (a, b) => b.evaluatedChecks - a.evaluatedChecks || byName(a, b),
+      );
     else
       list.sort(
         (a, b) =>
@@ -230,6 +235,7 @@ export function MethodComparison({
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (quick) return;
       const target = event.target as HTMLElement | null;
       const typing = !!target?.closest(
         'input, select, textarea, [contenteditable="true"]',
@@ -269,6 +275,28 @@ export function MethodComparison({
     }
   }, [selection.method]);
 
+  const pagination = filtered.length > pageSize && (
+    <nav aria-label="Catalog pages" className="n4mc-pages">
+      <button
+        type="button"
+        disabled={currentPage === 0}
+        onClick={() => setPage(currentPage - 1)}
+      >
+        ← Previous
+      </button>
+      <span>
+        Page {currentPage + 1} of {pageCount}
+      </span>
+      <button
+        type="button"
+        disabled={start + pageSize >= filtered.length}
+        onClick={() => setPage(currentPage + 1)}
+      >
+        Next →
+      </button>
+    </nav>
+  );
+
   if (selection.method) {
     return (
       <section
@@ -279,7 +307,6 @@ export function MethodComparison({
         {selected ? (
           <ScenarioMatrix
             evidence={selected}
-            accent={accentByFamily.get(selected.method.family) ?? fallbackAccent}
             scenarioId={selection.scenario}
             metric={selection.metric}
             titleId={`${control}-title`}
@@ -455,6 +482,7 @@ export function MethodComparison({
         ))}
       </nav>
       <CheckLegend />
+      <div className="n4mc-page-tools">{pagination}</div>
       <p
         className="n4mc-result result-count"
         aria-live="polite"
@@ -501,7 +529,8 @@ export function MethodComparison({
                     </span>
                     {stats && (
                       <span className="n4mc-section-pass">
-                        {stats.referenced}/{stats.total} methods with references · {stats.pass}/{stats.evaluated} evaluated checks pass
+                        {stats.referenced}/{stats.total} methods with references
+                        · {stats.pass}/{stats.evaluated} evaluated checks pass
                       </span>
                     )}
                   </div>
@@ -517,6 +546,10 @@ export function MethodComparison({
                       }
                       showFamily={!section.name}
                       onOpen={() => openMethod(entry)}
+                      onPreview={(button) => {
+                        quickTrigger.current = button;
+                        setQuick(entry);
+                      }}
                     />
                   ))}
                 </div>
@@ -525,26 +558,21 @@ export function MethodComparison({
           })}
         </div>
       )}
-      {filtered.length > pageSize && (
-        <nav aria-label="Catalog pages" className="n4mc-pages">
-          <button
-            type="button"
-            disabled={currentPage === 0}
-            onClick={() => setPage(currentPage - 1)}
-          >
-            ← Previous
-          </button>
-          <span>
-            Page {currentPage + 1} of {pageCount}
-          </span>
-          <button
-            type="button"
-            disabled={start + pageSize >= filtered.length}
-            onClick={() => setPage(currentPage + 1)}
-          >
-            Next →
-          </button>
-        </nav>
+      {pagination}
+      {quick && (
+        <QuickView
+          evidence={quick}
+          onClose={() => {
+            setQuick(null);
+            requestAnimationFrame(() =>
+              quickTrigger.current?.focus({ preventScroll: true }),
+            );
+          }}
+          onFull={(scenario) => {
+            setQuick(null);
+            onSelect({ ...selection, method: quick.method.id, scenario });
+          }}
+        />
       )}
     </section>
   );

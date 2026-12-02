@@ -40,3 +40,8 @@ npx license-checker --summary
 License-family texts are bundled under [`LICENSES/`](LICENSES/): MIT, Apache-2.0. The exact upstream
 texts of the components bundled by the browser entry are in
 [`LICENSES/THIRD-PARTY/`](LICENSES/THIRD-PARTY/).
+
+Scientific documentation tables include language marks from Devicon 2.17.0 (MIT)
+and the GNU Octave mark from Simple Icons 13.21.0 (CC0). Their license texts
+are distributed in `assets/method-languages/`. The marks identify the
+language or runtime recorded in each comparison.

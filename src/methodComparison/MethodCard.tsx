@@ -1,9 +1,4 @@
-/**
- * One compact method card. The whole card (stretched title button) and the
- * explicit "Exact matrix →" control both open the method's comparison matrix.
- * Legacy selectors kept from the old explorer: `.mcard`, `.method-link`,
- * `.m-sym`, `.m-doc`, `data-algo`.
- */
+/** Compact result card with direct documentation and a comparison preview. */
 import type { CSSProperties } from "react";
 import { countText, identityText, type MethodEvidence } from "./evidence.js";
 import { OutcomeMeter } from "./OutcomeMeter.js";
@@ -14,6 +9,7 @@ export interface MethodCardProps {
   /** Show the family tag (used when cards are not grouped under a category head). */
   showFamily: boolean;
   onOpen: () => void;
+  onPreview: (button: HTMLButtonElement) => void;
 }
 
 export function MethodCard({
@@ -21,6 +17,7 @@ export function MethodCard({
   accent,
   showFamily,
   onOpen,
+  onPreview,
 }: MethodCardProps) {
   const { method, references } = evidence;
   const firstReference = references[0];
@@ -73,7 +70,11 @@ export function MethodCard({
           glyph="⇄"
           tally={evidence.referenceTally}
         />
-        <OutcomeMeter label="vs native" glyph="⊻" tally={evidence.nativeTally} />
+        <OutcomeMeter
+          label="vs native"
+          glyph="⊻"
+          tally={evidence.nativeTally}
+        />
       </div>
       {evidence.warnings.length > 0 && (
         <p
@@ -105,8 +106,27 @@ export function MethodCard({
             docs ↗
           </a>
         )}
-        <button type="button" className="n4mc-card-matrix" onClick={onOpen}>
-          Exact matrix →
+        <button
+          type="button"
+          className="n4mc-card-matrix"
+          onClick={(event) => onPreview(event.currentTarget)}
+          aria-label={`Quick view for ${method.name}`}
+          aria-haspopup="dialog"
+          title="Quick comparison of differences and timings"
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            aria-hidden="true"
+          >
+            <path d="M2 12s3.7-7 10-7 10 7 10 7-3.7 7-10 7S2 12 2 12Z" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>{" "}
+          Quick view
         </button>
       </footer>
     </article>
