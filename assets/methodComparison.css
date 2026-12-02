@@ -1,4 +1,5 @@
 @import "./methodEvidence.css";
+@import "./methodCards.css";
 /* ==========================================================================
    nirs4all-ui · method comparison catalog (visual proposal 2)
    Compact scientific card catalog in the archive explorer's design language:
@@ -214,76 +215,6 @@
   padding: 0 6px;
 }
 
-/* ===================== check legend (visible) ===================== */
-.n4mc-legend {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 5px 14px;
-  margin: 12px 0 0;
-  padding: 8px 12px;
-  border: 1px solid var(--border, #e2e8f0);
-  border-radius: 9px;
-  background: var(--surface, #fff);
-  font-size: 11.5px;
-  color: var(--text-2, #475569);
-}
-.n4mc-legend strong {
-  font-size: 10.5px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--text-2, #64748b);
-}
-.n4mc-term {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  white-space: nowrap;
-}
-.n4mc-term i {
-  width: 10px;
-  height: 10px;
-  border-radius: 2px;
-  flex: none;
-}
-.n4mc-term-pass {
-  color: var(--n4mc-pass);
-}
-.n4mc-term-pass i {
-  background: var(--n4mc-pass);
-}
-.n4mc-term-fail {
-  color: var(--n4mc-fail);
-}
-.n4mc-term-fail i {
-  background: var(--n4mc-fail);
-}
-.n4mc-term-informational {
-  color: var(--n4mc-info);
-}
-.n4mc-term-informational i {
-  background: var(--n4mc-info);
-}
-.n4mc-term-unavailable {
-  color: var(--n4mc-na);
-}
-.n4mc-term-unavailable i {
-  background: var(--n4mc-na);
-}
-.n4mc-term-unobserved {
-  color: var(--n4mc-nr);
-}
-.n4mc-term-unobserved i {
-  background: #cbd4d8;
-  border: 1px dashed var(--n4mc-nr);
-}
-.n4mc-legend-note {
-  flex-basis: 100%;
-  font-size: 11px;
-  color: var(--text-2, #64748b);
-}
-
 /* ===================== result line + pages ===================== */
 .n4mc-result,
 .n4mc-pages {
@@ -409,7 +340,7 @@
   letter-spacing: -0.01em;
   overflow-wrap: anywhere;
 }
-/* stretched click target: one click anywhere on the card opens the matrix */
+/* Stretch the method link over the card surface. */
 .n4mc-card-open::after {
   content: "";
   position: absolute;
@@ -432,14 +363,6 @@
   color: var(--text-2, #64748b);
   overflow-wrap: anywhere;
 }
-.n4mc-card-ref {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 0;
-  font-size: 11.5px;
-}
 .n4mc-role-tag {
   font-size: 9.5px;
   font-weight: 700;
@@ -449,87 +372,6 @@
   padding: 1px 5px;
   flex: none;
 }
-.n4mc-role-tag-reference {
-  color: var(--n4mc-role-reference);
-  background: var(--n4mc-role-reference-bg);
-  border: 1px solid var(--n4mc-warn-border);
-}
-.n4mc-ref-id {
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-.n4mc-ref-more,
-.n4mc-ref-count {
-  color: var(--text-2, #64748b);
-  font-size: 11px;
-}
-
-/* ===================== outcome meters (visualization 1) ===================== */
-.n4mc-meters {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 7px;
-  margin-top: 2px;
-}
-.n4mc-meter {
-  background: var(--bg-alt, #f5f7fa);
-  border-radius: 7px;
-  padding: 5px 7px 6px;
-  min-width: 0;
-}
-.n4mc-meter-label {
-  display: block;
-  font-size: 9.5px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--text-2, #64748b);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.n4mc-meter-bar {
-  display: flex;
-  height: 6px;
-  border-radius: 3px;
-  overflow: hidden;
-  margin: 4px 0 3px;
-  background: var(--n4mc-nr-bg);
-}
-.n4mc-meter-bar i {
-  display: block;
-  height: 100%;
-}
-.n4mc-meter-bar .n4mc-seg-pass {
-  background: var(--n4mc-pass);
-}
-.n4mc-meter-bar .n4mc-seg-fail {
-  background: var(--n4mc-fail);
-}
-.n4mc-meter-bar .n4mc-seg-informational {
-  background: var(--n4mc-info);
-}
-.n4mc-meter-bar .n4mc-seg-unavailable {
-  background: var(--n4mc-na);
-  opacity: 0.55;
-}
-.n4mc-meter-bar .n4mc-seg-unobserved {
-  background: #cbd4d8;
-  opacity: 0.7;
-}
-.n4mc-meter-bar .n4mc-seg-empty {
-  background: var(--n4mc-nr-bg);
-  border: 1px dashed var(--n4mc-nr);
-  border-radius: 3px;
-}
-.n4mc-meter-meta {
-  display: block;
-  font-size: 10.5px;
-  color: var(--text-2, #52666d);
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
-}
-
 /* ===================== card warnings + footer ===================== */
 .n4mc-card-warn {
   margin: 0;
@@ -551,7 +393,6 @@
   font-size: 11px;
   color: var(--text-2, #64748b);
 }
-.n4mc-card-foot .n4mc-doc,
 .n4mc-card-matrix {
   position: relative;
   z-index: 1;
@@ -856,4 +697,10 @@
   .n4mc-quick .n4mc-reading-head > button {
     margin-left: auto;
   }
+}
+
+.n4mc-basis-rule {
+  color: var(--text-2, #526675);
+  font-size: 12px;
+  margin: 8px 0 3px;
 }

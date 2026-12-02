@@ -39,6 +39,7 @@ function ScenarioPicker({
         {scenarios.map((s) => (
           <option value={s.id} key={s.id}>
             {s.label}
+            {s.thirdPartyPairs?.length ? " · third-party comparisons" : ""}
             {scenarioWarnings(s).length ? " ⚠" : ""}
           </option>
         ))}
@@ -69,7 +70,6 @@ function Results({
       (scenario.algorithmSeed == null
         ? "Fixed algorithm seed"
         : `Algorithm seed ${scenario.algorithmSeed} (fixed)`),
-    !scenario.reference && "No reference recorded",
     !scenario.native && "No primary native measurement recorded",
   ].filter(Boolean);
   return (

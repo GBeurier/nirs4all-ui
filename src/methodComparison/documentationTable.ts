@@ -1,5 +1,10 @@
 /** Static scientific table for documentation hosts. All measures and checks come from the owner. */
-import { comparatorRows, roleTitles } from "./evidence.js";
+import {
+  comparatorRows,
+  comparisonBasis,
+  implementationType,
+  roleTitles,
+} from "./evidence.js";
 import type {
   ComparisonMeasurement,
   ComparisonMetric,
@@ -73,28 +78,17 @@ function commonMetric(
   return values.size === 1 ? [...values][0] : undefined;
 }
 
-function result(row: ComparisonMeasurement): string {
-  const recorded = [row.referenceCheck, row.nativeCheck];
-  const outcome = recorded.includes("fail")
-    ? "fail"
-    : recorded.includes("unavailable")
-      ? "unavailable"
-      : recorded.includes("informational")
-        ? "informational"
-        : recorded.includes("pass")
-          ? "pass"
-          : undefined;
-  const [glyph, caption] = outcome
-    ? outcomes[outcome]
-    : ["·", row.status.split(" · ")[0] || "Unrecorded"];
-  const description = [
-    row.status,
-    row.referenceCheck && "Vs reference: " + row.referenceCheck,
-    row.nativeCheck && "Vs native: " + row.nativeCheck,
-    row.note,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+function result(
+  row: ComparisonMeasurement,
+  outcome: ComparisonMeasurement["referenceCheck"],
+  baseline: boolean,
+): string {
+  const [glyph, caption] = baseline
+    ? ["◆", "Basis"]
+    : outcome
+      ? outcomes[outcome]
+      : ["·", row.status.split(" · ")[0] || "Unrecorded"];
+  const description = [row.status, row.note].filter(Boolean).join(" · ");
   return `<details class="n4-ledger-result"><summary aria-label="${escapeHtml(caption)}" title="${escapeHtml(description)}" class="n4-ledger-badge is-${outcome ?? "neutral"}"><span aria-hidden="true">${glyph}</span> <span class="n4-ledger-outcome-label">${escapeHtml(caption)}</span></summary><div>${escapeHtml(description)}</div></details>`;
 }
 
@@ -121,18 +115,14 @@ export function renderDocumentationTable(
   const rows = comparatorRows(scenario);
   if (!rows.length) return "";
   const records = rows.map((row) => row.measurement);
+  const basis = comparisonBasis(scenario);
   const fields: MetricKey[] =
-    mode === "documentation"
-      ? ["score", "referenceDelta", "nativeDelta"]
-      : mode === "quick"
-        ? ["referenceDelta"]
-        : metric === "score"
-          ? ["score", "referenceDelta", "nativeDelta"]
-          : ["referenceDelta", "nativeDelta"];
+    mode === "documentation" || metric === "score" ? ["score"] : [];
+  if (basis) fields.push(basis.field);
   const titles = {
     score: "Score",
-    referenceDelta: "Δ reference",
-    nativeDelta: "Δ native",
+    referenceDelta: "Difference",
+    nativeDelta: "Difference",
   };
   const labels = fields.map((field) => titles[field]);
   const maxTime = Math.max(0, ...records.map((row) => row.milliseconds ?? 0));
@@ -140,7 +130,7 @@ export function renderDocumentationTable(
   const headings = labels
     .map(
       (label, i) =>
-        `<th scope="col" class="n4-ledger-number-heading" title="${{ score: "Score", referenceDelta: "Difference to reference", nativeDelta: "Difference to native" }[fields[i]!]}">${label}</th>`,
+        `<th scope="col" class="n4-ledger-number-heading" title="${fields[i] === "score" ? "Score" : escapeHtml("Difference from " + basis?.row.name)}">${label}</th>`,
     )
     .join("");
   const body = rows
@@ -156,10 +146,12 @@ export function renderDocumentationTable(
         .join(" · ");
       const roleLabel =
         role === "variant"
-          ? row.language.toLowerCase() === "c++"
-            ? "Build"
+          ? implementationType(row) === "build"
+            ? "Native variant"
             : "Binding"
-          : roleTitles[role];
+          : role === "library"
+            ? "Third-party"
+            : roleTitles[role];
       const roleText = `<span class="n4-ledger-role">${roleLabel}</span>`;
       const width =
         maxTime && row.milliseconds != null
@@ -182,16 +174,70 @@ export function renderDocumentationTable(
       const stat = [row.statistic, row.samples != null && `n = ${row.samples}`]
         .filter(Boolean)
         .join(" · ");
-      return `<tr data-implementation="${name}" class="n4mc-row-${role} role-${role}${row.referenceCheck === "fail" || row.nativeCheck === "fail" ? " has-failure" : ""}"><th scope="row">
+      const outcome = basis && row !== basis.row ? row[basis.gate] : undefined;
+      return `<tr data-implementation="${name}" class="n4mc-row-${role} role-${role}${outcome === "fail" ? " has-failure" : ""}"><th scope="row">
       <span class="n4-ledger-id" title="${escapeHtml([row.name, row.note].filter(Boolean).join(" · "))}"><span class="n4-ledger-icon">${mark}</span><span><b>${escapeHtml(shortName(row.name))}</b><small>${info}<span class="n4-ledger-mobile-role"> · ${roleLabel}</span></small></span></span></th>
       <td>${roleText}</td>${values}
-      <td class="n4-ledger-num"><span class="n4mc-ms" title="${escapeHtml(stat)}">${timing}</span>${bar}${stat && mode === "documentation" ? `<small>${escapeHtml(stat)}</small>` : ""}</td><td>${result(row)}</td></tr>`;
+      <td class="n4-ledger-num"><span class="n4mc-ms" title="${escapeHtml(stat)}">${timing}</span>${bar}${stat && mode === "documentation" ? `<small>${escapeHtml(stat)}</small>` : ""}</td><td>${result(row, outcome, row === basis?.row)}</td></tr>`;
     })
     .join("");
   const key = common.flatMap((metric, i) =>
     metric ? [`<span><b>${labels[i]}</b> ${escapeHtml(metric)}</span>`] : [],
   );
   return `<div class="n4-ledger n4-ledger-${mode} focus-${metric}"><div class="n4-ledger-caption"><strong>${escapeHtml(scenario.label)}</strong><span>${rows.length} rows</span></div>
+    <div class="n4-ledger-basis">${
+      basis
+        ? `<strong>${basis.gate === "nativeCheck" ? "Native baseline" : "Reference"}</strong> · ${escapeHtml(basis.row.name)} <span>${escapeHtml([basis.row.language, basis.row.version].filter(Boolean).join(" · "))}</span>`
+        : "Comparison basis unavailable"
+    }${scenario.basisNote ? `<small>${escapeHtml(scenario.basisNote)}</small>` : ""}</div>
     <div class="n4-ledger-scroll" role="region" aria-label="Implementation measurements" tabindex="0"><table aria-label="Implementation measurements for ${escapeHtml(scenario.label)}"><thead><tr><th scope="col">Implementation</th><th scope="col">Role</th>${headings}<th scope="col" class="n4-ledger-number-heading" title="Recorded wall time. Bars use the largest measured time in this scenario.">Wall time</th><th scope="col">Outcome</th></tr></thead><tbody>${body}</tbody></table></div>
-    ${key.length ? `<div class="n4-ledger-key">${key.join("")}</div>` : ""}</div>`;
+    ${key.length ? `<div class="n4-ledger-key">${key.join("")}</div>` : ""}</div>${mode === "quick" ? "" : thirdPartyMatrix(scenario, mode === "detail")}`;
+}
+
+function thirdPartyMatrix(
+  scenario: ComparisonScenario,
+  expanded: boolean,
+): string {
+  const pairs = scenario.thirdPartyPairs ?? [];
+  if (!pairs.length) return "";
+  const libraries = [
+    ...new Set(pairs.flatMap((pair) => [pair.left, pair.right])),
+  ];
+  const identities = new Map(
+    [scenario.reference, ...scenario.libraries].flatMap((row) =>
+      row ? [[row.name, row] as const] : [],
+    ),
+  );
+  function identity(name: string): string {
+    const row = identities.get(name);
+    const icon = row && languageIcons[row.language.toLowerCase()];
+    const mark = icon
+      ? `<i class="n4-lang lang-${icon}" aria-hidden="true"></i>`
+      : "";
+    const label = [name, row?.language, row?.version]
+      .filter(Boolean)
+      .join(" · ");
+    return `<span class="n4-pair-identity" title="${escapeHtml(label)}">${mark}${escapeHtml(shortName(name))}</span>`;
+  }
+  const headings = libraries
+    .map((name) => `<th scope="col">${identity(name)}</th>`)
+    .join("");
+  const rows = libraries
+    .map((name) => {
+      const cells = libraries
+        .map((other) => {
+          const pair = pairs.find(
+            (edge) => edge.left === name && edge.right === other,
+          );
+          return `<td class="n4-ledger-num">${name === other ? "·" : measured(pair?.difference, undefined)}</td>`;
+        })
+        .join("");
+      return `<tr><th scope="row">${identity(name)}</th>${cells}</tr>`;
+    })
+    .join("");
+  return `<details class="n4-ledger n4-third-party"${expanded ? " open" : ""}><summary>Compare third-party implementations · ${libraries.length}</summary>
+    <p>Each row is compared with the column. These output differences are diagnostic.</p>
+    <div class="n4-ledger-scroll" role="region" aria-label="Third-party comparison matrix" tabindex="0">
+      <table aria-label="Third-party comparison matrix"><thead><tr><th scope="col">Implementation</th>${headings}</tr></thead><tbody>${rows}</tbody></table>
+    </div></details>`;
 }

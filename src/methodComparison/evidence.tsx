@@ -31,9 +31,14 @@ export function checkOutcome(
   return measurement?.[gate];
 }
 
-export type ScenarioEvidence = Pick<ComparisonScenario, "seed" | "algorithmSeed" | "seedPolicy" | "stochastic">;
+export type ScenarioEvidence = Pick<
+  ComparisonScenario,
+  "seed" | "algorithmSeed" | "seedPolicy" | "stochastic"
+>;
 
-export function scenarioEvidence(scenario: ComparisonScenario): ScenarioEvidence {
+export function scenarioEvidence(
+  scenario: ComparisonScenario,
+): ScenarioEvidence {
   return scenario;
 }
 
@@ -43,7 +48,9 @@ export interface EvidenceWarning {
   detail: string;
 }
 
-export function scenarioWarnings(evidence: ScenarioEvidence): EvidenceWarning[] {
+export function scenarioWarnings(
+  evidence: ScenarioEvidence,
+): EvidenceWarning[] {
   const warnings: EvidenceWarning[] = [];
   if (evidence.stochastic === true) {
     warnings.push({
@@ -77,14 +84,31 @@ export interface ComparatorRow {
   measurement: ComparisonMeasurement;
 }
 
+export function implementationType(
+  row: ComparisonMeasurement,
+): "build" | "binding" {
+  return (
+    row.implementationType ??
+    (row.language.toLowerCase() === "c++" ? "build" : "binding")
+  );
+}
+
 export function comparatorRows(scenario: ComparisonScenario): ComparatorRow[] {
   const rows: ComparatorRow[] = [];
   if (scenario.reference)
     rows.push({ role: "reference", measurement: scenario.reference });
-  if (scenario.native) rows.push({ role: "native", measurement: scenario.native });
+  if (scenario.native)
+    rows.push({ role: "native", measurement: scenario.native });
+  const builds = scenario.variants.filter(
+    (row) => implementationType(row) === "build",
+  );
+  const bindings = scenario.variants.filter(
+    (row) => implementationType(row) === "binding",
+  );
+  for (const measurement of builds) rows.push({ role: "variant", measurement });
   for (const measurement of scenario.libraries)
     rows.push({ role: "library", measurement });
-  for (const measurement of scenario.variants)
+  for (const measurement of bindings)
     rows.push({ role: "variant", measurement });
   return rows;
 }
@@ -94,13 +118,6 @@ export const roleTitles: Record<ComparatorRole, string> = {
   native: "Native",
   library: "Library",
   variant: "Variant",
-};
-
-export const roleDescriptions: Record<ComparatorRole, string> = {
-  reference: "Canonical reference implementation",
-  native: "Primary native build",
-  library: "Other libraries",
-  variant: "Methods bindings & build variants",
 };
 
 export interface CheckTally {
@@ -114,6 +131,27 @@ export interface CheckTally {
   evaluated: number;
   /** comparator rows (excluding the gate's own basis row) with no recorded outcome. */
   unobserved: number;
+}
+
+/** Format the results observed against the selected basis. */
+export function tallyText(tally: CheckTally): string {
+  if (tally.recorded === 0) {
+    return tally.unobserved > 0
+      ? `no checks recorded · ${tally.unobserved} comparator rows unchecked`
+      : "no comparator rows in this evidence set";
+  }
+  const parts: string[] = [];
+  if (tally.evaluated > 0) {
+    parts.push(`${tally.pass} of ${tally.evaluated} evaluated checks pass`);
+    if (tally.fail > 0) parts.push(`${tally.fail} fail`);
+  } else {
+    parts.push("no evaluated checks");
+  }
+  if (tally.informational > 0)
+    parts.push(`${tally.informational} informational`);
+  if (tally.unavailable > 0) parts.push(`${tally.unavailable} unavailable`);
+  if (tally.unobserved > 0) parts.push(`${tally.unobserved} not recorded`);
+  return parts.join(" · ");
 }
 
 export function emptyTally(): CheckTally {
@@ -163,6 +201,22 @@ export function tallyGate(
   return tally;
 }
 
+export function comparisonBasis(scenario: ComparisonScenario) {
+  if (scenario.reference)
+    return {
+      row: scenario.reference,
+      gate: "referenceCheck",
+      field: "referenceDelta",
+    } as const;
+  if (scenario.native)
+    return {
+      row: scenario.native,
+      gate: "nativeCheck",
+      field: "nativeDelta",
+    } as const;
+  return undefined;
+}
+
 export interface ReferenceIdentity {
   key: string;
   name: string;
@@ -178,9 +232,11 @@ export function referenceIdentities(
   for (const scenario of method.scenarios) {
     const reference = scenario.reference;
     if (!reference) continue;
-    const key = [reference.name, reference.language, reference.version ?? ""].join(
-      "\u0000",
-    );
+    const key = [
+      reference.name,
+      reference.language,
+      reference.version ?? "",
+    ].join("\u0000");
     if (!identities.has(key)) {
       identities.set(key, {
         key,
@@ -201,8 +257,8 @@ export interface MethodEvidence {
   method: ComparisonMethod;
   references: ReferenceIdentity[];
   /** Check counts summed across the method's scenarios (counts, not averages). */
-  referenceTally: CheckTally;
-  nativeTally: CheckTally;
+  activeTally: CheckTally;
+  nativeBasisCount: number;
   scenarioCount: number;
   warnings: EvidenceWarning[];
   warnedScenarios: number;
@@ -217,15 +273,18 @@ export interface MethodEvidence {
 }
 
 export function methodEvidence(method: ComparisonMethod): MethodEvidence {
-  const referenceTally = emptyTally();
-  const nativeTally = emptyTally();
+  const activeTally = emptyTally();
+  let nativeBasisCount = 0;
   const warningById = new Map<EvidenceWarning["id"], EvidenceWarning>();
   let warnedScenarios = 0;
   let missingNative = 0;
   let missingReference = 0;
   for (const scenario of method.scenarios) {
-    addTally(referenceTally, tallyGate(scenario, "referenceCheck"));
-    addTally(nativeTally, tallyGate(scenario, "nativeCheck"));
+    const basis = comparisonBasis(scenario);
+    if (basis) {
+      addTally(activeTally, tallyGate(scenario, basis.gate));
+      if (basis.gate === "nativeCheck") nativeBasisCount += 1;
+    }
     const warnings = scenarioWarnings(scenarioEvidence(scenario));
     if (warnings.length > 0) warnedScenarios += 1;
     for (const warning of warnings) warningById.set(warning.id, warning);
@@ -235,17 +294,16 @@ export function methodEvidence(method: ComparisonMethod): MethodEvidence {
   return {
     method,
     references: referenceIdentities(method),
-    referenceTally,
-    nativeTally,
+    activeTally,
+    nativeBasisCount,
     scenarioCount: method.scenarios.length,
     warnings: [...warningById.values()],
     warnedScenarios,
-    failedChecks: referenceTally.fail + nativeTally.fail,
-    evaluatedChecks: referenceTally.evaluated + nativeTally.evaluated,
-    passedChecks: referenceTally.pass + nativeTally.pass,
-    informationalChecks:
-      referenceTally.informational + nativeTally.informational,
-    recordedChecks: referenceTally.recorded + nativeTally.recorded,
+    failedChecks: activeTally.fail,
+    evaluatedChecks: activeTally.evaluated,
+    passedChecks: activeTally.pass,
+    informationalChecks: activeTally.informational,
+    recordedChecks: activeTally.recorded,
     missingNative,
     missingReference,
     haystack: `${method.name} ${method.id} ${method.family}`.toLowerCase(),

@@ -1,7 +1,32 @@
-/** Compact result card with direct documentation and a comparison preview. */
+/**
+ * Compact scientific result card. The documentation URL sits behind the title
+ * and the stretched card surface (`.n4mc-card-open`); entries without a
+ * documentation page fall back to opening the comparison matrix. Evidence is
+ * one named active comparison basis plus one passed-vs-evaluated check count
+ * with honest diagnostics (fails, info, n/a, not recorded, missing native).
+ */
 import type { CSSProperties } from "react";
-import { countText, identityText, type MethodEvidence } from "./evidence.js";
-import { OutcomeMeter } from "./OutcomeMeter.js";
+import {
+  countText,
+  identityText,
+  tallyText,
+  type MethodEvidence,
+} from "./evidence.js";
+
+/** Languages with a local icon under assets/method-languages (methodCards.css). */
+const languageIconSlugs: Record<string, string> = {
+  python: "python",
+  r: "r",
+  "c++": "cplusplus",
+  cpp: "cplusplus",
+  matlab: "matlab",
+  octave: "octave",
+  javascript: "javascript",
+  js: "javascript",
+  rust: "rust",
+  wasm: "wasm",
+  webassembly: "wasm",
+};
 
 export interface MethodCardProps {
   evidence: MethodEvidence;
@@ -19,12 +44,35 @@ export function MethodCard({
   onOpen,
   onPreview,
 }: MethodCardProps) {
-  const { method, references } = evidence;
+  const { method, references, nativeBasisCount } = evidence;
+  const checks = evidence.activeTally;
   const firstReference = references[0];
-  const referenceTitle =
+  const languageSlug = firstReference
+    ? languageIconSlugs[firstReference.language.trim().toLowerCase()]
+    : undefined;
+  const basisTitle = [
     references.length > 0
       ? `Distinct reference identities: ${references.map(identityText).join(", ")}`
-      : "No reference measurement recorded in this evidence set";
+      : "No external reference recorded in this evidence set",
+    nativeBasisCount > 0
+      ? `${countText(nativeBasisCount, "scenario")} use the native comparison basis`
+      : "",
+  ]
+    .filter(Boolean)
+    .join(". ");
+  const diagnostics: string[] = [];
+  if (checks.informational > 0)
+    diagnostics.push(`${checks.informational} info`);
+  if (checks.unavailable > 0)
+    diagnostics.push(`${checks.unavailable} unavailable`);
+  if (checks.unobserved > 0) diagnostics.push(`${checks.unobserved} unchecked`);
+  if (evidence.missingNative > 0)
+    diagnostics.push(`native missing ×${evidence.missingNative}`);
+  const checksTitle =
+    `Checks against the active basis of each scenario: ${tallyText(checks)}` +
+    (evidence.missingNative > 0
+      ? `. Expected native measurement absent in ${countText(evidence.missingNative, "scenario")}`
+      : "");
   return (
     <article
       className="n4mc-card mcard"
@@ -33,14 +81,28 @@ export function MethodCard({
     >
       <header className="n4mc-card-head">
         <h3 className="n4mc-card-name">
-          <button
-            type="button"
-            className="n4mc-card-open method-link"
-            onClick={onOpen}
-            aria-label={`Open the exact comparison matrix for ${method.name}`}
-          >
-            {method.name}
-          </button>
+          {method.documentation ? (
+            <a
+              className="n4mc-card-open method-link"
+              href={method.documentation}
+              aria-label={`Documentation for ${method.name}`}
+            >
+              {method.name}
+              <span className="n4mc-doc-mark" aria-hidden="true">
+                {" "}
+                ↗
+              </span>
+            </a>
+          ) : (
+            <button
+              type="button"
+              className="n4mc-card-open method-link"
+              onClick={onOpen}
+              aria-label={`Open the exact comparison matrix for ${method.name}`}
+            >
+              {method.name}
+            </button>
+          )}
         </h3>
         {showFamily && (
           <span className="n4mc-card-family" title="Category">
@@ -49,33 +111,71 @@ export function MethodCard({
         )}
       </header>
       <code className="n4mc-card-id m-sym">{method.id}</code>
-      <p className="n4mc-card-ref" title={referenceTitle}>
-        <span className="n4mc-role-tag n4mc-role-tag-reference">Ref</span>
+      <p className="n4mc-card-basis" title={basisTitle}>
+        <span
+          className={`n4mc-role-tag n4mc-basis-tag${
+            !firstReference && nativeBasisCount > 0
+              ? " n4mc-basis-tag-native"
+              : ""
+          }`}
+        >
+          Basis
+        </span>
         {firstReference ? (
           <>
-            <span className="n4mc-ref-id">{identityText(firstReference)}</span>
+            {languageSlug && (
+              <i
+                className="n4mc-lang"
+                data-lang={languageSlug}
+                aria-hidden="true"
+              />
+            )}
+            <span className="n4mc-basis-name">
+              {identityText(firstReference)}
+            </span>
             {references.length > 1 && (
-              <span className="n4mc-ref-more">
+              <span className="n4mc-basis-more">
                 +{references.length - 1} more
               </span>
             )}
+            {nativeBasisCount > 0 && (
+              <span className="n4mc-basis-native">
+                native ×{nativeBasisCount}
+              </span>
+            )}
           </>
+        ) : nativeBasisCount > 0 ? (
+          <span className="n4mc-basis-name">
+            native build
+            {nativeBasisCount < evidence.scenarioCount
+              ? ` · ${nativeBasisCount} of ${countText(evidence.scenarioCount, "scenario")}`
+              : ""}
+          </span>
         ) : (
           <span className="n4mc-missing">none recorded</span>
         )}
       </p>
-      <div className="n4mc-meters parity-pair">
-        <OutcomeMeter
-          label="vs reference"
-          glyph="⇄"
-          tally={evidence.referenceTally}
-        />
-        <OutcomeMeter
-          label="vs native"
-          glyph="⊻"
-          tally={evidence.nativeTally}
-        />
-      </div>
+      <p className="n4mc-card-checks" title={checksTitle}>
+        {checks.evaluated > 0 ? (
+          <>
+            <span className="n4mc-checks-count">
+              <span className="n4mc-checks-glyph" aria-hidden="true">
+                {checks.fail > 0 ? "" : "✓ "}
+              </span>
+              <b>{checks.pass}</b> of <b>{checks.evaluated}</b>{" "}
+              {checks.evaluated === 1 ? "check passes" : "checks pass"}
+            </span>
+            {checks.fail > 0 && (
+              <span className="n4mc-fail-text">▲ {checks.fail} fail</span>
+            )}
+          </>
+        ) : (
+          <span className="n4mc-missing">no evaluated checks</span>
+        )}
+        {diagnostics.length > 0 && (
+          <span className="n4mc-card-diag">{diagnostics.join(" · ")}</span>
+        )}
+      </p>
       {evidence.warnings.length > 0 && (
         <p
           className="n4mc-card-warn"
@@ -88,24 +188,6 @@ export function MethodCard({
       )}
       <footer className="n4mc-card-foot m-foot">
         <span>{countText(evidence.scenarioCount, "scenario")}</span>
-        {evidence.failedChecks > 0 && (
-          <span className="n4mc-fail-text">
-            {countText(evidence.failedChecks, "failed check")}
-          </span>
-        )}
-        {evidence.missingNative > 0 && (
-          <span
-            className="n4mc-missing"
-            title="Scenarios where the expected native measurement is absent"
-          >
-            native missing ×{evidence.missingNative}
-          </span>
-        )}
-        {method.documentation && (
-          <a className="n4mc-doc m-doc" href={method.documentation}>
-            docs ↗
-          </a>
-        )}
         <button
           type="button"
           className="n4mc-card-matrix"

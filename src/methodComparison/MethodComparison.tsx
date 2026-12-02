@@ -25,7 +25,6 @@ import {
   metricTitles,
   type MethodEvidence,
 } from "./evidence.js";
-import { CheckLegend } from "./OutcomeMeter.js";
 import { MethodCard } from "./MethodCard.js";
 import { QuickView, ScenarioMatrix } from "./ScenarioMatrix.js";
 
@@ -481,7 +480,10 @@ export function MethodComparison({
           </button>
         ))}
       </nav>
-      <CheckLegend />
+      <p className="n4mc-basis-rule">
+        Checks use the named reference for each scenario, or the native method
+        when no comparable reference is available.
+      </p>
       <div className="n4mc-page-tools">{pagination}</div>
       <p
         className="n4mc-result result-count"

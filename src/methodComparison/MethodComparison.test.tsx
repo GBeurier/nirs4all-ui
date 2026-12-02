@@ -57,7 +57,7 @@ describe("MethodComparison", () => {
       ">Reference</span>",
       "Dataset seed 123",
       "Algorithm seed 42 (fixed)",
-      "Vs reference: pass",
+      'aria-label="Pass"',
       "sklearn",
       "WASM",
       "Not run",

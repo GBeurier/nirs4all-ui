@@ -51,4 +51,31 @@ describe("scientific comparison table", () => {
     expect(row).not.toContain("n4-ledger-bar");
     expect(row).not.toContain('aria-label="Pass"');
   });
+  it("uses the external basis or the native fallback and displays only that comparison", () => {
+    const binding = {
+      name: "binding",
+      language: "Rust",
+      status: "measured",
+      referenceCheck: "fail" as const,
+      nativeCheck: "pass" as const,
+      nativeDelta: { value: 0, metric: "RMSE" },
+      referenceDelta: { value: 2, metric: "RMSE" },
+    };
+    const external = renderDocumentationTable({
+      ...scenario,
+      variants: [binding],
+    });
+    const fallback = renderDocumentationTable({
+      id: scenario.id,
+      label: scenario.label,
+      libraries: [],
+      variants: [binding],
+      ...(scenario.native && { native: scenario.native }),
+    });
+    expect(external).toContain('title="2 RMSE"');
+    expect(external).not.toContain('title="0 RMSE"');
+    expect(fallback).toContain("Native baseline");
+    expect(fallback).toContain('title="0 RMSE"');
+    expect(fallback).not.toContain('title="2 RMSE"');
+  });
 });

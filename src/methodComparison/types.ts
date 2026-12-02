@@ -15,6 +15,7 @@ export interface ComparisonMeasurement {
   statistic?: string;
   samples?: number;
   note?: string;
+  implementationType?: "build" | "binding";
 }
 
 export interface ComparisonValue {
@@ -35,6 +36,9 @@ export interface ComparisonScenario {
   stochastic?: boolean;
   reference?: ComparisonMeasurement;
   native?: ComparisonMeasurement;
+  basisNote?: string;
+  /** Direct comparisons of third-party outputs from the same scenario. */
+  thirdPartyPairs?: { left: string; right: string; difference: ComparisonValue }[];
   libraries: ComparisonMeasurement[];
   variants: ComparisonMeasurement[];
 }
