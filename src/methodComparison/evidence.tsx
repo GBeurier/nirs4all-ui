@@ -190,8 +190,9 @@ function tallyGate(
 
 export function primaryMeasurements(scenario: ComparisonScenario, sdk = false) {
   if (sdk) return scenario.native ? [scenario.native] : [];
-  const native = nativeCppRun(scenario);
-  return native ? [native] : [];
+  return [scenario.native, ...scenario.variants].filter(
+    (row): row is ComparisonMeasurement => row?.executionRoute === "native_c_abi",
+  );
 }
 
 export function nativeCppRun(scenario: ComparisonScenario) {

@@ -138,6 +138,15 @@ describe("parityChecks", () => {
     expect(parityChecks(report, true).reference.status).toBe("pass");
   });
 
+  it("keeps a second direct output in the reference verdict", () => {
+    const report = method([{
+      reference: row("ref", "Python"),
+      native: row("Scalar", "C++", { referenceCheck: "pass" }),
+      variants: [row("Axis", "C++", { executionRoute: "native_c_abi", referenceCheck: "fail" })],
+    }]);
+    expect(parityChecks(report).reference.status).toBe("fail");
+  });
+
   it("lets a failure win over a pass across scenarios", () => {
     const scenario = (check: "pass" | "fail") => ({
       reference: row("ref", "Python"),
