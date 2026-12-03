@@ -87,14 +87,15 @@ function statistics(groups: Map<string, Series>, unit = ""): string {
     + (unit === " ms" ? "" : `<small>${escapeHtml(series.label)}</small>`);
 }
 
-function status(row: SummaryRow) {
+function status(row: SummaryRow, executionMode: "native" | "n4a") {
   if (row.role === "Reference") return '<span class="n4-summary-state">Reference</span>';
   if (row.row.status === "Run not recorded") return '<span class="n4-summary-state is-pending">Run not recorded</span>';
   const { pass, fail, informational, unavailable } = row.checked;
   const externalWarning = informational > 0 && row.row.externalWarning;
   const note = [pass && `${pass} passed`, fail && `${fail} failed`, informational && `${informational} ${externalWarning ? "external comparisons" : "with caveats"}`, unavailable && `${unavailable} unavailable`].filter(Boolean).join(" · ");
   if (row.isBaseline && !note) return '<span class="n4-summary-state">Reference</span>';
-  const word = fail ? "Failed" : informational ? "Caveat" : unavailable ? "Incomplete" : pass ? "Passed" : "Pending";
+  const caveat = informational > 0 && (executionMode === "native" || pass === 0);
+  const word = fail ? "Failed" : caveat ? "Caveat" : unavailable ? "Incomplete" : pass ? "Passed" : "Pending";
   const caption = word === "Caveat" && externalWarning ? "External warning" : word;
   return `<span class="n4-summary-state is-${word.toLowerCase()}" title="${escapeHtml((externalWarning && row.row.note) || note || caption)}">${caption}</span>`
     + (note ? `<small>${note}</small>` : "");
@@ -124,6 +125,6 @@ export function renderComparisonSummary(scenarios: readonly ComparisonScenario[]
       <th scope="row">${implementationIdentity(name, entry.row, entry.role === "Reference")}<small class="n4-summary-role">${executionMode === "n4a" && entry.role === "Native" ? "Methods SDK" : entry.role}</small></th>
       <td class="n4-ledger-num">${statistics(entry.delta)}</td><td class="n4-ledger-num">${statistics(entry.score)}</td>
       <td class="n4-ledger-num">${statistics(entry.time, " ms")}</td><td class="n4-ledger-num">${timeChange}</td>
-      <td>${status(entry)}</td></tr>`;
+      <td>${status(entry, executionMode)}</td></tr>`;
     }).join("")}</tbody></table></div></div>`;
 }
