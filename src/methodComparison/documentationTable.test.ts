@@ -60,7 +60,7 @@ describe("renderMethodTable", () => {
     expect(html).toContain('title="0 RMSE"');
     expect(html).not.toContain('title="999 RMSE"');
     expect(html).not.toContain("Sample variance");
-    expect(html).toContain(">2.0× as fast<");
+    expect(html).toContain(">-50.0%<");
     expect(html).toContain("Lab CPU");
     expect(html).not.toContain(">5 ms");
   });
@@ -77,7 +77,7 @@ describe("renderMethodTable", () => {
   it("does not compute a ratio for different work or display archived times", () => {
     const work = scenario("case", 0);
     const changed = { ...work, reference: { ...reference, timingScope: "includes process launch" } };
-    expect(renderMethodTable([changed])).not.toContain("× as fast");
+    expect(renderMethodTable([changed])).not.toContain("-50.0%");
     expect(renderMethodTable([{ ...changed, hardware: { source: "archive" } }])).not.toContain(" ms");
   });
 
@@ -99,7 +99,8 @@ describe("renderComparisonSummary", () => {
     expect(html).not.toContain("data-scenario");
     expect(html).toContain("Mean 1 · Sample variance 2");
     expect(html).toContain("Mean 2 ms · Sample variance 0 ms²");
-    expect(html).toContain(">2.0×<");
+    expect(html).toContain(">-50.0%<");
+    expect(html).toContain(">0%<");
     expect(html).not.toContain("999");
   });
 
@@ -113,5 +114,18 @@ describe("renderComparisonSummary", () => {
     expect(native).toContain("n = 1 · 1 other group");
     expect(native).toContain("1 passed · 1 failed");
     expect(native).not.toContain("Sample variance");
+  });
+
+  it("uses the measured native C++ row at 0% when there is no reference", () => {
+    const work = scenario("tall", 0);
+    delete work.reference;
+    const html = renderComparisonSummary([work]);
+    expect(html).toContain("Native C++");
+    expect(html).toContain('title="Timing baseline for this comparison">0%</span>');
+    expect(html).not.toContain("Run not recorded");
+    delete work.native;
+    const withoutNative = renderComparisonSummary([work]);
+    expect(withoutNative).toContain("Run not recorded");
+    expect(withoutNative).not.toContain('title="Timing baseline for this comparison">0%</span>');
   });
 });

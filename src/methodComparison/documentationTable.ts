@@ -4,6 +4,7 @@ import {
   comparatorRows,
   comparisonBasis,
   implementationType,
+  nativeCppRun,
   roleTitles,
 } from "./evidence.js";
 import type {
@@ -134,22 +135,25 @@ function parityTiming(
   if (
     scenario.hardware?.source !== "local" ||
     role === "Binding" ||
-    role === "Native variant" ||
-    role === "Native C ABI" ||
-    row.milliseconds == null
+    role === "Native variant"
   ) return '<td class="n4-ledger-num">—</td>';
-  const ratio = pairedSpeed(row, baseline);
-  const time = ratio === undefined ? "" : `<small title="${ratio}× as fast">${compactMeasurement(ratio)}× as fast</small>`;
-  return `<td class="n4-ledger-num"><span title="${row.milliseconds} ms">${compactMeasurement(row.milliseconds)} ms</span>${time}</td>`;
+  const ratio = row.statistic ? pairedSpeed(row, baseline) : undefined;
+  const change = row === baseline ? 0 : ratio === undefined ? undefined : (1 / ratio - 1) * 100;
+  const time = change === undefined ? "" : `<small title="Change in elapsed time relative to the baseline">${change === 0 ? "0" : compactMeasurement(change)}%</small>`;
+  const elapsed = row.milliseconds == null ? "—" : `<span title="${row.milliseconds} ms">${compactMeasurement(row.milliseconds)} ms</span>`;
+  return `<td class="n4-ledger-num">${elapsed}${time}</td>`;
 }
 
 export function comparisonRows(scenario: ComparisonScenario, nonReplayable = false) {
   const basis = comparisonBasis(scenario);
   return comparatorRows(scenario).map(({ role, measurement: row }) => {
-    const label = row.executionRoute === "native_c_abi" ? "Native C ABI"
+    const direct = row.executionRoute === "native_c_abi";
+    const label = direct ? "Native C++ · C ABI"
+      : role === "native" && row.language.toLowerCase() === "c++" ? "Native C++"
+      : role === "native" && row.primaryBinding ? "Binding"
       : role === "variant" ? implementationType(row) === "build" ? "Native variant" : "Binding"
       : role === "library" ? "Third-party" : roleTitles[role];
-    const againstNative = (role === "variant" && !row.primaryBinding)
+    const againstNative = (role === "variant" && !row.primaryBinding && !direct)
       || (role === "library" && nonReplayable);
     const gate = againstNative ? scenario.native && "nativeCheck" : basis?.gate;
     const comparator = againstNative ? scenario.native : basis?.row;
@@ -157,7 +161,7 @@ export function comparisonRows(scenario: ComparisonScenario, nonReplayable = fal
       : gate === "nativeCheck" ? "nativeDelta" : "diagnosticDelta";
     const comparing = role !== "reference" && (row !== basis?.row || againstNative);
     return {
-      role, label, row,
+      role: direct ? "native" as const : role, label, row,
       comparator: comparing ? comparator : undefined,
       outcome: comparing && gate ? row[gate] : undefined,
       difference: comparing && gate ? row[field] : undefined,
@@ -174,9 +178,10 @@ export function renderMethodTable(
 ): string {
   const bodies = scenarios.map((scenario) => {
     const basis = comparisonBasis(scenario);
+    const timingBaseline = (!nonReplayable && scenario.reference) || nativeCppRun(scenario);
     const rows = comparisonRows(scenario, nonReplayable).map(({ role, label, row, comparator, outcome, difference }) => {
       const isReference = role === "reference";
-      const timing = parityTiming(scenario, row, role === "native" || role === "library" ? comparator : undefined, label);
+      const timing = parityTiming(scenario, row, timingBaseline, label);
       return `<tr data-implementation="${escapeHtml(row.name)}" class="role-${role}${outcome === "fail" ? " has-failure" : ""}">
         <th scope="row">${implementationIdentity(row.name, row)}${isReference && row.note ? `<small class="n4-ledger-case-note">${escapeHtml(row.note)}</small>` : ""}</th>
         <td><span class="n4-ledger-role">${label}</span></td>

@@ -42,6 +42,7 @@ export function referenceName(name: string): string {
 
 export function pairedSpeed(row: ComparisonMeasurement, baseline?: ComparisonMeasurement) {
   return baseline?.milliseconds != null &&
+    row.timingComparable !== false && baseline.timingComparable !== false &&
     baseline.milliseconds > 0 &&
     row.milliseconds != null &&
     row.milliseconds > 0 &&

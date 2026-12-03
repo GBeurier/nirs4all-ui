@@ -1,7 +1,7 @@
 /** Compact method identity, reference measurement and execution-mode checks. */
 import { useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
-import { countText, primaryMeasurements, type MethodEvidence } from "./evidence.js";
-import { compactNumber, languageIcons, pairedSpeed, referenceName } from "./measurementDisplay.js";
+import { countText, nativeCppRun, primaryMeasurements, type MethodEvidence } from "./evidence.js";
+import { compactNumber, languageIcons, pairedSpeed } from "./measurementDisplay.js";
 import { ParityGrid, parityChecks, ReferenceSymbol } from "./ParityGrid.js";
 import type { ComparisonScenario } from "./types.js";
 import { methodCategoryLabels, validationLabels, validationStatus } from "./validationDisplay.js";
@@ -14,6 +14,16 @@ export interface MethodCardProps {
 }
 
 const modes = ["Native", "nirs4all"] as const;
+
+function referenceParts(name: string, symbol: string | undefined) {
+  const identity = symbol?.split("(")[0]?.trim() ?? name;
+  const namespaced = /^([\w.]+)::([\w.]+)/.exec(identity);
+  if (namespaced) return { library: namespaced[1], method: namespaced[2] };
+  const path = identity.split(".");
+  if (path.length > 1 && path.every(part => /^\w+$/.test(part)))
+    return { library: path[0], method: path.at(-1) };
+  return { library: name, method: symbol && symbol !== name ? identity : undefined };
+}
 
 function ModeIcon({ native }: { native: boolean }) {
   return <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -54,6 +64,7 @@ function referenceProfile(scenarios: ComparisonScenario[]) {
 
 export function MethodCard({ evidence, accent, onOpen, onPreview }: MethodCardProps) {
   const { method } = evidence;
+  const title = method.id.slice(method.id.indexOf(".") + 1);
   const [mode, setMode] = useState<(typeof modes)[number]>("Native");
   const id = useId();
   const tabs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -62,16 +73,19 @@ export function MethodCard({ evidence, accent, onOpen, onPreview }: MethodCardPr
   const strip = parityChecks({ ...method, scenarios });
   const validation = validationStatus(evidence);
   const referenceMark = strip.reference.kind === "reference" ? strip.reference.status : strip.reference.kind;
-  const { reference, row, scenario, mean, spread, count } = referenceProfile(scenarios);
+  const { reference: externalReference, row, scenario, mean, spread, count } = referenceProfile(scenarios);
+  const nativeBaseline = native && !externalReference
+    ? scenarios.map(nativeCppRun).find(value => value !== undefined) : undefined;
+  const reference = externalReference ?? nativeBaseline;
   const language = reference && languageIcons[reference.language.toLowerCase()];
+  const ref = reference && referenceParts(nativeBaseline ? "n4m" : reference.name, reference.symbol);
   const referenceDetails = reference && [reference.name, reference.symbol, reference.language, reference.version].filter(Boolean).join(" · ");
   const speed = row && scenario ? qualifiedSpeed(scenario, row) : undefined;
-  const timeChange = speed === undefined ? undefined : Math.round((1 / speed - 1) * 100);
+  const timeChange = speed === undefined ? nativeBaseline ? 0 : undefined : Math.round((1 / speed - 1) * 100);
   const deltaLabel = mean === undefined ? "—" : compactNumber(mean);
   const methodType = method.validation?.category && methodCategoryLabels[method.validation.category];
   const nativeState = validation === "validated" ? "pass" : validation === "failed" ? "fail" : "pending";
   const badgeLabel = native ? validationLabels[validation] : scenarios.length ? strip.reference.summary : "No SDK results yet";
-  const proofLabel = native || scenarios.length ? countText(scenarios.length, "scenario") : "No SDK results yet";
   const checks = [...strip.thirdParty, ...strip.bindings, ...strip.variants];
   const checkSummary = checks.length ? [
     `${checks.filter(check => check.status === "pass").length} passed`,
@@ -97,10 +111,10 @@ export function MethodCard({ evidence, accent, onOpen, onPreview }: MethodCardPr
           <h3 className="n4mc-card-name">
             {method.documentation ? (
               <a className="n4mc-card-open method-link" href={method.documentation} aria-label={`Documentation for ${method.name}`}>
-                {method.id}
+                {title}
               </a>
             ) : (
-              <button type="button" className="n4mc-card-open method-link" onClick={onOpen}>{method.id}</button>
+              <button type="button" className="n4mc-card-open method-link" onClick={onOpen}>{title}</button>
             )}
           </h3>
           <small className="n4mc-card-type" title={methodType ?? undefined}>{method.name}</small>
@@ -110,7 +124,7 @@ export function MethodCard({ evidence, accent, onOpen, onPreview }: MethodCardPr
           <span className="n4mc-sr">{badgeLabel}</span>
         </span>
       </header>
-      <div className="n4mc-mode-tabs" role="tablist" aria-label={`${method.name} execution mode`}>
+      <div className="n4mc-mode-tabs" role="tablist" aria-label={`${method.name} execution mode`} aria-orientation="vertical">
         {modes.map((item, index) => (
           <button key={item} type="button" role="tab" ref={element => { tabs.current[index] = element; }}
             id={`${id}-${item}`} aria-controls={`${id}-checks`} aria-selected={mode === item} aria-label={item} title={item}
@@ -123,13 +137,15 @@ export function MethodCard({ evidence, accent, onOpen, onPreview }: MethodCardPr
         <div className="n4mc-reference-row">
           <div className="n4mc-reference-frame" role="group" aria-label="Reference">
             <strong className="n4mc-reference-name">
-              {reference ? <>
+              {ref ? <>
                 {language && <i className="n4mc-lang" data-lang={language} aria-hidden="true" />}
-                <span>{referenceName(reference.symbol?.split("(")[0] ?? reference.name)}</span>
-              </> : native && method.validation?.category === "original" ? "Original method" : "—"}
+                <span className="n4mc-reference-identity"><span>{ref.library}</span>{ref.method && <b>{ref.method}</b>}</span>
+              </> : native ? "n4m · C++" : "—"}
             </strong>
             {reference && <details className="n4mc-reference-help">
-              <summary aria-label="How this reference was tested" title="How this reference was tested">?</summary>
+              <summary aria-label="How this reference was tested" title="How this reference was tested">
+                <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true"><rect x="3" y="2.5" width="10" height="11" rx="2"/><path d="M5.5 6h5m-5 3h4" /></svg>
+              </summary>
               <div>
                 <strong>{referenceDetails}</strong>
                 {scenario && <p>{scenario.label}</p>}
@@ -158,17 +174,14 @@ export function MethodCard({ evidence, accent, onOpen, onPreview }: MethodCardPr
             <button type="button" className="n4mc-card-matrix n4mc-check-action" onClick={event => onPreview(event.currentTarget)}
               aria-label={`Quick view for ${method.name}`} aria-describedby={`${id}-summary`} aria-haspopup="dialog">
               <ParityGrid strip={strip} />
-              <span className="n4mc-check-caption">{proofLabel}<span aria-hidden="true">Results ↗</span></span>
             </button>
           ) : method.pipelineReplay ? (
             <a className="n4mc-check-action" href={method.pipelineReplay} aria-label={`Replay nirs4all comparisons for ${method.name}`} aria-describedby={`${id}-summary`}>
               <ParityGrid strip={strip} />
-              <span className="n4mc-check-caption">{proofLabel}<span aria-hidden="true">Replay ↗</span></span>
             </a>
           ) : (
             <div className="n4mc-check-action">
               <ParityGrid strip={strip} />
-              <span className="n4mc-check-caption">{proofLabel}</span>
             </div>
           )}
         </div>

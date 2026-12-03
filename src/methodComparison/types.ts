@@ -18,6 +18,7 @@ export interface ComparisonMeasurement {
   milliseconds?: number;
   /** Owner-defined timed workload and runtime boundaries within this scenario. */
   timingScope?: string;
+  timingComparable?: boolean;
   /** The owner actually measured its primary implementation via this binding. */
   primaryBinding?: boolean;
   /** A direct C ABI probe attests native execution without qualifying a host binding. */

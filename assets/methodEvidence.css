@@ -630,3 +630,19 @@
 .n4-replay-chart figcaption { color: #526977; font-size: 11px; }
 .n4-replay-results .n4q-table-wrap { overflow: auto; max-height: 360px; }
 .n4-replay-archives { margin: 12px 0; }
+
+.n4-replay-dialog {
+  width: min(1050px, calc(100vw - 20px));
+  max-width: none;
+  padding: 0;
+  border: 1px solid #d5e0e5;
+  border-radius: 12px;
+  background: white;
+  color: #173549;
+}
+.n4-replay-dialog::backdrop { background: rgb(15 23 42 / 45%); }
+.n4-replay-dialog > header { display: flex; justify-content: space-between; align-items: center; padding: 9px 14px; border-bottom: 1px solid #e6edf0; }
+.n4-replay-dialog h2 { margin: 0; font: 680 17px/1.2 system-ui, sans-serif; }
+.n4-replay-dialog > header button { border: 0; border-radius: 6px; padding: 2px 8px; background: #edf4f5; color: #173549; font-size: 19px; cursor: pointer; }
+.n4-replay-dialog iframe { display: block; width: 100%; height: min(720px, 76dvh); border: 0; background: white; }
+.n4-comparison-summary thead th:nth-child(5) { text-align: right; }

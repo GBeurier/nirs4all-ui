@@ -194,6 +194,12 @@ export function primaryMeasurements(scenario: ComparisonScenario) {
     : scenario.variants.filter((row) => row.primaryBinding);
 }
 
+export function nativeCppRun(scenario: ComparisonScenario) {
+  const native = scenario.native;
+  return native?.language.toLowerCase() === "c++" && !native.primaryBinding ? native
+    : scenario.variants.find(row => row.executionRoute === "native_c_abi");
+}
+
 export function comparisonBasis(scenario: ComparisonScenario) {
   if (scenario.reference)
     return {

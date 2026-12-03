@@ -27,6 +27,7 @@ import {
 } from "./evidence.js";
 import { ParityLegend } from "./ParityGrid.js";
 import { MethodCard } from "./MethodCard.js";
+import { CatalogTotals } from "./CatalogTotals.js";
 import { QuickView, ScenarioMatrix } from "./ScenarioMatrix.js";
 import {
   hasComparisonFailure,
@@ -159,21 +160,19 @@ export function MethodComparison({
   }, [catalog]);
 
   const totals = useMemo(() => {
-    let evaluated = 0;
     let pass = 0;
     let fail = 0;
     let informational = 0;
     let scenarios = 0;
     let warned = 0;
     for (const entry of catalog) {
-      evaluated += entry.evaluatedChecks;
       pass += entry.passedChecks;
       fail += entry.failedChecks;
       informational += entry.informationalChecks;
       scenarios += entry.scenarioCount;
       if (entry.warnings.length > 0) warned += 1;
     }
-    return { evaluated, pass, fail, informational, scenarios, warned };
+    return { pass, fail, informational, scenarios, warned };
   }, [catalog]);
 
   const filtered = useMemo(() => {
@@ -349,70 +348,18 @@ export function MethodComparison({
       aria-label="Method comparison catalog"
       ref={rootRef}
     >
-      <p className="n4mc-stats">
-        <span>
-          <b>{methods.length}</b> catalog entries
-        </span>
-        <span>
-          <b>{families.length}</b> categories
-        </span>
-        <span>
-          <b>{totals.scenarios}</b> scenarios
-        </span>
-        {totals.evaluated > 0 ? (
-          <span>
-            <b>
-              {totals.pass}/{totals.evaluated}
-            </b>{" "}
-            evaluated checks pass
-          </span>
-        ) : (
-          <span>no evaluated checks recorded</span>
-        )}
-        {totals.fail > 0 && (
-          <span className="n4mc-fail-text">
-            <b>{totals.fail}</b> failed
-          </span>
-        )}
-        {totals.informational > 0 && (
-          <span>
-            <b>{totals.informational}</b> informational
-          </span>
-        )}
-        {totals.warned > 0 && (
-          <span className="n4mc-warn-text">
-            ⚠ <b>{totals.warned}</b> methods with seed warnings
-          </span>
-        )}
-      </p>
-      {methods.length > 0 && (
-        <div className="n4mc-overview">
-          <strong>Method validation</strong>
-          <div className="n4mc-overview-chart" aria-hidden="true">
-            {Object.entries(methodStates).map(
-              ([state, count]) =>
-                count > 0 && (
-                  <i
-                    key={state}
-                    className={`is-${state}`}
-                    style={{ flex: count }}
-                  />
-                ),
-            )}
-          </div>
-          <div className="n4mc-overview-counts">
-            <span className="is-pass">
-              <b>{methodStates.pass}</b> validated
-            </span>
-            <span className="is-fail">
-              <b>{methodStates.fail}</b> failed validation
-            </span>
-            <span className="is-pending">
-              <b>{methodStates.pending}</b> pending
-            </span>
-          </div>
-        </div>
-      )}
+      <div className="n4mc-catalog-totals">
+        <CatalogTotals title="Methods" detail={`${families.length} ${families.length === 1 ? "category" : "categories"}`} counts={[
+          { label: "validated", value: methodStates.pass, tone: "pass" },
+          { label: "failed", value: methodStates.fail, tone: "fail" },
+          { label: "pending", value: methodStates.pending, tone: "pending" },
+        ]} />
+        <CatalogTotals title="Validation checks" detail={`${countText(totals.scenarios, "scenario")}${totals.warned ? ` · ${countText(totals.warned, "method")} with seed warnings` : ""}`} counts={[
+          { label: "passed", value: totals.pass, tone: "pass" },
+          { label: "failed", value: totals.fail, tone: "fail" },
+          { label: "exploratory", value: totals.informational, tone: "caveat" },
+        ]} />
+      </div>
       <div className="n4mc-tools controls">
         <label className="n4mc-search search-wrap">
           Search
