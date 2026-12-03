@@ -3,6 +3,7 @@ export type ComparisonCheck = "pass" | "fail" | "informational" | "unavailable";
 /** All measurements, operands and verdicts are supplied by the scientific owner. */
 export interface ComparisonMeasurement {
   name: string;
+  implementationName?: string;
   language: string;
   symbol?: string;
   version?: string;

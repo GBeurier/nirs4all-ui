@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { renderMethodTable } from "./documentationTable.js";
+import { renderComparisonSummary } from "./comparisonSummaryTable.js";
 import type { ComparisonMeasurement, ComparisonScenario } from "./types.js";
 
 const reference: ComparisonMeasurement = {
@@ -10,6 +11,7 @@ const reference: ComparisonMeasurement = {
   note: "Held-out predictions; R 4.5",
   milliseconds: 4,
   timingScope: "loaded fit and predict",
+  statistic: "median",
 };
 
 function scenario(id: string, value: number): ComparisonScenario {
@@ -27,6 +29,7 @@ function scenario(id: string, value: number): ComparisonScenario {
       referenceDelta: { value, metric: "RMSE" },
       milliseconds: 2,
       timingScope: "loaded fit and predict",
+      statistic: "median",
     },
     variants: [{
       name: "WASM",
@@ -56,8 +59,7 @@ describe("renderMethodTable", () => {
     expect(html).toContain("Held-out predictions; R 4.5");
     expect(html).toContain('title="0 RMSE"');
     expect(html).not.toContain('title="999 RMSE"');
-    expect(html).toContain(">1.0 ± 1.4<");
-    expect(html).toContain(">2.0 ± 0.0<");
+    expect(html).not.toContain("Sample variance");
     expect(html).toContain(">2.0× as fast<");
     expect(html).toContain("Lab CPU");
     expect(html).not.toContain(">5 ms");
@@ -86,5 +88,30 @@ describe("renderMethodTable", () => {
     const html = renderMethodTable([work], "quick", "delta", true);
     expect(html).toContain('title="0.234 RMSE"');
     expect(html).not.toContain('title="5.678 RMSE"');
+  });
+});
+
+describe("renderComparisonSummary", () => {
+  it("reports one implementation row with sample variance and matched timing", () => {
+    const html = renderComparisonSummary([scenario("tall", 0), scenario("wide", 2)]);
+    expect(html.match(/<table/g)).toHaveLength(1);
+    expect(html.match(/data-implementation="Portable"/g)).toHaveLength(1);
+    expect(html).not.toContain("data-scenario");
+    expect(html).toContain("Mean 1 · Sample variance 2");
+    expect(html).toContain("Mean 2 ms · Sample variance 0 ms²");
+    expect(html).toContain(">2.0×<");
+    expect(html).not.toContain("999");
+  });
+
+  it("keeps distinct metrics, timing hosts and gated failures separate", () => {
+    const first = scenario("tall", 0);
+    const second = scenario("wide", 400);
+    second.hardware = { source: "local", cpu: "Other CPU" };
+    second.native!.referenceDelta!.metric = "error fraction";
+    second.native!.referenceCheck = "fail";
+    const native = renderComparisonSummary([first, second]).split('data-implementation="Portable"')[1]!.split("</tr>")[0];
+    expect(native).toContain("n = 1 · 1 other group");
+    expect(native).toContain("1 passed · 1 failed");
+    expect(native).not.toContain("Sample variance");
   });
 });

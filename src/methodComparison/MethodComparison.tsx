@@ -607,7 +607,6 @@ export function MethodComparison({
                         accentByFamily.get(entry.method.family) ??
                         fallbackAccent
                       }
-                      showFamily={!section.name}
                       onOpen={() => openMethod(entry)}
                       onPreview={(button) => {
                         quickTrigger.current = button;

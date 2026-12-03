@@ -6,6 +6,7 @@
  * `--text` or `--border` are read when present and fall back to the shared palette.
  */
 @import "../../assets/qualification.css";
+@import "../../assets/viz.css";
 @import "../../assets/packageGraph.css";
 @import "../../assets/methodComparison.css";
 

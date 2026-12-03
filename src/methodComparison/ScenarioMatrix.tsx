@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import type { ComparisonMetric, ComparisonScenario } from "./types.js";
 import { metricTitles, type MethodEvidence } from "./evidence.js";
 import { renderMethodTable } from "./documentationTable.js";
+import { ComparisonSummary } from "./ComparisonSummary.js";
 
 interface ScenarioMatrixProps {
   evidence: MethodEvidence;
@@ -13,12 +14,10 @@ interface ScenarioMatrixProps {
 
 function Results({
   scenarios,
-  quick = false,
   nonReplayable = false,
   metric = "delta",
 }: {
   scenarios: ComparisonScenario[];
-  quick?: boolean;
   nonReplayable?: boolean;
   metric?: ComparisonMetric;
 }) {
@@ -31,7 +30,7 @@ function Results({
   return (
     <div
       dangerouslySetInnerHTML={{
-        __html: renderMethodTable(scenarios, quick ? "quick" : "detail", metric, nonReplayable),
+        __html: renderMethodTable(scenarios, "detail", metric, nonReplayable),
       }}
     />
   );
@@ -139,7 +138,7 @@ export function QuickView({
             <a href={method.documentation}>Documentation ↗</a>
           )}
           <button type="button" onClick={onFull}>
-            Full results →
+            Full details →
           </button>
         </nav>
         <button
@@ -151,7 +150,7 @@ export function QuickView({
           ×
         </button>
       </div>
-      <Results scenarios={method.scenarios} quick nonReplayable={method.validation?.category === "nonreplayable_reference"} />
+      <ComparisonSummary key={method.id} method={method} />
     </dialog>
   );
 }

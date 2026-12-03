@@ -9,12 +9,18 @@ import { methodCategoryLabels, validationLabels, validationStatus } from "./vali
 export interface MethodCardProps {
   evidence: MethodEvidence;
   accent: string;
-  showFamily: boolean;
   onOpen: () => void;
   onPreview: (button: HTMLButtonElement) => void;
 }
 
 const modes = ["Native", "nirs4all"] as const;
+
+function ModeIcon({ native }: { native: boolean }) {
+  return <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    {native ? <><rect x="4" y="4" width="8" height="8" rx="1.5"/><path d="M6 2v2m4-2v2m-4 8v2m4-2v2M2 6h2m-2 4h2m8-4h2m-2 4h2"/></>
+      : <><circle cx="3.5" cy="8" r="1.5"/><circle cx="12" cy="4" r="1.5"/><circle cx="12" cy="12" r="1.5"/><path d="M5 8h2m0 0 3.5-4M7 8l3.5 4"/></>}
+  </svg>;
+}
 
 function qualifiedSpeed(scenario: ComparisonScenario, row: NonNullable<ComparisonScenario["native"]>) {
   return !row.primaryBinding && row.executionRoute !== "native_c_abi" && scenario.hardware?.source === "local"
@@ -46,7 +52,7 @@ function referenceProfile(scenarios: ComparisonScenario[]) {
   return { reference, row, scenario, mean, spread, count: deltas.length };
 }
 
-export function MethodCard({ evidence, accent, showFamily, onOpen, onPreview }: MethodCardProps) {
+export function MethodCard({ evidence, accent, onOpen, onPreview }: MethodCardProps) {
   const { method } = evidence;
   const [mode, setMode] = useState<(typeof modes)[number]>("Native");
   const id = useId();
@@ -91,61 +97,60 @@ export function MethodCard({ evidence, accent, showFamily, onOpen, onPreview }: 
           <h3 className="n4mc-card-name">
             {method.documentation ? (
               <a className="n4mc-card-open method-link" href={method.documentation} aria-label={`Documentation for ${method.name}`}>
-                {method.name}<span className="n4mc-doc-mark" aria-hidden="true"> ↗</span>
+                {method.id}
               </a>
             ) : (
-              <button type="button" className="n4mc-card-open method-link" onClick={onOpen}>{method.name}</button>
+              <button type="button" className="n4mc-card-open method-link" onClick={onOpen}>{method.id}</button>
             )}
           </h3>
-          {(showFamily || methodType) && <small className="n4mc-card-type">{showFamily ? method.family : methodType}</small>}
+          <small className="n4mc-card-type" title={methodType ?? undefined}>{method.name}</small>
         </div>
         <span className="n4mc-card-status" title={native && method.validation?.reason || badgeLabel}>
           <ReferenceSymbol mark={native ? nativeState : referenceMark} />
           <span className="n4mc-sr">{badgeLabel}</span>
         </span>
       </header>
-      <div className="n4mc-mode-tabs" role="tablist" aria-label={`${method.name} execution mode`} aria-orientation="vertical">
+      <div className="n4mc-mode-tabs" role="tablist" aria-label={`${method.name} execution mode`}>
         {modes.map((item, index) => (
           <button key={item} type="button" role="tab" ref={element => { tabs.current[index] = element; }}
-            id={`${id}-${item}`} aria-controls={`${id}-checks`} aria-selected={mode === item}
+            id={`${id}-${item}`} aria-controls={`${id}-checks`} aria-selected={mode === item} aria-label={item} title={item}
             tabIndex={mode === item ? 0 : -1} onClick={() => setMode(item)} onKeyDown={event => selectTab(event, index)}>
-            {item}
+            <ModeIcon native={item === "Native"} />
           </button>
         ))}
       </div>
       <div className="n4mc-mode-panel" role="tabpanel" id={`${id}-checks`} aria-labelledby={`${id}-${mode}`}>
-        <div className="n4mc-reference-frame">
-          <div className="n4mc-reference-body">
-            <span className="n4mc-reference-label">Reference</span>
-            <strong className="n4mc-reference-name" title={referenceDetails}>
+        <div className="n4mc-reference-row">
+          <div className="n4mc-reference-frame" role="group" aria-label="Reference">
+            <strong className="n4mc-reference-name">
               {reference ? <>
                 {language && <i className="n4mc-lang" data-lang={language} aria-hidden="true" />}
                 <span>{referenceName(reference.symbol?.split("(")[0] ?? reference.name)}</span>
               </> : native && method.validation?.category === "original" ? "Original method" : "—"}
             </strong>
+            {reference && <details className="n4mc-reference-help">
+              <summary aria-label="How this reference was tested" title="How this reference was tested">?</summary>
+              <div>
+                <strong>{referenceDetails}</strong>
+                {scenario && <p>{scenario.label}</p>}
+                {spread !== undefined && <p>Mean difference {compactNumber(mean!)} ± {compactNumber(spread)} sample standard deviation over {count} cases.</p>}
+                {[...new Set([scenario?.basisNote, row?.note, reference.note].filter(Boolean))].map(note => <p key={note}>{note}</p>)}
+                {scenario?.hardware?.source === "local" && scenario.hardware.cpu && <p>
+                  {scenario.hardware.cpu}{scenario.hardware.threadsPerCell ? ` · ${countText(scenario.hardware.threadsPerCell, "thread")}` : ""}
+                </p>}
+              </div>
+            </details>}
           </div>
           <div className="n4mc-reference-values">
             <span className={`n4mc-reference-delta is-${referenceMark}`}
               title={mean === undefined ? "Difference not measured" : `${row?.referenceDelta?.metric}: ${mean}${spread === undefined ? "" : ` ± ${spread} (n = ${count})`}`}>
               <span aria-label="Difference">Δ</span><span>{deltaLabel}</span>
-              {spread !== undefined && <small>± {compactNumber(spread)}</small>}
             </span>
             <span className="n4mc-reference-time" title={timeChange === undefined ? "Comparable local timing unavailable" : "Change in elapsed time relative to the reference. Positive means slower."}>
               <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" aria-label="Elapsed time" role="img"><circle cx="8" cy="9" r="5" /><path d="M6 1.5h4M8 4V1.5m0 4.5v3l2 1m1.5-6 1 1" /></svg>
               {timeChange === undefined ? "—" : `${timeChange > 0 ? "+" : ""}${timeChange}%`}
             </span>
           </div>
-          {reference && <details className="n4mc-reference-help">
-            <summary aria-label="How this reference was tested" title="How this reference was tested">?</summary>
-            <div>
-              <strong>{referenceDetails}</strong>
-              {scenario && <p>{scenario.label}</p>}
-              <p>{scenario?.basisNote || row?.note || reference.note || strip.reference.summary}</p>
-              {scenario?.hardware?.source === "local" && scenario.hardware.cpu && <p>
-                {scenario.hardware.cpu}{scenario.hardware.threadsPerCell ? ` · ${countText(scenario.hardware.threadsPerCell, "thread")}` : ""}
-              </p>}
-            </div>
-          </details>}
         </div>
         <div className="n4mc-card-results">
           <span className="n4mc-sr" id={`${id}-summary`}>{checkSummary}</span>

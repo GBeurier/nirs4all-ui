@@ -21,7 +21,7 @@ import { OwnerProposalList, type OwnerProposalListProps } from "../datasetBuilde
 import { PackageGraphView, type PackageGraphViewProps } from "../packageGraph/PackageGraphView.js";
 import { SpectraCompareChart, type SpectraCompareChartProps } from "../qualification/SpectraCompareChart.js";
 import { SpectraExplorer, type SpectraExplorerProps } from "../qualification/SpectraExplorer.js";
-import { MethodComparison, type MethodComparisonProps } from "../methodComparison/index.js";
+import { ComparisonSummary, MethodComparison, PipelineReplay, type ComparisonSummaryProps, type MethodComparisonProps, type PipelineReplayProps } from "../methodComparison/index.js";
 import "./browser.css";
 
 export type { MethodComparisonProps } from "../methodComparison/index.js";
@@ -151,4 +151,12 @@ export function mountPackageGraph(host: HTMLElement, props: PackageGraphViewProp
 /** Mount a Methods comparison table. The host provides all evidence and owns selection. */
 export function mountMethodComparison(host: HTMLElement, props: MethodComparisonProps): Mounted<MethodComparisonProps> {
   return mountComponent(host, MethodComparison, props);
+}
+
+export function mountComparisonSummary(host: HTMLElement, props: ComparisonSummaryProps): Mounted<ComparisonSummaryProps> {
+  return mountComponent(host, ComparisonSummary, props);
+}
+
+export function mountPipelineReplay(host: HTMLElement, props: PipelineReplayProps): Mounted<PipelineReplayProps> {
+  return mountComponent(host, PipelineReplay, props);
 }
