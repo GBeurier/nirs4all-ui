@@ -1,7 +1,7 @@
 /**
  * Scientific method catalog (visual proposal 2). The primary landing is a
  * card grid grouped into accent-colored category sections, with search,
- * category navigation, evidence filters, sort, paging and keyboard shortcuts
+ * category navigation, evidence filters, sort and keyboard shortcuts
  * ("/" focuses search, Escape goes back / clears). Selecting a card opens the
  * exact comparison matrix for that method. Selection (method, scenario,
  * metric) stays controlled through props so the host can persist it in the
@@ -34,7 +34,6 @@ import {
   validationStatus,
 } from "./validationDisplay.js";
 
-const pageSize = 48;
 const fallbackAccent = "#0d9488";
 
 interface EvidenceFilter {
@@ -82,7 +81,7 @@ const evidenceFilters: readonly EvidenceFilter[] = [
   },
   {
     id: "stochastic",
-    label: "Randomness or seed warnings",
+    label: "Variable or unrecorded seed",
     test: (e) => e.warnings.length > 0,
   },
   {
@@ -98,9 +97,10 @@ const evidenceFilters: readonly EvidenceFilter[] = [
 ];
 
 const sortOptions: readonly { id: string; label: string }[] = [
-  { id: "category", label: "Category (catalog order)" },
-  { id: "name", label: "Method name" },
-  { id: "attention", label: "Failed checks first" },
+  { id: "category", label: "Method name within each category" },
+  { id: "references", label: "With a reference first" },
+  { id: "originals", label: "Without a reference first" },
+  { id: "parity", label: "Parity status" },
   { id: "evidence", label: "Most tested comparisons" },
 ];
 
@@ -115,7 +115,6 @@ export function MethodComparison({
   const [methodType, setMethodType] = useState("");
   const [implementation, setImplementation] = useState("");
   const [sort, setSort] = useState("category");
-  const [page, setPage] = useState(0);
   const [quick, setQuick] = useState<MethodEvidence | null>(null);
   const quickTrigger = useRef<HTMLButtonElement>(null);
   const control = useId();
@@ -191,18 +190,28 @@ export function MethodComparison({
         (!activeFilter || activeFilter.test(entry)) &&
         terms.every((term) => entry.haystack.includes(term)),
     );
-    if (sort === "name") list.sort(byName);
-    else if (sort === "attention")
-      list.sort((a, b) => b.failedChecks - a.failedChecks || byName(a, b));
-    else if (sort === "evidence")
-      list.sort(
-        (a, b) => b.evaluatedChecks - a.evaluatedChecks || byName(a, b),
-      );
-    else
-      list.sort(
-        (a, b) =>
-          a.method.family.localeCompare(b.method.family) || byName(a, b),
-      );
+    const validationOrder = { failed: 0, pending: 1, validated: 2 };
+    const byReference = (a: MethodEvidence, b: MethodEvidence) =>
+      Number(b.references.length > 0) - Number(a.references.length > 0);
+    const byPreference =
+      sort === "references"
+        ? byReference
+        : sort === "originals"
+          ? (a: MethodEvidence, b: MethodEvidence) => byReference(b, a)
+          : sort === "parity"
+            ? (a: MethodEvidence, b: MethodEvidence) =>
+                validationOrder[validationStatus(a)] -
+                validationOrder[validationStatus(b)]
+            : sort === "evidence"
+              ? (a: MethodEvidence, b: MethodEvidence) =>
+                  b.evaluatedChecks - a.evaluatedChecks
+              : byName;
+    list.sort(
+      (a, b) =>
+        a.method.family.localeCompare(b.method.family) ||
+        byPreference(a, b) ||
+        byName(a, b),
+    );
     return list;
   }, [catalog, family, filter, methodType, implementation, query, sort]);
 
@@ -227,22 +236,15 @@ export function MethodComparison({
     return stats;
   }, [filtered]);
 
-  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
-  const currentPage = Math.min(page, pageCount - 1);
-  const start = currentPage * pageSize;
-  const visible = filtered.slice(start, start + pageSize);
-
-  const grouped = sort === "category" && query.trim() === "";
   const sections = useMemo(() => {
-    if (!grouped) return [{ name: "", items: visible }];
     const buckets = new Map<string, MethodEvidence[]>();
-    for (const entry of visible) {
+    for (const entry of filtered) {
       const bucket = buckets.get(entry.method.family);
       if (bucket) bucket.push(entry);
       else buckets.set(entry.method.family, [entry]);
     }
     return [...buckets.entries()].map(([name, items]) => ({ name, items }));
-  }, [grouped, visible]);
+  }, [filtered]);
 
   const selected = selection.method
     ? catalog.find((entry) => entry.method.id === selection.method)
@@ -256,10 +258,6 @@ export function MethodComparison({
     });
   };
   const closeDetail = () => {
-    const index = filtered.findIndex(
-      (entry) => entry.method.id === selection.method,
-    );
-    if (index >= 0) setPage(Math.floor(index / pageSize));
     onSelect({ ...selection, method: "", scenario: "" });
   };
   const resetFilters = () => {
@@ -269,7 +267,6 @@ export function MethodComparison({
     setMethodType("");
     setImplementation("");
     setSort("category");
-    setPage(0);
   };
 
   useEffect(() => {
@@ -290,7 +287,6 @@ export function MethodComparison({
       }
       if (event.key === "Escape" && !selection.method && query) {
         setQuery("");
-        setPage(0);
       }
     };
     document.addEventListener("keydown", onKeyDown);
@@ -314,72 +310,6 @@ export function MethodComparison({
     }
   }, [selection.method]);
 
-  const pagination = (position: "top" | "bottom") =>
-    pageCount > 1 && (
-      <nav
-        aria-label={
-          position === "top" ? "Catalog pages" : "Catalog pages at end"
-        }
-        className="n4mc-pages"
-      >
-        <button
-          type="button"
-          aria-label="Previous page"
-          disabled={currentPage === 0}
-          onClick={() => changePage(currentPage - 1, position)}
-        >
-          ‹
-        </button>
-        {pageCount <= 9 ? (
-          Array.from({ length: pageCount }, (_, index) => (
-            <button
-              type="button"
-              key={index}
-              aria-label={`Page ${index + 1}`}
-              aria-current={index === currentPage ? "page" : undefined}
-              onClick={() => changePage(index, position)}
-            >
-              {index + 1}
-            </button>
-          ))
-        ) : (
-          <select
-            aria-label="Catalog page number"
-            value={currentPage}
-            onChange={(event) =>
-              changePage(Number(event.target.value), position)
-            }
-          >
-            {Array.from({ length: pageCount }, (_, index) => (
-              <option key={index} value={index}>
-                {index + 1} of {pageCount}
-              </option>
-            ))}
-          </select>
-        )}
-        <button
-          type="button"
-          aria-label="Next page"
-          disabled={currentPage === pageCount - 1}
-          onClick={() => changePage(currentPage + 1, position)}
-        >
-          ›
-        </button>
-      </nav>
-    );
-
-  function changePage(next: number, position: "top" | "bottom") {
-    setPage(next);
-    if (position === "bottom")
-      requestAnimationFrame(() => {
-        const row = rootRef.current?.querySelector(".n4mc-page-tools");
-        row?.scrollIntoView({ block: "start" });
-        row
-          ?.querySelector<HTMLElement>('[aria-current="page"], select')
-          ?.focus({ preventScroll: true });
-      });
-  }
-
   if (selection.method) {
     return (
       <section
@@ -390,10 +320,8 @@ export function MethodComparison({
         {selected ? (
           <ScenarioMatrix
             evidence={selected}
-            scenarioId={selection.scenario}
             metric={selection.metric}
             titleId={`${control}-title`}
-            onScenario={(scenario) => onSelect({ ...selection, scenario })}
             onMetric={(metric) => onSelect({ ...selection, metric })}
             onBack={closeDetail}
           />
@@ -451,7 +379,7 @@ export function MethodComparison({
         )}
         {totals.warned > 0 && (
           <span className="n4mc-warn-text">
-            ⚠ <b>{totals.warned}</b> methods with stochastic/seed warnings
+            ⚠ <b>{totals.warned}</b> methods with seed warnings
           </span>
         )}
       </p>
@@ -495,7 +423,6 @@ export function MethodComparison({
             placeholder={`Search ${methods.length} methods — press /`}
             onChange={(event) => {
               setQuery(event.target.value);
-              setPage(0);
             }}
           />
         </label>
@@ -507,7 +434,6 @@ export function MethodComparison({
             value={filter}
             onChange={(event) => {
               setFilter(event.target.value);
-              setPage(0);
             }}
           >
             {evidenceFilters.map((entry) => (
@@ -524,7 +450,6 @@ export function MethodComparison({
             value={methodType}
             onChange={(event) => {
               setMethodType(event.target.value);
-              setPage(0);
             }}
           >
             <option value="">All method types</option>
@@ -543,7 +468,6 @@ export function MethodComparison({
             value={implementation}
             onChange={(event) => {
               setImplementation(event.target.value);
-              setPage(0);
             }}
           >
             <option value="">All implementations</option>
@@ -560,7 +484,6 @@ export function MethodComparison({
             value={sort}
             onChange={(event) => {
               setSort(event.target.value);
-              setPage(0);
             }}
           >
             {sortOptions.map((entry) => (
@@ -603,7 +526,6 @@ export function MethodComparison({
           data-category=""
           onClick={() => {
             setFamily("");
-            setPage(0);
           }}
         >
           All <span className="n4mc-cat-count">{methods.length}</span>
@@ -618,7 +540,6 @@ export function MethodComparison({
             style={{ "--n4mc-accent": entry.accent } as CSSProperties}
             onClick={() => {
               setFamily(family === entry.name ? "" : entry.name);
-              setPage(0);
             }}
           >
             <i className="n4mc-cat-dot" aria-hidden="true" />
@@ -628,20 +549,17 @@ export function MethodComparison({
         ))}
       </nav>
       <p className="n4mc-basis-rule">
-        Checks use the named reference for each scenario, or the native method
-        when no comparable reference is available.
+        The native method and third-party libraries are checked against the
+        reference. Bindings and native variants are checked against the native
+        method.
       </p>
-      <div className="n4mc-page-tools">{pagination("top")}</div>
       <p
         className="n4mc-result result-count"
         aria-live="polite"
         data-dashboard="resultCount"
       >
         {filtered.length > 0
-          ? `${filtered.length} of ${methods.length} methods · showing ${start + 1}–${Math.min(
-              start + pageSize,
-              filtered.length,
-            )}`
+          ? `${filtered.length} of ${methods.length} methods`
           : "No methods match the current filters"}
       </p>
       {filtered.length === 0 ? (
@@ -672,9 +590,7 @@ export function MethodComparison({
                     <i className="n4mc-cat-bar cat-bar" aria-hidden="true" />
                     <h3>{section.name}</h3>
                     <span className="n4mc-section-count cat-count">
-                      {stats && stats.total > section.items.length
-                        ? `${section.items.length} of ${stats.total} on this page`
-                        : countText(section.items.length, "method")}
+                      {countText(section.items.length, "method")}
                     </span>
                     {stats && (
                       <span className="n4mc-section-pass">
@@ -707,7 +623,6 @@ export function MethodComparison({
           })}
         </div>
       )}
-      {pagination("bottom")}
       {quick && (
         <QuickView
           evidence={quick}
@@ -717,9 +632,9 @@ export function MethodComparison({
               quickTrigger.current?.focus({ preventScroll: true }),
             );
           }}
-          onFull={(scenario) => {
+          onFull={() => {
             setQuick(null);
-            onSelect({ ...selection, method: quick.method.id, scenario });
+            onSelect({ ...selection, method: quick.method.id, scenario: "" });
           }}
         />
       )}

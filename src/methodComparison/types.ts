@@ -14,6 +14,8 @@ export interface ComparisonMeasurement {
   diagnosticDelta?: ComparisonValue;
   score?: ComparisonValue;
   milliseconds?: number;
+  /** Owner-defined timed workload and runtime boundaries within this scenario. */
+  timingScope?: string;
   /** The owner actually measured its primary implementation via this binding. */
   primaryBinding?: boolean;
   statistic?: string;
@@ -61,6 +63,8 @@ export interface ComparisonScenario {
   reference?: ComparisonMeasurement;
   native?: ComparisonMeasurement;
   basisNote?: string;
+  /** Owner-defined protocol grouping comparable observations on different datasets. */
+  comparisonProtocol?: string;
   diagnosticReferenceName?: string;
   /** Direct comparisons of third-party outputs from the same scenario. */
   thirdPartyPairs?: {

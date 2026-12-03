@@ -1,4 +1,4 @@
 export { MethodComparison } from "./MethodComparison.js";
 export type * from "./types.js";
 
-export { renderDocumentationTable } from "./documentationTable.js";
+export { renderMethodTable } from "./documentationTable.js";

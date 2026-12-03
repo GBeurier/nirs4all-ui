@@ -541,3 +541,28 @@
   min-width: 135px;
   max-width: 220px;
 }
+
+.n4-ledger .n4-ledger-case th {
+  border-inline-start: 0;
+  background: var(--n4-subtle);
+  color: var(--n4-ink);
+  padding-block: 6px;
+  font-weight: 650;
+}
+.n4-ledger .n4-ledger-case:first-child th {
+  border-top: 1px solid var(--n4-line);
+}
+.n4-ledger .n4-ledger-case-note {
+  overflow-wrap: anywhere;
+}
+.n4-ledger .n4-ledger-scroll table[aria-label="All parity comparisons"] {
+  min-width: 610px;
+}
+.n4-ledger .n4-ledger-protocol td {
+  padding-block: 4px;
+  color: var(--n4-muted);
+  font-size: 11px;
+}
+.n4-ledger table[aria-label="All parity comparisons"] .n4-ledger-id > i {
+  flex: none;
+}

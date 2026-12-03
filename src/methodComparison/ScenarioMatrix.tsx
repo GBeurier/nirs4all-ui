@@ -1,141 +1,50 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import type { ComparisonMetric, ComparisonScenario } from "./types.js";
-import {
-  metricTitles,
-  scenarioWarnings,
-  type MethodEvidence,
-} from "./evidence.js";
-import { renderDocumentationTable } from "./documentationTable.js";
+import { metricTitles, type MethodEvidence } from "./evidence.js";
+import { renderMethodTable } from "./documentationTable.js";
 
 interface ScenarioMatrixProps {
   evidence: MethodEvidence;
-  scenarioId: string;
   metric: ComparisonMetric;
   titleId: string;
-  onScenario: (id: string) => void;
   onMetric: (metric: ComparisonMetric) => void;
   onBack: () => void;
 }
 
-function ScenarioPicker({
-  scenarios,
-  current,
-  onChange,
-}: {
-  scenarios: ComparisonScenario[];
-  current: string;
-  onChange: (id: string) => void;
-}) {
-  const picker = useRef<HTMLSelectElement>(null);
-  if (scenarios.length < 2) return null;
-  const options = scenarios.map((scenario) => ({
-    scenario,
-    implementations: new Set(
-      scenario.thirdPartyPairs?.flatMap(({ left, right }) => [left, right]),
-    ).size,
-  }));
-  const richest = options.reduce((best, option) =>
-    option.implementations > best.implementations ? option : best,
-  );
-  const selected = options.find((option) => option.scenario.id === current);
-  return (
-    <div className="n4mc-scenario-options">
-      <label className="n4mc-scenario-select">
-        Scenario ({scenarios.length})
-        <select
-          ref={picker}
-          aria-label="Comparison scenario"
-          value={current}
-          onChange={(event) => onChange(event.target.value)}
-        >
-          {options.map(({ scenario, implementations }) => (
-            <option value={scenario.id} key={scenario.id}>
-              {scenario.label}
-              {implementations
-                ? ` · ${implementations} external implementations`
-                : ""}
-              {scenarioWarnings(scenario).length ? " ⚠" : ""}
-            </option>
-          ))}
-        </select>
-      </label>
-      {richest.implementations > (selected?.implementations ?? 0) && (
-        <button
-          className="n4mc-scenario-jump"
-          type="button"
-          onClick={() => {
-            picker.current?.focus();
-            onChange(richest.scenario.id);
-          }}
-        >
-          View scenario with {richest.implementations} external implementations
-        </button>
-      )}
-    </div>
-  );
-}
-
 function Results({
-  scenario,
+  scenarios,
   quick = false,
+  nonReplayable = false,
   metric = "delta",
 }: {
-  scenario: ComparisonScenario | undefined;
+  scenarios: ComparisonScenario[];
   quick?: boolean;
+  nonReplayable?: boolean;
   metric?: ComparisonMetric;
 }) {
-  if (!scenario)
+  if (!scenarios.length)
     return (
       <p className="n4mc-none">
         No scenario was measured for this method in this evidence set.
       </p>
     );
-  const warnings = scenarioWarnings(scenario);
-  const notes = [
-    scenario.seed != null && `Dataset seed ${scenario.seed}`,
-    scenario.seedPolicy === "fixed" &&
-      (scenario.algorithmSeed == null
-        ? "Fixed algorithm seed"
-        : `Algorithm seed ${scenario.algorithmSeed} (fixed)`),
-    !scenario.native && "No primary native measurement recorded",
-  ].filter(Boolean);
   return (
-    <>
-      <div
-        dangerouslySetInnerHTML={{
-          __html: renderDocumentationTable(
-            scenario,
-            quick ? "quick" : "detail",
-            metric,
-          ),
-        }}
-      />
-      {(notes.length > 0 || warnings.length > 0) && (
-        <p className="n4mc-science-notes">
-          {notes.join(" · ")}{" "}
-          {warnings.map((w) => (
-            <span key={w.id} title={w.detail}>
-              ⚠ {w.label}
-            </span>
-          ))}
-        </p>
-      )}
-    </>
+    <div
+      dangerouslySetInnerHTML={{
+        __html: renderMethodTable(scenarios, quick ? "quick" : "detail", metric, nonReplayable),
+      }}
+    />
   );
 }
 
 export function ScenarioMatrix({
   evidence,
-  scenarioId,
   metric,
   titleId,
-  onScenario,
   onMetric,
   onBack,
 }: ScenarioMatrixProps) {
   const { method } = evidence;
-  const scenario =
-    method.scenarios.find((s) => s.id === scenarioId) ?? method.scenarios[0];
   return (
     <div className="n4mc-detail method-detail">
       <button className="n4mc-back" type="button" onClick={onBack}>
@@ -158,12 +67,7 @@ export function ScenarioMatrix({
       </div>
       {method.evidenceNote && <p>{method.evidenceNote}</p>}
       <div className="n4mc-reading-controls">
-        <ScenarioPicker
-          scenarios={method.scenarios}
-          current={scenario?.id ?? ""}
-          onChange={onScenario}
-        />
-        {scenario && (
+        {method.scenarios.length > 0 && (
           <label>
             Metric{" "}
             <select
@@ -180,7 +84,7 @@ export function ScenarioMatrix({
           </label>
         )}
       </div>
-      <Results scenario={scenario} metric={metric} />
+      <Results scenarios={method.scenarios} metric={metric} nonReplayable={method.validation?.category === "nonreplayable_reference"} />
     </div>
   );
 }
@@ -192,12 +96,10 @@ export function QuickView({
 }: {
   evidence: MethodEvidence;
   onClose: () => void;
-  onFull: (id: string) => void;
+  onFull: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const { method } = evidence;
-  const [id, setId] = useState(method.scenarios[0]?.id ?? "");
-  const scenario = method.scenarios.find((s) => s.id === id);
   useEffect(() => {
     const element = dialog.current;
     element?.showModal();
@@ -236,7 +138,7 @@ export function QuickView({
           {method.documentation && (
             <a href={method.documentation}>Documentation ↗</a>
           )}
-          <button type="button" onClick={() => onFull(id)}>
+          <button type="button" onClick={onFull}>
             Full results →
           </button>
         </nav>
@@ -249,12 +151,7 @@ export function QuickView({
           ×
         </button>
       </div>
-      <ScenarioPicker
-        scenarios={method.scenarios}
-        current={id}
-        onChange={setId}
-      />
-      <Results scenario={scenario} quick />
+      <Results scenarios={method.scenarios} quick nonReplayable={method.validation?.category === "nonreplayable_reference"} />
     </dialog>
   );
 }

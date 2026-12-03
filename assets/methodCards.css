@@ -95,48 +95,108 @@
   margin: 3px 0 0;
   font-size: 11px;
 }
-.n4mc-barcode {
+/* Parity strip: reference mark | bindings and variants | third parties.
+   Status is carried by shape as well as color: pass = full bar, fail = broken
+   full bar, nuance = mid bar, pending = short stub. */
+.n4mc-parity {
+  --n4mc-nuance: #c2620c;
   display: flex;
-  align-items: end;
   flex-wrap: wrap;
-  min-height: 17px;
-  gap: 3px;
-  margin: 2px 0 5px;
+  align-items: flex-start;
+  gap: 4px 9px;
+  min-width: 0;
 }
-.n4mc-barcode i {
-  width: 5px;
-  height: 10px;
-  align-self: end;
+.n4mc-parity-group {
+  display: grid;
+  grid-template-rows: 14px auto;
+  gap: 3px;
+  flex: none;
+}
+.n4mc-parity-group + .n4mc-parity-group {
+  padding-left: 9px;
+  border-left: 1px solid var(--border, #e2e8f0);
+}
+.n4mc-parity-track {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 14px;
+}
+.n4mc-parity-label {
+  font-size: 9.5px;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--text-2, #526675);
+}
+.n4mc-parity-track > * {
+  /* stay hoverable above the card's stretched link */
   position: relative;
   z-index: 1;
-  border-radius: 2px;
-  background: #707988;
 }
-.n4mc-barcode .is-pass {
-  height: 15px;
-  background: #087f71;
+.n4mc-parity-bar {
+  flex: none;
+  width: 3px;
+  height: 4px;
+  border-radius: 1px;
+  background: var(--n4mc-nr);
 }
-.n4mc-barcode .is-fail {
-  height: 17px;
-  background: #b93340;
+.n4mc-parity-bar.is-pass {
+  height: 14px;
+  background: var(--n4mc-pass);
 }
-.n4mc-barcode .is-informational {
+.n4mc-parity-bar.is-fail {
+  height: 14px;
+  background: linear-gradient(
+    to top,
+    var(--n4mc-fail) 0 3px,
+    transparent 3px 5px,
+    var(--n4mc-fail) 5px
+  );
+}
+.n4mc-parity-bar.is-nuance {
+  height: 9px;
+  background: var(--n4mc-nuance);
+}
+.n4mc-parity-ref {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: var(--n4mc-nr);
+  color: #fff;
+  font: normal 700 10px/1 var(--font, system-ui, sans-serif);
+}
+.n4mc-parity-ref.is-pass {
+  background: var(--n4mc-pass);
+}
+.n4mc-parity-ref.is-fail {
+  background: var(--n4mc-fail);
+}
+.n4mc-parity-ref.is-nuance {
+  background: var(--n4mc-nuance);
+}
+.n4mc-parity-ref.is-missing {
+  background: none;
+  border: 1px dashed var(--n4mc-nr);
+  color: var(--n4mc-nr);
+}
+.n4mc-parity-ref.is-original {
+  background: none;
+}
+.n4mc-parity-ref.is-original::before {
+  content: "";
+  width: 8px;
   height: 8px;
-  background: #7856a8;
+  border: 1.5px solid var(--text, #17273a);
+  transform: rotate(45deg);
 }
-.n4mc-barcode .is-unavailable {
-  height: 5px;
-  background: #a96c10;
-}
-.n4mc-barcode .is-unchecked {
-  height: 3px;
-  background: #a0a9b5;
-}
-.n4mc-barcode-summary {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 8px;
-  color: var(--text-2, #526675);
+.n4mc-parity-none {
+  align-self: center;
+  font: 600 9.5px/1 var(--mono, monospace);
+  color: var(--n4mc-nr);
 }
 .n4mc-card .n4mc-card-matrix {
   border-radius: 5px;

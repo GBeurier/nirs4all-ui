@@ -38,12 +38,7 @@ function number(value: number): string {
     : significant;
 }
 
-type MetricKey = "referenceDelta" | "nativeDelta" | "diagnosticDelta" | "score";
-
-function measured(
-  value: ComparisonValue | undefined,
-  common: string | undefined,
-): string {
+function measured(value: ComparisonValue | undefined): string {
   if (!value)
     return '<span class="n4-ledger-empty" aria-label="Not recorded">—</span>';
   const rule =
@@ -52,18 +47,8 @@ function measured(
       : ` · threshold ${value.acceptance === "minimum" ? "≥" : "≤"} ${value.tolerance}`;
   return (
     `<span title="${escapeHtml(value.value + " " + value.metric + rule)}">${number(value.value)}</span>` +
-    (common ? "" : `<small>${escapeHtml(value.metric)}</small>`)
+    `<small>${escapeHtml(value.metric)}</small>`
   );
-}
-
-function commonMetric(
-  rows: ComparisonMeasurement[],
-  field: MetricKey,
-): string | undefined {
-  const values = new Set(
-    rows.flatMap((row) => (row[field] ? [row[field].metric] : [])),
-  );
-  return values.size === 1 ? [...values][0] : undefined;
 }
 
 function result(
@@ -81,113 +66,6 @@ function result(
 }
 
 type TableMode = "documentation" | "detail" | "quick";
-
-export function renderDocumentationTable(
-  scenario: ComparisonScenario,
-  mode: TableMode = "documentation",
-  metric: ComparisonMetric = "delta",
-): string {
-  const rows = comparatorRows(scenario);
-  if (!rows.length) {
-    return scenario.scaling
-      ? `<div class="n4-ledger"><p class="n4-ledger-scaling"><b>${number(scenario.scaling.speedup)}×</b>
-          speedup · 1 to 4 pinned CPUs ${timingHelp(scenario, true)}</p></div>`
-      : "";
-  }
-  const records = rows.map((row) => row.measurement);
-  const basis = comparisonBasis(scenario);
-  const fields: MetricKey[] = ["score"];
-  if (basis) fields.push(basis.field);
-  const titles = {
-    score: "Score",
-    referenceDelta: "Difference",
-    nativeDelta: "Difference",
-    diagnosticDelta: "Observed difference",
-  };
-  const labels = fields.map((field) => titles[field]);
-  const showRecordedTime =
-    ["local", "archive"].includes(scenario.hardware?.source ?? "") &&
-    records.some((row) => row.milliseconds != null);
-  const common = fields.map((key) => commonMetric(records, key));
-  const focusField =
-    metric === "score"
-      ? "score"
-      : metric === "delta"
-        ? basis?.field
-        : undefined;
-  const headings = labels
-    .map(
-      (label, i) =>
-        `<th scope="col" class="n4-ledger-number-heading${fields[i] === focusField ? " is-highlighted" : ""}" title="${fields[i] === "score" ? "Score" : escapeHtml("Difference from " + basis?.row.name)}">${label}</th>`,
-    )
-    .join("");
-  const body = rows
-    .map(({ role, measurement: row }) => {
-      const name = escapeHtml(row.name),
-        lang = escapeHtml(row.language);
-      const icon = languageIcons[row.language.toLowerCase()];
-      const mark = icon
-        ? `<i class="n4-lang lang-${icon}" aria-hidden="true"></i>`
-        : '<span aria-hidden="true">◇</span>';
-      const info = [lang, row.version && escapeHtml(row.version)]
-        .filter(Boolean)
-        .join(" · ");
-      const roleLabel =
-        role === "variant"
-          ? implementationType(row) === "build"
-            ? "Native variant"
-            : "Binding"
-          : role === "library"
-            ? "Third-party"
-            : roleTitles[role];
-      const roleText = `<span class="n4-ledger-role">${roleLabel}</span>`;
-      const values = fields
-        .map(
-          (field, i) =>
-            `<td class="n4-ledger-num${field === focusField ? " is-highlighted" : ""}">${measured(row[field], common[i])}</td>`,
-        )
-        .join("");
-      const recordedTime = showRecordedTime
-        ? _rawTimeCell(row, metric === "time")
-        : "";
-      const outcome = basis && row !== basis.row ? row[basis.gate] : undefined;
-      return `<tr data-implementation="${name}" class="n4mc-row-${role} role-${role}${outcome === "fail" ? " has-failure" : ""}"><th scope="row">
-      <span class="n4-ledger-id" title="${escapeHtml([row.name, row.note].filter(Boolean).join(" · "))}"><span class="n4-ledger-icon">${mark}</span><span><b>${escapeHtml(shortName(row.name))}</b><small>${info}<span class="n4-ledger-mobile-role"> · ${roleLabel}</span></small></span></span></th>
-      <td>${roleText}</td>${values}
-      ${recordedTime}<td>${result(row, outcome, row === basis?.row ? (basis.gate === "diagnosticCheck" ? "diagnostic" : "reference") : undefined)}</td></tr>`;
-    })
-    .join("");
-  const key = common.flatMap((metric, i) =>
-    metric ? [`<span><b>${labels[i]}</b> ${escapeHtml(metric)}</span>`] : [],
-  );
-  const scaling = scenario.scaling;
-  const scalingNote = scaling
-    ? `<p class="n4-ledger-scaling"><b>${number(scaling.speedup)}×</b> speedup · 1 to 4 pinned CPUs
-      ${timingHelp(scenario, true)}</p>`
-    : "";
-  return `<div class="n4-ledger n4-ledger-${mode} focus-${metric}"><div class="n4-ledger-caption"><strong>${escapeHtml(scenario.label)}</strong><span>${rows.length} rows</span></div>
-    <div class="n4-ledger-basis">${
-      basis
-        ? `<strong>${basis.gate === "nativeCheck" ? "Native baseline" : basis.gate === "diagnosticCheck" ? "Exploratory comparison" : "Reference"}</strong> · ${escapeHtml(basis.row.name)} <span>${escapeHtml([basis.row.language, basis.row.version].filter(Boolean).join(" · "))}</span>`
-        : "Comparison basis unavailable"
-    }${scenario.basisNote ? `<small>${escapeHtml(scenario.basisNote)}</small>` : ""}</div>
-    ${scalingNote}
-    <div class="n4-ledger-scroll" role="region" aria-label="Implementation measurements" tabindex="0"><table aria-label="Implementation measurements for ${escapeHtml(scenario.label)}"><thead><tr><th scope="col">Implementation</th><th scope="col">Role</th>${headings}${showRecordedTime ? `<th scope="col" class="n4-ledger-number-heading">Time ${timingHelp(scenario)}</th>` : ""}<th scope="col">Outcome</th></tr></thead><tbody>${body}</tbody></table></div>
-    ${key.length ? `<div class="n4-ledger-key">${key.join("")}</div>` : ""}
-    </div>${thirdPartyMatrix(scenario)}`;
-}
-
-function _rawTimeCell(
-  row: ComparisonMeasurement,
-  highlighted: boolean,
-): string {
-  const stat = [row.statistic, row.samples != null && `n = ${row.samples}`]
-    .filter(Boolean)
-    .join(" · ");
-  if (row.milliseconds == null) return '<td class="n4-ledger-num">—</td>';
-  return `<td class="n4-ledger-num${highlighted ? " is-highlighted" : ""}"><span class="n4mc-ms" title="${row.milliseconds} ms">${number(row.milliseconds)} ms</span>
-    ${stat ? `<small>${escapeHtml(stat)}</small>` : ""}</td>`;
-}
 
 function timingHelp(scenario: ComparisonScenario, scalingOnly = false): string {
   const hardware = scenario.hardware;
@@ -225,47 +103,193 @@ function timingHelp(scenario: ComparisonScenario, scalingOnly = false): string {
   </details>`;
 }
 
-function thirdPartyMatrix(scenario: ComparisonScenario): string {
-  const pairs = scenario.thirdPartyPairs ?? [];
-  if (!pairs.length) return "";
-  const libraries = [
-    ...new Set(pairs.flatMap((pair) => [pair.left, pair.right])),
-  ];
-  const identities = new Map(
-    [scenario.reference, ...scenario.libraries].flatMap((row) =>
-      row ? [[row.name, row] as const] : [],
-    ),
+function implementationIdentity(name: string, row?: ComparisonMeasurement): string {
+  const icon = row?.language && languageIcons[row.language.toLowerCase()];
+  const mark = icon
+    ? `<i class="n4-lang lang-${icon}" aria-hidden="true"></i>`
+    : "";
+  const fullName = [name, row?.language, row?.version].filter(Boolean).join(" · ");
+  const version = row?.version?.replace(/^engine /, "").split("+")[0];
+  const info = [row?.language, version].filter(Boolean).join(" · ");
+  return `<span class="n4-ledger-id" title="${escapeHtml(fullName)}">${mark}<span><b>${escapeHtml(shortName(name))}</b>${info ? `<small>${escapeHtml(info)}</small>` : ""}</span></span>`;
+}
+
+function parityTiming(
+  scenario: ComparisonScenario,
+  row: ComparisonMeasurement,
+  baseline: ComparisonMeasurement | undefined,
+  role: string,
+): string {
+  if (
+    scenario.hardware?.source !== "local" ||
+    role === "Binding" ||
+    role === "Native variant" ||
+    row.milliseconds == null
+  ) return '<td class="n4-ledger-num">—</td>';
+  const ratio = pairedSpeed(row, baseline);
+  const time = ratio === undefined ? "" : `<small>${number(ratio)}× as fast</small>`;
+  return `<td class="n4-ledger-num">${number(row.milliseconds)} ms${time}</td>`;
+}
+
+function pairedSpeed(row: ComparisonMeasurement, baseline?: ComparisonMeasurement) {
+  return baseline?.milliseconds != null &&
+    baseline.milliseconds > 0 &&
+    row.milliseconds != null &&
+    row.milliseconds > 0 &&
+    row.timingScope &&
+    row.timingScope === baseline.timingScope &&
+    row.statistic === baseline.statistic
+    ? baseline.milliseconds / row.milliseconds
+    : undefined;
+}
+
+function meanAndStd(values: readonly number[]) {
+  if (!values.length) return "—";
+  const mean = values.reduce((total, x) => total + x / values.length, 0);
+  if (values.length < 2) return number(mean);
+  const deviation = Math.sqrt(
+    values.reduce((total, x) => total + (x - mean) ** 2 / (values.length - 1), 0),
   );
-  function identity(name: string): string {
-    const row = identities.get(name);
-    const icon = row && languageIcons[row.language.toLowerCase()];
-    const mark = icon
-      ? `<i class="n4-lang lang-${icon}" aria-hidden="true"></i>`
+  return `${number(mean)} ± ${number(deviation)} <small>n = ${values.length}</small>`;
+}
+
+interface ParitySummary {
+  row: ComparisonMeasurement;
+  baseline: ComparisonMeasurement;
+  label: string;
+  metric: string;
+  protocol: string;
+  deltas: number[];
+  ratios: number[];
+}
+
+function addSummary(
+  summaries: Map<string, ParitySummary>,
+  protocol: string,
+  row: ComparisonMeasurement,
+  baseline: ComparisonMeasurement,
+  label: string,
+  difference: ComparisonValue,
+  ratio: number | undefined,
+) {
+  const identity = (entry: ComparisonMeasurement) => [entry.name, entry.language, entry.version];
+  const key = JSON.stringify([protocol, identity(row), identity(baseline), label, difference.metric]);
+  const summary = summaries.get(key) ?? {
+    row, baseline, label, metric: difference.metric, protocol, deltas: [], ratios: [],
+  };
+  summary.deltas.push(difference.value);
+  if (ratio !== undefined) summary.ratios.push(ratio);
+  summaries.set(key, summary);
+}
+
+/** Render all records for an operation in a single open table shared by docs and quick view. */
+export function renderMethodTable(
+  scenarios: readonly ComparisonScenario[],
+  mode: TableMode = "documentation",
+  metric: ComparisonMetric = "delta",
+  nonReplayable = false,
+): string {
+  const summaries = new Map<string, ParitySummary>();
+  const bodies = scenarios.map((scenario) => {
+    const baseline = comparisonBasis(scenario);
+    const primary = scenario.native;
+    const externalBaseline = baseline?.row;
+    const rows = comparatorRows(scenario).map(({ role, measurement: row }) => {
+      const label =
+        role === "variant"
+          ? implementationType(row) === "build" ? "Native variant" : "Binding"
+          : role === "library" ? "Third-party" : roleTitles[role];
+      const isReference = role === "reference";
+      const isPrimary = row === primary;
+      const isBaseline = row === externalBaseline;
+      const againstNative =
+        (role === "variant" && !row.primaryBinding) ||
+        (role === "library" && nonReplayable);
+      const gate = againstNative ? primary && "nativeCheck" : baseline?.gate;
+      const comparator = againstNative ? primary : externalBaseline;
+      const field = gate === "referenceCheck" ? "referenceDelta"
+        : gate === "nativeCheck" ? "nativeDelta" : "diagnosticDelta";
+      const showDifference = !isReference && (!isBaseline || againstNative);
+      const outcome = gate && showDifference ? row[gate] : undefined;
+      const difference = showDifference && gate ? row[field] : undefined;
+      if (scenario.comparisonProtocol && comparator && difference && outcome) {
+        const ratio = scenario.hardware?.source === "local" && (isPrimary || role === "library")
+          ? pairedSpeed(row, comparator)
+          : undefined;
+        addSummary(summaries, scenario.comparisonProtocol, row, comparator, label, difference, ratio);
+      }
+      const timing = parityTiming(
+        scenario,
+        row,
+        isPrimary || role === "library" ? comparator : undefined,
+        label,
+      );
+      return `<tr data-implementation="${escapeHtml(row.name)}" class="role-${role}${outcome === "fail" ? " has-failure" : ""}">
+        <th scope="row">${implementationIdentity(row.name, row)}${isReference && row.note ? `<small class="n4-ledger-case-note">${escapeHtml(row.note)}</small>` : ""}</th>
+        <td><span class="n4-ledger-role">${label}</span></td>
+        <td>${showDifference && comparator ? implementationIdentity(comparator.name, comparator) : "—"}</td>
+        <td class="n4-ledger-num">${measured(difference)}</td>
+        <td class="n4-ledger-num">${measured(row.score)}</td>
+        ${timing}
+        <td>${result(row, outcome, isReference ? baseline?.gate === "diagnosticCheck" ? "diagnostic" : "reference" : undefined)}</td>
+      </tr>`;
+    });
+    const pairRows = (scenario.thirdPartyPairs ?? []).map(({ left, right, difference }) => {
+      const libraries = [scenario.reference, ...scenario.libraries];
+      const identity = (name: string) => implementationIdentity(
+        name,
+        libraries.find((row) => row?.name === name),
+      );
+      return `<tr class="role-library n4-ledger-pair"><th scope="row">${identity(left)}</th><td>Third-party pair</td><td>${identity(right)}</td>
+        <td class="n4-ledger-num">${measured(difference)}</td><td>—</td><td>—</td><td>Exploratory</td></tr>`;
+    });
+    const notes = [
+      scenario.seed != null ? `Dataset seed ${scenario.seed}` : "",
+      scenario.algorithmSeed != null ? `Algorithm seed ${scenario.algorithmSeed}${scenario.seedPolicy === "fixed" ? " (fixed)" : ""}` : "",
+      scenario.basisNote,
+    ].filter(Boolean).join(" · ");
+    const localTiming = scenario.hardware?.source === "local";
+    const scaling = scenario.scaling;
+    const timing = localTiming ? timingHelp(scenario) : "";
+    const scale = scaling
+      ? ` <small>${number(scaling.speedup)}× from 1 to 4 pinned CPUs ${timingHelp(scenario, true)}</small>`
       : "";
-    const label = [name, row?.language, row?.version]
-      .filter(Boolean)
-      .join(" · ");
-    return `<span class="n4-pair-identity" title="${escapeHtml(label)}">${mark}${escapeHtml(shortName(name))}</span>`;
+    const content = [...rows, ...pairRows].join("");
+    return `<tbody data-scenario="${escapeHtml(scenario.id)}">
+      <tr class="n4-ledger-case"><th scope="rowgroup" colspan="7">${escapeHtml(scenario.label)} ${timing}${scale}
+        ${notes ? `<small>${escapeHtml(notes)}</small>` : ""}</th></tr>
+      ${content || '<tr><td colspan="7">No implementation measurements recorded for this scenario.</td></tr>'}
+    </tbody>`;
+  }).join("");
+  const protocols = new Map<string, ParitySummary[]>();
+  for (const entry of summaries.values()) {
+    if (entry.deltas.length < 2) continue;
+    const rows = protocols.get(entry.protocol) ?? [];
+    rows.push(entry);
+    protocols.set(entry.protocol, rows);
   }
-  const headings = libraries
-    .map((name) => `<th scope="col">${identity(name)}</th>`)
-    .join("");
-  const rows = libraries
-    .map((name) => {
-      const cells = libraries
-        .map((other) => {
-          const pair = pairs.find(
-            (edge) => edge.left === name && edge.right === other,
-          );
-          return `<td class="n4-ledger-num">${name === other ? "·" : measured(pair?.difference, undefined)}</td>`;
-        })
-        .join("");
-      return `<tr><th scope="row">${identity(name)}</th>${cells}</tr>`;
-    })
-    .join("");
-  return `<details class="n4-ledger n4-third-party" open><summary>Compare third-party implementations · ${libraries.length}</summary>
-    <p>Each row is compared with the column. These output differences are diagnostic.</p>
-    <div class="n4-ledger-scroll" role="region" aria-label="Third-party comparison matrix" tabindex="0">
-      <table aria-label="Third-party comparison matrix"><thead><tr><th scope="col">Implementation</th>${headings}</tr></thead><tbody>${rows}</tbody></table>
-    </div></details>`;
+  const summary = protocols.size > 0
+    ? `<tbody>
+        <tr class="n4-ledger-case"><th scope="rowgroup" colspan="7">Across synthetic datasets · mean ± sample standard deviation</th></tr>
+        ${[...protocols].map(([protocol, entries]) =>
+          `<tr class="n4-ledger-protocol"><td colspan="7">${escapeHtml(protocol)}</td></tr>${entries.map(({ row, baseline, label, metric, deltas, ratios }) =>
+            `<tr><th scope="row">${implementationIdentity(row.name, row)}</th>
+              <td>${label}</td><td>${implementationIdentity(baseline.name, baseline)}</td>
+              <td class="n4-ledger-num">${meanAndStd(deltas)}<small>${escapeHtml(metric)}</small></td>
+              <td>—</td><td class="n4-ledger-num">${meanAndStd(ratios)}${ratios.length ? "<small>Speed factor</small>" : ""}</td><td>—</td></tr>`,
+          ).join("")}`,
+        ).join("")}
+      </tbody>`
+    : "";
+  const heading = (value: string, key: ComparisonMetric) =>
+    `<th scope="col" class="n4-ledger-number-heading${metric === key ? " is-highlighted" : ""}">${value}</th>`;
+  return `<div class="n4-ledger n4-ledger-${mode} focus-${metric}">
+    <div class="n4-ledger-scroll" role="region" aria-label="All parity comparisons" tabindex="0">
+      <table aria-label="All parity comparisons">
+        <thead><tr><th scope="col">Implementation</th><th scope="col">Role</th><th scope="col">Compared with</th>
+          ${heading("Difference", "delta")}${heading("Score", "score")}${heading("Local time", "time")}<th scope="col">Result</th></tr></thead>
+        ${summary}${bodies}
+      </table>
+    </div>
+  </div>`;
 }

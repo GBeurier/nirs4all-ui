@@ -67,6 +67,18 @@ describe("MethodComparison", () => {
     ])
       expect(html).toContain(text);
   });
+  it("renders the entire catalog in category sections on one page", () => {
+    const list = Array.from({ length: 60 }, (_, i) => ({
+      ...methods[0]!,
+      id: `m-${i}`,
+    }));
+    const html = renderToStaticMarkup(
+      <MethodComparison methods={list} selection={{ method: "", scenario: "", metric: "delta" }} onSelect={() => {}} />,
+    );
+    expect(html.match(/data-algo=/g)).toHaveLength(60);
+    expect(html).not.toContain("Catalog pages");
+    expect(html).not.toContain("n4mc-card-warn");
+  });
   it("supports catalog entries with no measured scenario", () => {
     const html = renderToStaticMarkup(
       <MethodComparison

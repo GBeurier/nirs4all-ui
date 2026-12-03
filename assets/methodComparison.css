@@ -215,9 +215,8 @@
   padding: 0 6px;
 }
 
-/* ===================== result line + pages ===================== */
-.n4mc-result,
-.n4mc-pages {
+/* ===================== result line ===================== */
+.n4mc-result {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -226,21 +225,6 @@
   font-size: 12.5px;
   color: var(--text-2, #52666d);
   font-variant-numeric: tabular-nums;
-}
-.n4mc-pages {
-  justify-content: flex-end;
-  padding: 14px 0 0;
-}
-.n4mc-pages button {
-  border: 1px solid var(--border, #cbd5e1);
-  background: var(--surface, #fff);
-  padding: 6px 12px;
-  border-radius: 6px;
-  cursor: pointer;
-}
-.n4mc-pages button:disabled {
-  opacity: 0.45;
-  cursor: default;
 }
 
 /* ===================== category sections ===================== */
@@ -525,9 +509,6 @@
   .n4mc-meters {
     grid-template-columns: 1fr;
   }
-  .n4mc-pages {
-    justify-content: center;
-  }
   .n4mc-evidence-count {
     margin-left: 0;
     flex-basis: 100%;
@@ -542,33 +523,6 @@
   }
 }
 
-.n4mc-scenario-select {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  flex-wrap: wrap;
-  font-weight: 600;
-}
-.n4mc-scenario-select select {
-  max-width: 100%;
-  min-width: 0;
-}
-.n4mc-scenario-options {
-  min-width: 0;
-  max-width: 100%;
-}
-.n4mc-scenario-jump {
-  margin: 4px 0;
-  cursor: pointer;
-}
-.n4mc-page-tools {
-  float: right;
-}
-.n4mc-page-tools .n4mc-pages {
-  margin: 3px 0 4px;
-  padding: 0;
-  border: 0;
-}
 .n4mc-catalog {
   clear: both;
 }
@@ -650,7 +604,6 @@
   gap: 16px;
 }
 .n4mc-quick-links button,
-.n4mc-scenario-jump,
 .n4mc-read-doc {
   border: 1px solid #b5ceca;
   color: #075950;
@@ -662,9 +615,6 @@
 @media (max-width: 600px) {
   .n4mc-quick {
     padding: 12px 8px;
-  }
-  .n4mc-page-tools {
-    float: none;
   }
 }
 @media (prefers-color-scheme: dark) {
@@ -683,10 +633,6 @@
   height: auto;
   border-radius: 4px;
   padding: 4px 8px;
-}
-.n4mc-quick:has(.n4mc-scenario-select) .n4-ledger-caption,
-.n4mc-detail:has(.n4mc-scenario-select) .n4-ledger-caption {
-  display: none;
 }
 .n4mc-quick .n4-ledger-key {
   font-size: 10px;
@@ -717,21 +663,4 @@
   color: var(--text-2, #526675);
   font-size: 12px;
   margin: 8px 0 3px;
-}
-
-.n4mc-page-tools {
-  scroll-margin-block-start: 12px;
-}
-.n4mc-pages {
-  gap: 5px;
-}
-.n4mc-pages button {
-  min-width: 32px;
-  padding: 4px 8px;
-}
-.n4mc-pages [aria-current="page"] {
-  border-color: #087f71;
-  background: #e4f3ef;
-  color: #075950;
-  font-weight: 720;
 }

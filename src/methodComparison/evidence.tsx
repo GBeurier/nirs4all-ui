@@ -43,7 +43,7 @@ export function scenarioEvidence(
 }
 
 export interface EvidenceWarning {
-  id: "stochastic" | "seed-unrecorded" | "seed-varies";
+  id: "seed-unrecorded" | "seed-varies";
   label: string;
   detail: string;
 }
@@ -52,14 +52,6 @@ export function scenarioWarnings(
   evidence: ScenarioEvidence,
 ): EvidenceWarning[] {
   const warnings: EvidenceWarning[] = [];
-  if (evidence.stochastic === true) {
-    warnings.push({
-      id: "stochastic",
-      label: "stochastic",
-      detail:
-        "Stochastic method: repeated runs may legitimately differ. Compare values with that in mind.",
-    });
-  }
   if (evidence.seedPolicy === "unrecorded") {
     warnings.push({
       id: "seed-unrecorded",
@@ -232,6 +224,7 @@ export interface ReferenceIdentity {
 export function referenceIdentities(
   method: ComparisonMethod,
 ): ReferenceIdentity[] {
+  if (method.validation?.category === "original") return [];
   const identities = new Map<string, ReferenceIdentity>();
   for (const scenario of method.scenarios) {
     const reference = scenario.reference;

@@ -1,120 +1,81 @@
 import { describe, expect, it } from "vitest";
-import { renderDocumentationTable } from "./documentationTable.js";
-import type { ComparisonScenario } from "./types.js";
+import { renderMethodTable } from "./documentationTable.js";
+import type { ComparisonMeasurement, ComparisonScenario } from "./types.js";
 
-describe("scientific comparison table", () => {
-  const scenario: ComparisonScenario = {
-    id: "narrow",
-    label: "Narrow & tall",
-    hardware: { source: "local", cpu: "Lab CPU", logicalCpus: 8 },
-    libraries: [],
-    variants: [],
-    reference: {
-      name: "pkg::reference",
-      language: "R",
-      version: "2.0",
-      status: "measured",
-      milliseconds: 2,
-    },
+const reference: ComparisonMeasurement = {
+  name: "R::pls",
+  language: "R",
+  version: "2.9",
+  status: "measured",
+  note: "Held-out predictions; R 4.5",
+  milliseconds: 4,
+  timingScope: "loaded fit and predict",
+};
+
+function scenario(id: string, value: number): ComparisonScenario {
+  return {
+    id,
+    label: `Synthetic ${id}`,
+    comparisonProtocol: "Held-out prediction",
+    hardware: { source: "local", cpu: "Lab CPU", threadsPerCell: 1 },
+    reference,
     native: {
-      name: "libn4m",
+      name: "Portable",
       language: "C++",
       status: "measured",
-      milliseconds: 1,
-      referenceCheck: "fail",
-      referenceDelta: {
-        value: 1e-5,
-        metric: "absolute error",
-        tolerance: 1e-8,
-      },
-      note: "<untrusted>",
+      referenceCheck: "pass",
+      referenceDelta: { value, metric: "RMSE" },
+      milliseconds: 2,
+      timingScope: "loaded fit and predict",
     },
-  };
-  it.each(["documentation", "quick", "detail"] as const)(
-    "opens third-party tables by default in %s",
-    (mode) => {
-      const html = renderDocumentationTable({
-        ...scenario,
-        thirdPartyPairs: [{
-          left: "pkg::reference",
-          right: "other",
-          difference: { value: 0.02, metric: "RMSE" },
-        }],
-      }, mode);
-      expect(html).toContain('<details class="n4-ledger n4-third-party" open>');
-    },
-  );
-  it("keeps a short name and a full identity, labels hardware-local timings, and escapes evidence", () => {
-    const html = renderDocumentationTable(scenario, "quick");
-    expect(html).toContain(">reference</b>");
-    expect(html).toContain('title="pkg::reference"');
-    expect(html).toContain("Timing hardware and protocol");
-    expect(html).toContain("Lab CPU");
-    expect(html).toContain("1 ms");
-    expect(html).toContain('aria-label="Fail"');
-    expect(html).toContain("&lt;untrusted&gt;");
-    expect(html).not.toContain("<untrusted>");
-  });
-  it("does not fabricate a time or a pass when a comparison is missing", () => {
-    const html = renderDocumentationTable({
-      ...scenario,
-      native: { name: "unmeasured", language: "Rust", status: "not run" },
-      libraries: [],
-      variants: [],
-    });
-    const row = html
-      .split('data-implementation="unmeasured"')[1]!
-      .split("</tr>")[0]!;
-    expect(row).not.toContain("n4mc-ms");
-    expect(row).not.toContain('aria-label="Pass"');
-  });
-  it("uses the external basis or the native fallback and displays only that comparison", () => {
-    const binding = {
-      name: "binding",
-      language: "Rust",
+    variants: [{
+      name: "WASM",
+      language: "JavaScript",
       status: "measured",
-      referenceCheck: "fail" as const,
-      nativeCheck: "pass" as const,
+      nativeCheck: "pass",
+      referenceCheck: "fail",
       nativeDelta: { value: 0, metric: "RMSE" },
-      referenceDelta: { value: 2, metric: "RMSE" },
-    };
-    const external = renderDocumentationTable({
-      ...scenario,
-      variants: [binding],
-    });
-    const fallback = renderDocumentationTable({
-      id: scenario.id,
-      label: scenario.label,
-      libraries: [],
-      variants: [binding],
-      ...(scenario.native && { native: scenario.native }),
-    });
-    expect(external).toContain('title="2 RMSE"');
-    expect(external).not.toContain('title="0 RMSE"');
-    expect(fallback).toContain("Native baseline");
-    expect(fallback).toContain('title="0 RMSE"');
-    expect(fallback).not.toContain('title="2 RMSE"');
+      referenceDelta: { value: 999, metric: "RMSE" },
+      milliseconds: 5,
+    }],
+    libraries: [{ name: "ikpls", language: "Python", status: "measured" }],
+    thirdPartyPairs: [{
+      left: "ikpls",
+      right: reference.name,
+      difference: { value: 0.3, metric: "RMSE" },
+    }],
+  };
+}
+
+describe("renderMethodTable", () => {
+  it("shows all cases and pairwise rows in one open table", () => {
+    const html = renderMethodTable([scenario("tall", 0), scenario("wide", 2)], "quick");
+    expect(html.match(/<table/g)).toHaveLength(1);
+    expect(html.match(/data-scenario=/g)).toHaveLength(2);
+    expect(html.match(/Third-party pair/g)).toHaveLength(2);
+    expect(html).toContain("Held-out predictions; R 4.5");
+    expect(html).toContain('title="0 RMSE"');
+    expect(html).not.toContain('title="999 RMSE"');
+    expect(html).toContain("1 ± 1.4142");
+    expect(html).toContain("2 ± 0");
+    expect(html).toContain("2× as fast");
+    expect(html).toContain("Lab CPU");
+    expect(html).not.toContain(">5 ms");
   });
-  it("keeps exploratory differences visible and suppresses hosted timings", () => {
-    const row = {
-      ...scenario.native!,
-      diagnosticCheck: "informational" as const,
-      diagnosticDelta: { value: 0.8, metric: "Jaccard overlap" },
-    };
-    const html = renderDocumentationTable(
-      {
-        id: scenario.id,
-        label: scenario.label,
-        hardware: { source: "ci", cpu: "Hosted VM" },
-        diagnosticReferenceName: scenario.reference!.name,
-        libraries: [scenario.reference!],
-        variants: [row],
-      },
-      "quick",
-    );
-    expect(html).toContain("Exploratory comparison");
-    expect(html).toContain('title="0.8 Jaccard overlap"');
-    expect(html).not.toContain("Timing hardware and protocol");
-    expect(html).not.toContain("1 ms");
+
+  it("does not compute a ratio for different work or display archived times", () => {
+    const work = scenario("case", 0);
+    const changed = { ...work, reference: { ...reference, timingScope: "includes process launch" } };
+    expect(renderMethodTable([changed])).not.toContain("× as fast");
+    expect(renderMethodTable([{ ...changed, hardware: { source: "archive" } }])).not.toContain(" ms");
+  });
+
+  it("uses the native comparison for a third party when a reference cannot be replayed", () => {
+    const work = scenario("case", 0);
+    work.libraries[0]!.nativeDelta = { value: 0.234, metric: "RMSE" };
+    work.libraries[0]!.referenceDelta = { value: 5.678, metric: "RMSE" };
+    const html = renderMethodTable([work], "quick", "delta", true);
+    expect(html).toContain('title="0.234 RMSE"');
+    expect(html).not.toContain('title="5.678 RMSE"');
   });
 });

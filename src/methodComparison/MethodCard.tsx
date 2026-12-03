@@ -33,7 +33,8 @@ export function MethodCard({
   const { method } = evidence;
   const status = validationStatus(evidence);
   const featured = method.scenarios[0];
-  const basis = featured && comparisonBasis(featured);
+  const original = method.validation?.category === "original";
+  const basis = featured && !original ? comparisonBasis(featured) : undefined;
   const primary =
     featured?.native ?? featured?.variants.find((row) => row.primaryBinding);
   const comparator = basis?.row;
@@ -111,7 +112,7 @@ export function MethodCard({
             {shortName(comparator.name)}
           </strong>
         ) : (
-          <span className="n4mc-missing">None recorded</span>
+          <span className="n4mc-missing">{original ? "Original method" : "None recorded"}</span>
         )}
       </p>
       {compare && (
@@ -148,11 +149,10 @@ export function MethodCard({
       {evidence.warnings.length > 0 && (
         <p
           className="n4mc-card-warn"
-          title={evidence.warnings.map((warning) => warning.detail).join(" ")}
+          title={`${evidence.warnings.map((warning) => warning.detail).join(" ")} Applies to ${evidence.warnedScenarios} of ${countText(evidence.scenarioCount, "scenario")}.`}
         >
           <span aria-hidden="true">⚠ </span>
           {evidence.warnings.map((warning) => warning.label).join(" · ")}
-          {` — ${evidence.warnedScenarios}/${evidence.scenarioCount} scenarios`}
         </p>
       )}
       <footer className="n4mc-card-foot m-foot">
