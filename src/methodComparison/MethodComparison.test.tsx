@@ -80,7 +80,7 @@ describe("MethodComparison", () => {
     expect(html).toContain('aria-label="Parity icon legend"');
     for (const label of ["Agrees within tolerance", "Diverges", "Scientific caveat", "Check pending", "Original method", "Reference missing"])
       expect(html).toContain(label);
-    expect(html).toContain('class="n4mc-mode-prompt" aria-hidden="true">:&gt;</span>');
+    expect(html).toContain('class="n4mc-mode-prompt" aria-hidden="true"><svg');
     expect(html).toContain('class="n4mc-mode-logo" aria-hidden="true"');
     expect(html).not.toContain("n4mc-card-warn");
   });
@@ -121,5 +121,30 @@ describe("MethodComparison", () => {
     expect(html).toContain('class="n4mc-reference-identity"><span>multiblock</span><b>mbpls</b>');
     expect(html).toContain('data-lang="r" role="img" aria-label="R"');
     expect(html).toContain(`<strong>R · ${note}</strong>`);
+  });
+
+  it("shows a real binding difference and score and moves AOM to the end of both lists", () => {
+    const method = methods[0]!;
+    const scenario = { ...method.scenarios[0]! };
+    delete scenario.native;
+    const binding = {
+      name: "Methods Python",
+      language: "Python",
+      status: "measured",
+      primaryBinding: true,
+      referenceDelta: { value: 8e-15, metric: "relative RMSE" },
+      score: { value: 1.47, metric: "heldout_rmse" },
+    };
+    const html = renderToStaticMarkup(
+      <MethodComparison methods={[
+        { id: "aom_pop.example", name: "AOM Example", family: "aom_pop", scenarios: [] },
+        { ...method, scenarios: [{ ...scenario, variants: [binding] }] },
+      ]} selection={{ method: "", scenario: "", metric: "delta" }} onSelect={() => {}} />,
+    );
+    expect(html).toContain("relative RMSE: 8e-15 · vs sklearn · via Python");
+    expect(html).toContain(">8e-15</span>");
+    expect(html).toContain(">RMSE 1.47</span>");
+    expect(html.indexOf('data-category="Regression"')).toBeLessThan(html.indexOf('data-category="aom_pop"'));
+    expect(html.indexOf('data-algo="models.pls"')).toBeLessThan(html.indexOf('data-algo="aom_pop.example"'));
   });
 });

@@ -158,4 +158,18 @@ describe("renderComparisonSummary", () => {
     expect(details).toContain("Rust dynamic");
     expect(details).toContain("State replay");
   });
+
+  it("displays a numerical registry result separately from the native verdict", () => {
+    const work = scenario("case", 0);
+    delete work.native;
+    work.variants = [{
+      name: "pls4all", language: "Python", status: "measured", primaryBinding: true,
+      bindingRoute: "registry_pls4all", referenceCheck: "pass",
+      referenceDelta: { value: 3e-9, metric: "relative RMSE" },
+    }];
+    const html = renderComparisonSummary([work]);
+    expect(html).toContain(">Python registry</small>");
+    expect(html).toContain(">3.0e-9</span>");
+    expect(html).toContain("Run not recorded");
+  });
 });

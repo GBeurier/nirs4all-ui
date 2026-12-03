@@ -140,6 +140,7 @@ function parityTiming(
   if (
     scenario.hardware?.source !== "local" ||
     role === "Binding" ||
+    role === "Python registry" ||
     role === "Native variant"
   ) return '<td class="n4-ledger-num">—</td>';
   const ratio = row.statistic ? pairedSpeed(row, baseline) : undefined;
@@ -153,15 +154,23 @@ export function comparisonRows(scenario: ComparisonScenario, nonReplayable = fal
   const basis = comparisonBasis(scenario);
   return comparatorRows(scenario).map(({ role, measurement: row }) => {
     const direct = row.executionRoute === "native_c_abi";
-    const label = direct ? "Native C++ · C ABI"
+    const label = row.bindingRoute === "registry_pls4all" ? "Python registry"
+      : direct ? "Native C++ · C ABI"
       : role === "native" && row.language.toLowerCase() === "c++" ? "Native C++"
       : role === "native" && row.primaryBinding ? "Binding"
       : role === "variant" ? implementationType(row) === "build" ? "Native variant" : "Binding"
       : role === "library" ? "Third-party" : roleTitles[role];
     const againstNative = (role === "variant" && !row.primaryBinding && !direct)
       || (role === "library" && nonReplayable);
-    const gate = againstNative ? scenario.native && "nativeCheck" : basis?.gate;
-    const comparator = againstNative ? scenario.native : basis?.row;
+    let gate = againstNative ? scenario.native && "nativeCheck" : basis?.gate;
+    let comparator = againstNative ? scenario.native : basis?.row;
+    if (row.diagnosticDelta && !row.referenceDelta && !row.nativeDelta) {
+      const diagnostic = scenario.libraries.find(item => item.name === scenario.diagnosticReferenceName);
+      if (diagnostic) {
+        gate = "diagnosticCheck";
+        comparator = diagnostic;
+      }
+    }
     const field = gate === "referenceCheck" ? "referenceDelta"
       : gate === "nativeCheck" ? "nativeDelta" : "diagnosticDelta";
     const comparing = role !== "reference" && (row !== basis?.row || againstNative);

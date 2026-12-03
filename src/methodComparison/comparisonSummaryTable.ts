@@ -20,7 +20,7 @@ interface SummaryRow {
   checked: Record<ComparisonCheck, number>;
 }
 
-const roles = ["Reference", "Native", "Native C++", "Native C++ · C ABI", "Third-party", "Binding", "Native variant"];
+const roles = ["Reference", "Native", "Native C++", "Native C++ · C ABI", "Third-party", "Binding", "Native variant", "Python registry"];
 
 function identity(row: ComparisonMeasurement) {
   return [row.implementationName ?? row.name, row.language, row.version, row.symbol];
@@ -56,7 +56,7 @@ export function summarizeComparisons(scenarios: readonly ComparisonScenario[], n
           `${difference.metric} · vs ${name}`, difference.value);
       }
       if (row.score) record(group.score, [protocol, row.score.metric], row.score.metric, row.score.value);
-      if (scenario.hardware?.source === "local" && ["reference", "native", "library"].includes(role) && label !== "Binding"
+      if (scenario.hardware?.source === "local" && ["reference", "native", "library"].includes(role) && label !== "Binding" && label !== "Python registry"
           && row.milliseconds !== undefined) {
         const { cpu, os, logicalCpus, threadsPerCell, concurrentCells } = scenario.hardware;
         const timing = [row.timingScope && row.statistic ? protocol : index, cpu, os, logicalCpus, threadsPerCell, concurrentCells, row.timingScope, row.statistic];

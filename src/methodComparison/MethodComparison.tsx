@@ -106,6 +106,11 @@ const sortOptions: readonly { id: string; label: string }[] = [
   { id: "evidence", label: "Most tested comparisons" },
 ];
 
+function compareFamilies(a: string, b: string): number {
+  const isAom = (name: string) => /^(?:aom|aom_pop)$/i.test(name);
+  return Number(isAom(a)) - Number(isAom(b)) || a.localeCompare(b);
+}
+
 export function MethodComparison({
   methods,
   selection,
@@ -132,7 +137,7 @@ export function MethodComparison({
     for (const method of methods)
       counts.set(method.family, (counts.get(method.family) ?? 0) + 1);
     return [...counts.keys()]
-      .sort((a, b) => a.localeCompare(b))
+      .sort(compareFamilies)
       .map((name, index) => ({
         name,
         count: counts.get(name) ?? 0,
@@ -209,7 +214,7 @@ export function MethodComparison({
               : byName;
     list.sort(
       (a, b) =>
-        a.method.family.localeCompare(b.method.family) ||
+        compareFamilies(a.method.family, b.method.family) ||
         byPreference(a, b) ||
         byName(a, b),
     );

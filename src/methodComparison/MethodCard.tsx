@@ -2,8 +2,9 @@
 import { useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { countText, nativeCppRun, primaryMeasurements, type MethodEvidence } from "./evidence.js";
 import { compactNumber, compactReference, languageIcons, pairedSpeed } from "./measurementDisplay.js";
+import { comparisonRows } from "./documentationTable.js";
 import { ParityGrid, parityChecks, ReferenceSymbol } from "./ParityGrid.js";
-import type { ComparisonScenario } from "./types.js";
+import type { ComparisonMeasurement, ComparisonScenario, MethodCategory } from "./types.js";
 import { methodCategoryLabels, validationLabels, validationStatus } from "./validationDisplay.js";
 
 export interface MethodCardProps {
@@ -17,18 +18,30 @@ const modes = ["Native", "nirs4all"] as const;
 
 function ModeIcon({ native }: { native: boolean }) {
   return native
-    ? <span className="n4mc-mode-prompt" aria-hidden="true">{":>"}</span>
+    ? <span className="n4mc-mode-prompt" aria-hidden="true">
+        <svg width="14" height="12" viewBox="0 0 14 12" fill="none">
+          <path d="M2 3.25h1.75V5H2zm0 3.75h1.75v1.75H2z" fill="currentColor" />
+          <path d="m6.5 2.75 4.5 3.25-4.5 3.25" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </span>
     : <span className="n4mc-mode-logo" aria-hidden="true" />;
 }
 
-function qualifiedSpeed(scenario: ComparisonScenario, row: NonNullable<ComparisonScenario["native"]>) {
-  return !row.primaryBinding && row.executionRoute !== "native_c_abi" && scenario.hardware?.source === "local"
+function qualifiedSpeed(scenario: ComparisonScenario, row: ComparisonMeasurement) {
+  return !row.primaryBinding && scenario.hardware?.source === "local"
     ? pairedSpeed(row, scenario.reference) : undefined;
 }
 
 function referenceProfile(scenarios: ComparisonScenario[], sdk: boolean) {
-  const observations = scenarios.flatMap(scenario => scenario.reference
+  const primary = scenarios.flatMap(scenario => scenario.reference
     ? primaryMeasurements(scenario, sdk).map(row => ({ scenario, row, reference: scenario.reference! })) : []);
+  const directMeasurements = primary.filter(({ row }) => row.referenceDelta);
+  const bindingMeasurements = !sdk && !directMeasurements.length ? scenarios.flatMap(scenario => scenario.reference
+    ? [scenario.native, ...scenario.variants]
+      .filter((row): row is ComparisonMeasurement => Boolean(row?.primaryBinding && !row.executionRoute && row.referenceDelta))
+      .map(row => ({ scenario, row, reference: scenario.reference! }))
+    : []) : [];
+  const observations = directMeasurements.length ? directMeasurements : bindingMeasurements.length ? bindingMeasurements : primary;
   const featured = observations.find(({ row }) => row.referenceCheck === "fail")
     ?? observations.find(({ scenario, row }) => row.referenceDelta && qualifiedSpeed(scenario, row) !== undefined)
     ?? observations.find(({ row }) => row.referenceDelta)
@@ -51,7 +64,22 @@ function referenceProfile(scenarios: ComparisonScenario[], sdk: boolean) {
   const spread = mean !== undefined && deltas.length > 1
     ? Math.sqrt(deltas.reduce((sum, value) => sum + (value - mean) ** 2, 0) / (deltas.length - 1))
     : undefined;
-  return { reference, row, scenario, mean, spread, count: deltas.length };
+  return { reference, row, scenario, mean, spread, count: deltas.length, viaBinding: bindingMeasurements.length > 0 };
+}
+
+function firstMeasuredCheck(scenarios: ComparisonScenario[], category?: MethodCategory | null) {
+  for (const scenario of scenarios) {
+    const check = comparisonRows(scenario, category === "nonreplayable_reference").find(row =>
+      row.difference && row.comparator && (category !== "original" || row.comparator !== scenario.reference));
+    if (check) return { ...check, scenario };
+  }
+}
+
+function firstMeasuredScore(scenarios: ComparisonScenario[]) {
+  for (const scenario of scenarios) {
+    const row = [scenario.native, scenario.reference, ...scenario.variants, ...scenario.libraries].find(row => row?.score);
+    if (row?.score) return { score: row.score, row, scenario };
+  }
 }
 
 export function MethodCard({ evidence, accent, onOpen, onPreview }: MethodCardProps) {
@@ -66,7 +94,7 @@ export function MethodCard({ evidence, accent, onOpen, onPreview }: MethodCardPr
   const validation = validationStatus(evidence);
   const referenceMark = strip.reference.kind === "reference" ? strip.reference.status : strip.reference.kind;
   const isOriginal = method.validation?.category === "original";
-  const { reference: externalReference, row, scenario, mean, spread, count } = referenceProfile(isOriginal ? [] : scenarios, !native);
+  const { reference: externalReference, row, scenario, mean, spread, count, viaBinding } = referenceProfile(isOriginal ? [] : scenarios, !native);
   const nativeBaseline = native && !externalReference
     ? scenarios.map(nativeCppRun).find(value => value !== undefined) : undefined;
   const reference = externalReference ?? nativeBaseline;
@@ -77,7 +105,13 @@ export function MethodCard({ evidence, accent, onOpen, onPreview }: MethodCardPr
   const referenceDetails = reference && [...new Set([reference.language, reference.name, reference.symbol, reference.version].filter(Boolean))].join(" · ");
   const speed = row && scenario ? qualifiedSpeed(scenario, row) : undefined;
   const timeChange = speed === undefined ? nativeBaseline ? 0 : undefined : Math.round((1 / speed - 1) * 100);
-  const deltaLabel = mean === undefined ? "—" : compactNumber(mean);
+  const measuredCheck = mean === undefined ? firstMeasuredCheck(scenarios, method.validation?.category) : undefined;
+  const difference = mean ?? measuredCheck?.difference?.value;
+  const differenceMetric = row?.referenceDelta?.metric ?? measuredCheck?.difference?.metric;
+  const differenceBasis = measuredCheck?.comparator?.name ?? externalReference?.name;
+  const differenceSource = viaBinding ? `via ${row?.language}` : measuredCheck ? measuredCheck.label : undefined;
+  const score = row?.score && scenario ? { score: row.score, row, scenario } : firstMeasuredScore(scenarios);
+  const scoreLabel = score && (/rmse/i.test(score.score.metric) ? "RMSE" : "Score");
   const methodType = method.validation?.category && methodCategoryLabels[method.validation.category];
   const nativeState = validation === "validated" ? "pass" : validation === "failed" ? "fail" : "pending";
   const badgeLabel = native ? validationLabels[validation] : scenarios.length ? strip.reference.summary : "No SDK results yet";
@@ -138,15 +172,17 @@ export function MethodCard({ evidence, accent, onOpen, onPreview }: MethodCardPr
                 <span className="n4mc-reference-identity"><span>{ref.library}</span><b>{ref.method}</b></span>
               </> : native ? isOriginal ? "Original method" : "Reference pending" : "—"}
             </strong>
-            {reference && <details className="n4mc-reference-help">
+            {(reference || difference !== undefined || score) && <details className="n4mc-reference-help">
               <summary aria-label="How this reference was tested" title="How this reference was tested">
                 <span aria-hidden="true">?</span>
               </summary>
               <div>
                 <strong>{referenceDetails}</strong>
                 {scenario && <p>{scenario.label}</p>}
+                {difference !== undefined && differenceSource && <p>{differenceMetric}: {difference} · {differenceSource} · vs {differenceBasis}</p>}
                 {spread !== undefined && <p>Mean difference {compactNumber(mean!)} ± {compactNumber(spread)} sample standard deviation over {count} cases.</p>}
-                {[...new Set([scenario?.basisNote, row?.note, reference.note].filter(Boolean))].map(note => <p key={note}>{note}</p>)}
+                {score && <p>{score.score.metric}: {score.score.value} · {score.row.name} · {score.scenario.label}</p>}
+                {[...new Set([scenario?.basisNote, measuredCheck?.scenario.basisNote, row?.note, reference?.note].filter(Boolean))].map(note => <p key={note}>{note}</p>)}
                 {scenario?.hardware?.source === "local" && scenario.hardware.cpu && <p>
                   {scenario.hardware.cpu}{scenario.hardware.threadsPerCell ? ` · ${countText(scenario.hardware.threadsPerCell, "thread")}` : ""}
                 </p>}
@@ -154,13 +190,17 @@ export function MethodCard({ evidence, accent, onOpen, onPreview }: MethodCardPr
             </details>}
           </div>
           <div className="n4mc-reference-values">
-            <span className={`n4mc-reference-delta is-${referenceMark}`}
-              title={mean === undefined ? "Difference not measured" : `${row?.referenceDelta?.metric}: ${mean}${spread === undefined ? "" : ` ± ${spread} (n = ${count})`}`}>
-              <span aria-label="Difference">Δ</span><span>{deltaLabel}</span>
+            <span className={`n4mc-reference-delta is-${differenceSource ? "pending" : referenceMark}`}
+              title={difference === undefined ? "Difference not measured" : `${differenceMetric}: ${difference}${spread === undefined ? "" : ` ± ${spread} (n = ${count})`}${differenceBasis ? ` · vs ${differenceBasis}` : ""}${differenceSource ? ` · ${differenceSource}` : ""}`}>
+              <span aria-label="Difference">Δ</span><span>{difference === undefined ? "—" : compactNumber(difference)}</span>
             </span>
             <span className="n4mc-reference-time" title={timeChange === undefined ? "Comparable local timing unavailable" : "Change in elapsed time relative to the reference. Positive means slower."}>
               <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" aria-label="Elapsed time" role="img"><circle cx="8" cy="9" r="5" /><path d="M6 1.5h4M8 4V1.5m0 4.5v3l2 1m1.5-6 1 1" /></svg>
               {timeChange === undefined ? "—" : `${timeChange > 0 ? "+" : ""}${timeChange}%`}
+            </span>
+            <span className="n4mc-reference-observation">
+              {differenceSource && <small title={differenceSource}>{viaBinding ? row?.language : measuredCheck?.label}</small>}
+              {score && <span className="n4mc-reference-score" title={`${score.score.metric}: ${score.score.value} · ${score.row.name}`}>{scoreLabel} {compactNumber(score.score.value)}</span>}
             </span>
           </div>
         </div>
