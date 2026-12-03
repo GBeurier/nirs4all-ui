@@ -82,6 +82,7 @@ describe("MethodComparison", () => {
       expect(html).toContain(label);
     expect(html).toContain('class="n4mc-mode-prompt" aria-hidden="true"><svg');
     expect(html).toContain('class="n4mc-mode-logo" aria-hidden="true"');
+    expect(html.match(/class="n4mc-mode-selected"/g)).toHaveLength(60);
     expect(html).not.toContain("n4mc-card-warn");
   });
   it("supports catalog entries with no measured scenario", () => {

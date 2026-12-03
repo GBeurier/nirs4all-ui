@@ -159,6 +159,7 @@ export function MethodCard({ evidence, accent, onOpen, onPreview }: MethodCardPr
             id={`${id}-${item}`} data-mode={item} aria-controls={`${id}-checks`} aria-selected={mode === item} aria-label={item} title={item}
             tabIndex={mode === item ? 0 : -1} onClick={() => setMode(item)} onKeyDown={event => selectTab(event, index)}>
             <ModeIcon native={item === "Native"} />
+            {mode === item && <span className="n4mc-mode-selected" aria-hidden="true">✓</span>}
           </button>
         ))}
       </div>

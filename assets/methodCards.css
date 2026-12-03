@@ -206,13 +206,14 @@
   grid-area: 2 / 2;
   margin-bottom: 0;
   z-index: 1;
-  gap: 1px;
+  gap: 4px;
   padding: 2px;
   border: 1px solid #e8edf2;
   border-radius: 7px;
   background: #f5f7fa;
 }
 .n4mc-mode-tabs button {
+  position: relative;
   display: grid;
   place-items: center;
   width: 25px;
@@ -225,9 +226,25 @@
   cursor: pointer;
 }
 .n4mc-mode-tabs button[aria-selected="true"] {
-  border-color: #cee6df;
-  background: #e6f4f0;
-  color: #116c60;
+  border-color: #08786d;
+  background: #d6f1e9;
+  box-shadow: inset 0 0 0 1px #08786d;
+  color: #0a5b52;
+}
+.n4mc-mode-selected {
+  position: absolute;
+  z-index: 1;
+  top: -4px;
+  right: -4px;
+  display: grid;
+  place-items: center;
+  width: 12px;
+  height: 12px;
+  border: 1px solid #fff;
+  border-radius: 50%;
+  background: #08695b;
+  color: #fff;
+  font: 800 8px/1 system-ui, sans-serif;
 }
 .n4mc-mode-prompt {
   display: inline-grid;
@@ -318,7 +335,8 @@
 .n4mc-card .n4mc-card-warn { grid-column: 1 / -1; margin: 0; }
 .n4mc-card :is(button, a, summary):focus-visible { outline: 2px solid #087f71; outline-offset: 2px; }
 @media (forced-colors: active) {
-  .n4mc-mode-tabs button[aria-selected="true"] { border-color: Highlight; }
+  .n4mc-mode-tabs button[aria-selected="true"] { border: 2px solid Highlight; }
+  .n4mc-mode-selected { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Canvas; }
   .n4mc-parity-ref { border-color: CanvasText; }
 }
 .n4mc-parity-legend { display: flex; flex-wrap: wrap; }
