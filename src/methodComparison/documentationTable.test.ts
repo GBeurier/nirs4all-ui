@@ -24,6 +24,7 @@ function scenario(id: string, value: number): ComparisonScenario {
     native: {
       name: "Portable",
       language: "C++",
+      executionRoute: "native_c_abi",
       status: "measured",
       referenceCheck: "pass",
       referenceDelta: { value, metric: "RMSE" },

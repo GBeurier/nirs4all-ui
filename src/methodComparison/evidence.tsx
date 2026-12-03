@@ -188,15 +188,15 @@ function tallyGate(
   return tally;
 }
 
-export function primaryMeasurements(scenario: ComparisonScenario) {
-  return scenario.native
-    ? [scenario.native]
-    : scenario.variants.filter((row) => row.primaryBinding);
+export function primaryMeasurements(scenario: ComparisonScenario, sdk = false) {
+  if (sdk) return scenario.native ? [scenario.native] : [];
+  const native = nativeCppRun(scenario);
+  return native ? [native] : [];
 }
 
 export function nativeCppRun(scenario: ComparisonScenario) {
   const native = scenario.native;
-  return native?.language.toLowerCase() === "c++" && !native.primaryBinding ? native
+  return native?.executionRoute === "native_c_abi" ? native
     : scenario.variants.find(row => row.executionRoute === "native_c_abi");
 }
 

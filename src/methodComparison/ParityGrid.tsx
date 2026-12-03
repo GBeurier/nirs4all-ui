@@ -116,24 +116,22 @@ function bars(drafts: Map<string, BarDraft>): ParityCell[] {
   });
 }
 
-export function parityChecks(method: ComparisonMethod): ParityChecks {
+export function parityChecks(method: ComparisonMethod, sdk = false): ParityChecks {
   const category = method.validation?.category ?? null;
   const nonReplayable = category === "nonreplayable_reference";
   const referenceCounts = emptyCounts();
   const referenceNames = new Set<string>();
-  let primaryIsBinding = false;
   const bindings = new Map<string, BarDraft>();
   const variants = new Map<string, BarDraft>();
   const thirdParty = new Map<string, BarDraft>();
 
   for (const scenario of method.scenarios) {
-    const primary = primaryMeasurements(scenario);
+    const primary = primaryMeasurements(scenario, sdk);
     if (scenario.reference) {
       referenceNames.add(shortName(scenario.reference.name));
       if (!primary.length) referenceCounts.unrecorded += 1;
       for (const row of primary)
         referenceCounts[row.referenceCheck ?? "unrecorded"] += 1;
-      if (primary.length && !scenario.native) primaryIsBinding = true;
     }
     for (const row of scenario.variants) {
       if (primary.includes(row)) continue;
@@ -141,7 +139,7 @@ export function parityChecks(method: ComparisonMethod): ParityChecks {
         implementationType(row) === "build" ? variants : bindings,
         row,
         "native",
-        scenario.native ? row.nativeCheck : undefined,
+        primary.length ? row.nativeCheck : undefined,
       );
     }
     const againstNative = !scenario.reference || nonReplayable;
@@ -151,7 +149,7 @@ export function parityChecks(method: ComparisonMethod): ParityChecks {
         row,
         againstNative ? "native" : "reference",
         againstNative
-          ? scenario.native
+          ? primary.length
             ? row.nativeCheck
             : undefined
           : row.referenceCheck,
@@ -168,7 +166,7 @@ export function parityChecks(method: ComparisonMethod): ParityChecks {
     };
   } else if (referenceNames.size > 0) {
     const status = fold(referenceCounts, nonReplayable);
-    const subject = primaryIsBinding ? "Primary implementation" : "Native";
+    const subject = sdk ? "SDK" : "Native C++";
     const headline =
       status === "nuance" && nonReplayable
         ? "the reference cannot be replayed exactly"

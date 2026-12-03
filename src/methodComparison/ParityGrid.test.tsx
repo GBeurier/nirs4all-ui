@@ -12,7 +12,11 @@ const row = (
   name: string,
   language: string,
   checks: Partial<ComparisonMeasurement> = {},
-): ComparisonMeasurement => ({ name, language, status: "measured", ...checks });
+): ComparisonMeasurement => ({
+  name, language, status: "measured",
+  ...(name === "Scalar" && { executionRoute: "native_c_abi" }),
+  ...checks,
+});
 
 const method = (
   scenarios: Partial<ComparisonScenario>[],
@@ -112,7 +116,7 @@ describe("parityChecks", () => {
     expect(strip.reference.summary).toContain("1 passed, 1 not recorded");
   });
 
-  it("includes every output of a reference check made through the primary binding", () => {
+  it("keeps binding comparisons from deciding the native reference verdict", () => {
     const strip = parityChecks(method([{
       reference: row("ref", "Python"),
       variants: [
@@ -120,9 +124,18 @@ describe("parityChecks", () => {
         row("axis", "Python", { primaryBinding: true, referenceCheck: "fail" }),
       ],
     }]));
-    expect(strip.reference.status).toBe("fail");
-    expect(strip.reference.summary).toContain("1 failed, 1 passed");
-    expect(strip.bindings).toHaveLength(0);
+    expect(strip.reference.status).toBe("pending");
+    expect(strip.reference.summary).toContain("1 not recorded");
+    expect(strip.bindings).toHaveLength(2);
+  });
+
+  it("uses the SDK runner only in SDK mode", () => {
+    const report = method([{
+      reference: row("ref", "R"),
+      native: row("n4m WASM SDK", "JavaScript", { referenceCheck: "pass" }),
+    }]);
+    expect(parityChecks(report).reference.status).toBe("pending");
+    expect(parityChecks(report, true).reference.status).toBe("pass");
   });
 
   it("lets a failure win over a pass across scenarios", () => {

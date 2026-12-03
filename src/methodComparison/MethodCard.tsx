@@ -37,9 +37,9 @@ function qualifiedSpeed(scenario: ComparisonScenario, row: NonNullable<Compariso
     ? pairedSpeed(row, scenario.reference) : undefined;
 }
 
-function referenceProfile(scenarios: ComparisonScenario[]) {
+function referenceProfile(scenarios: ComparisonScenario[], sdk: boolean) {
   const observations = scenarios.flatMap(scenario => scenario.reference
-    ? primaryMeasurements(scenario).map(row => ({ scenario, row, reference: scenario.reference! })) : []);
+    ? primaryMeasurements(scenario, sdk).map(row => ({ scenario, row, reference: scenario.reference! })) : []);
   const featured = observations.find(({ row }) => row.referenceCheck === "fail")
     ?? observations.find(({ scenario, row }) => row.referenceDelta && qualifiedSpeed(scenario, row) !== undefined)
     ?? observations.find(({ row }) => row.referenceDelta)
@@ -70,10 +70,10 @@ export function MethodCard({ evidence, accent, onOpen, onPreview }: MethodCardPr
   const tabs = useRef<Array<HTMLButtonElement | null>>([]);
   const native = mode === "Native";
   const scenarios = native ? method.scenarios : method.pipelineScenarios ?? [];
-  const strip = parityChecks({ ...method, scenarios });
+  const strip = parityChecks({ ...method, scenarios }, !native);
   const validation = validationStatus(evidence);
   const referenceMark = strip.reference.kind === "reference" ? strip.reference.status : strip.reference.kind;
-  const { reference: externalReference, row, scenario, mean, spread, count } = referenceProfile(scenarios);
+  const { reference: externalReference, row, scenario, mean, spread, count } = referenceProfile(scenarios, !native);
   const nativeBaseline = native && !externalReference
     ? scenarios.map(nativeCppRun).find(value => value !== undefined) : undefined;
   const reference = externalReference ?? nativeBaseline;
