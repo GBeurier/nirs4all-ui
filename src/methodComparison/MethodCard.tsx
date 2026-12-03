@@ -127,8 +127,8 @@ export function MethodCard({ evidence, accent, showFamily, onOpen, onPreview }: 
           <div className="n4mc-reference-values">
             <span className={`n4mc-reference-delta is-${referenceMark}`}
               title={mean === undefined ? "Difference not measured" : `${row?.referenceDelta?.metric}: ${mean}${spread === undefined ? "" : ` ± ${spread} (n = ${count})`}`}>
-              <span aria-label="Difference">Δ</span> {deltaLabel}
-              {spread !== undefined && <small> ± {compactNumber(spread)}</small>}
+              <span aria-label="Difference">Δ</span><span>{deltaLabel}</span>
+              {spread !== undefined && <small>± {compactNumber(spread)}</small>}
             </span>
             <span className="n4mc-reference-time" title={timeChange === undefined ? "Comparable local timing unavailable" : "Change in elapsed time relative to the reference. Positive means slower."}>
               <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" aria-label="Elapsed time" role="img"><circle cx="8" cy="9" r="5" /><path d="M6 1.5h4M8 4V1.5m0 4.5v3l2 1m1.5-6 1 1" /></svg>
