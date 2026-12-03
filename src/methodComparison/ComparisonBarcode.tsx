@@ -1,18 +1,5 @@
-/**
- * Parity strip of a method card: one reference mark, then one thin bar per
- * binding or native compute variant, then one per third-party implementation.
- *
- * Each group reads the owner-recorded check in its own direction:
- * - Ref: the primary implementation (native) against the reference;
- * - Bindings: bindings and native variants against native;
- * - Third party: against the reference, or against native when the scenario
- *   has no reference or the owner declares the reference non-replayable.
- *
- * Unavailable and unrecorded checks stay grey. Orange is reserved for facts the
- * owner states explicitly (an informational verdict, a non-replayable
- * reference); it is never derived from `stochastic` or seed metadata.
- */
-import { primaryMeasurements, type MethodEvidence } from "./evidence.js";
+/** Summarize the owner-recorded comparisons by implementation. */
+import { implementationType, primaryMeasurements } from "./evidence.js";
 import { shortName } from "./measurementDisplay.js";
 import type {
   ComparisonCheck,
@@ -42,6 +29,7 @@ export interface ParityReference {
 export interface ParityStrip {
   reference: ParityReference;
   bindings: ParityBar[];
+  variants: ParityBar[];
   thirdParty: ParityBar[];
 }
 
@@ -135,6 +123,7 @@ export function parityStrip(method: ComparisonMethod): ParityStrip {
   const referenceNames = new Set<string>();
   let primaryIsBinding = false;
   const bindings = new Map<string, BarDraft>();
+  const variants = new Map<string, BarDraft>();
   const thirdParty = new Map<string, BarDraft>();
 
   for (const scenario of method.scenarios) {
@@ -149,7 +138,7 @@ export function parityStrip(method: ComparisonMethod): ParityStrip {
     for (const row of scenario.variants) {
       if (primary.includes(row)) continue;
       record(
-        bindings,
+        implementationType(row) === "build" ? variants : bindings,
         row,
         "native",
         scenario.native ? row.nativeCheck : undefined,
@@ -203,7 +192,7 @@ export function parityStrip(method: ComparisonMethod): ParityStrip {
       summary: "No reference recorded",
     };
   }
-  return { reference, bindings: bars(bindings), thirdParty: bars(thirdParty) };
+  return { reference, bindings: bars(bindings), variants: bars(variants), thirdParty: bars(thirdParty) };
 }
 
 type ReferenceMark = ParityStatus | "original" | "missing";
@@ -226,7 +215,7 @@ const parityLabels = {
   missing: "Reference missing",
 } satisfies Record<ReferenceMark, string>;
 
-function ReferenceSymbol({ mark, title }: { mark: ReferenceMark; title?: string }) {
+export function ReferenceSymbol({ mark, title }: { mark: ReferenceMark; title?: string }) {
   return (
     <i className={`n4mc-parity-ref is-${mark}`} title={title}>
       {referenceGlyphs[mark]}
@@ -245,7 +234,6 @@ export function ParityLegend() {
           <li key={mark}>
             <span className="n4mc-parity-example" aria-hidden="true">
               <ReferenceSymbol mark={mark} />
-              <i className={`n4mc-parity-bar is-${mark}`} />
             </span>
             {parityLabels[mark]}
           </li>
@@ -263,7 +251,7 @@ export function ParityLegend() {
         <summary>What is compared?</summary>
         <dl>
           <div><dt>Ref</dt><dd>Native Methods against the external reference.</dd></div>
-          <div><dt>Bindings</dt><dd>Each binding and compute variant against the portable native build.</dd></div>
+          <div><dt>Bindings and variants</dt><dd>Each binding or compute variant against the portable native build.</dd></div>
           <div><dt>Third party</dt><dd>Each alternative library against the reference, or against native Methods when a comparable reference is unavailable.</dd></div>
           <div><dt>Scientific caveat</dt><dd>An explicitly limited comparison, such as a reference with an inaccessible random state.</dd></div>
         </dl>
@@ -272,7 +260,7 @@ export function ParityLegend() {
   );
 }
 
-function BarGroup({
+function CheckGroup({
   label,
   description,
   items,
@@ -282,15 +270,9 @@ function BarGroup({
   items: ParityBar[];
 }) {
   return (
-    <div className="n4mc-parity-group">
+    <span className="n4mc-parity-group">
       <span className="n4mc-parity-track" aria-hidden="true">
-        {items.map((bar) => (
-          <i
-            key={bar.key}
-            className={`n4mc-parity-bar is-${bar.status}`}
-            title={bar.summary}
-          />
-        ))}
+        {items.map((bar) => <ReferenceSymbol key={bar.key} mark={bar.status} title={bar.summary} />)}
         {items.length === 0 && (
           <span className="n4mc-parity-none" title={`${description}: none recorded`}>
             –
@@ -303,38 +285,32 @@ function BarGroup({
       <span className="n4mc-sr">
         {`${description}: ${items.length ? items.map((bar) => bar.summary).join("; ") : "none recorded"}.`}
       </span>
-    </div>
+    </span>
   );
 }
 
-export function ComparisonBarcode({ evidence }: { evidence: MethodEvidence }) {
-  const { reference, bindings, thirdParty } = parityStrip(evidence.method);
-  const mark = reference.kind === "reference" ? reference.status : reference.kind;
+export function ComparisonBarcode({ strip }: { strip: ParityStrip }) {
   return (
-    <div
+    <span
       className="n4mc-card-checks n4mc-parity"
       role="group"
       aria-label="Parity checks"
     >
-      <div className="n4mc-parity-group">
-        <span className="n4mc-parity-track" aria-hidden="true">
-          <ReferenceSymbol mark={mark} title={reference.summary} />
-        </span>
-        <span className="n4mc-parity-label" aria-hidden="true">
-          Ref
-        </span>
-        <span className="n4mc-sr">{`Reference parity: ${reference.summary}.`}</span>
-      </div>
-      <BarGroup
-        label="Bindings"
-        description="Bindings and native variants"
-        items={bindings}
-      />
-      <BarGroup
+      <CheckGroup
         label="Third party"
         description="Third-party implementations"
-        items={thirdParty}
+        items={strip.thirdParty}
       />
-    </div>
+      <CheckGroup
+        label="Bindings"
+        description="Bindings"
+        items={strip.bindings}
+      />
+      <CheckGroup
+        label="Variants"
+        description="Native compute variants"
+        items={strip.variants}
+      />
+    </span>
   );
 }

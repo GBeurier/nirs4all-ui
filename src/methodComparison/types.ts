@@ -4,6 +4,7 @@ export type ComparisonCheck = "pass" | "fail" | "informational" | "unavailable";
 export interface ComparisonMeasurement {
   name: string;
   language: string;
+  symbol?: string;
   version?: string;
   status: string;
   referenceCheck?: ComparisonCheck;
@@ -96,6 +97,9 @@ export interface ComparisonMethod {
   family: string;
   documentation?: string;
   scenarios: ComparisonScenario[];
+  /** SDK measurements supplied by the host, independent of direct runs. */
+  pipelineScenarios?: ComparisonScenario[];
+  pipelineReplay?: string;
   evidenceNote?: string;
   validation?: MethodValidation;
 }
@@ -110,5 +114,6 @@ export interface ComparisonSelection {
 export interface MethodComparisonProps {
   methods: ComparisonMethod[];
   selection: ComparisonSelection;
+  initialQuery?: string;
   onSelect: (selection: ComparisonSelection) => void;
 }

@@ -1,4 +1,4 @@
-import { languageIcons, shortName } from "./measurementDisplay.js";
+import { languageIcons, pairedSpeed, shortName } from "./measurementDisplay.js";
 /** Static scientific table for documentation hosts. All measures and checks come from the owner. */
 import {
   comparatorRows,
@@ -141,18 +141,6 @@ function parityTiming(
   const ratio = pairedSpeed(row, baseline);
   const time = ratio === undefined ? "" : `<small title="${ratio}× as fast">${compactMeasurement(ratio)}× as fast</small>`;
   return `<td class="n4-ledger-num"><span title="${row.milliseconds} ms">${compactMeasurement(row.milliseconds)} ms</span>${time}</td>`;
-}
-
-function pairedSpeed(row: ComparisonMeasurement, baseline?: ComparisonMeasurement) {
-  return baseline?.milliseconds != null &&
-    baseline.milliseconds > 0 &&
-    row.milliseconds != null &&
-    row.milliseconds > 0 &&
-    row.timingScope &&
-    row.timingScope === baseline.timingScope &&
-    row.statistic === baseline.statistic
-    ? baseline.milliseconds / row.milliseconds
-    : undefined;
 }
 
 function meanAndStd(values: readonly number[]) {

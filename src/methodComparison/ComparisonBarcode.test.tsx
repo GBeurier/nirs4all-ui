@@ -1,7 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { ComparisonBarcode, parityStrip } from "./ComparisonBarcode.js";
-import { methodEvidence } from "./evidence.js";
 import type {
   ComparisonMeasurement,
   ComparisonMethod,
@@ -52,7 +51,8 @@ describe("parityStrip", () => {
       ]),
     );
     expect(strip.reference).toMatchObject({ kind: "reference", status: "fail" });
-    expect(strip.bindings.map((bar) => bar.status)).toEqual(["pass", "fail"]);
+    expect(strip.bindings.map((bar) => bar.status)).toEqual(["pass"]);
+    expect(strip.variants.map((bar) => bar.status)).toEqual(["fail"]);
     expect(strip.thirdParty.map((bar) => bar.status)).toEqual(["pass"]);
     expect(strip.thirdParty[0]?.summary).toContain("vs reference");
   });
@@ -140,7 +140,7 @@ describe("ComparisonBarcode", () => {
   it("renders labelled groups with a text alternative and no timing", () => {
     const html = renderToStaticMarkup(
       <ComparisonBarcode
-        evidence={methodEvidence(
+        strip={parityStrip(
           method([
             {
               reference: row("sklearn", "Python"),
@@ -155,12 +155,10 @@ describe("ComparisonBarcode", () => {
       />,
     );
     for (const text of [
-      ">Ref</span>",
+      ">Variants</span>",
       ">Bindings</span>",
       ">Third party</span>",
-      "Reference parity: Native vs reference sklearn: passed (1 passed).",
       "n4mc-parity-ref is-pass",
-      "n4mc-parity-bar is-pass",
       "Third-party implementations: none recorded.",
     ])
       expect(html).toContain(text);

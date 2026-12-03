@@ -108,9 +108,10 @@ const sortOptions: readonly { id: string; label: string }[] = [
 export function MethodComparison({
   methods,
   selection,
+  initialQuery = "",
   onSelect,
 }: MethodComparisonProps) {
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery);
   const [family, setFamily] = useState("");
   const [filter, setFilter] = useState("");
   const [methodType, setMethodType] = useState("");

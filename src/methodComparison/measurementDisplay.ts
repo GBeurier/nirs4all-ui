@@ -25,5 +25,29 @@ export function shortName(name: string): string {
 }
 
 export function compactNumber(value: number): string {
-  return String(Number(value.toPrecision(5)));
+  const magnitude = Math.abs(value);
+  return magnitude > 0 && (magnitude < 0.001 || magnitude >= 10000)
+    ? value.toExponential(1).replace(".0e", "e").replace("e+", "e")
+    : String(Number(value.toPrecision(3)));
+}
+import type { ComparisonMeasurement } from "./types.js";
+
+
+export function referenceName(name: string): string {
+  if (/^[\w.]+::\w+/.test(name)) return name.replace("::", " ");
+  const path = name.split(".");
+  return path.length > 2 && path.every(part => /^\w+$/.test(part))
+    ? `${path[0]} ${path.at(-1)}` : shortName(name);
+}
+
+export function pairedSpeed(row: ComparisonMeasurement, baseline?: ComparisonMeasurement) {
+  return baseline?.milliseconds != null &&
+    baseline.milliseconds > 0 &&
+    row.milliseconds != null &&
+    row.milliseconds > 0 &&
+    row.timingScope &&
+    row.timingScope === baseline.timingScope &&
+    row.statistic === baseline.statistic
+    ? baseline.milliseconds / row.milliseconds
+    : undefined;
 }
