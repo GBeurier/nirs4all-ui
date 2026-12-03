@@ -1,5 +1,5 @@
 /** Summarize the owner-recorded comparisons by implementation. */
-import { implementationType, primaryMeasurements } from "./evidence.js";
+import { implementationType, isDefaultBinding, primaryMeasurements } from "./evidence.js";
 import { compactReference, shortName } from "./measurementDisplay.js";
 import type {
   ComparisonCheck,
@@ -141,7 +141,7 @@ export function parityChecks(method: ComparisonMethod, sdk = false): ParityCheck
         record(variants, row, "native", primary.length ? row.nativeCheck : undefined);
         continue;
       }
-      if (row.bindingRoute === "rust_dynamic" || row.bindingRoute === "wasm_c_abi") continue;
+      if (!isDefaultBinding(row)) continue;
       const check = primary.length && row.nativeCheck && row.nativeCheck !== "unavailable"
         ? { basis: "native", outcome: row.nativeCheck }
         : row.bindingConformance;

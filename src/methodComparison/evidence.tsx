@@ -54,6 +54,11 @@ export function implementationType(
   );
 }
 
+export function isDefaultBinding(row: ComparisonMeasurement): boolean {
+  return row.bindingRoute !== "rust_dynamic" && row.bindingRoute !== "wasm_c_abi"
+    && row.bindingRoute !== "registry_pls4all";
+}
+
 export function comparatorRows(scenario: ComparisonScenario): ComparatorRow[] {
   const rows: ComparatorRow[] = [];
   if (scenario.reference)

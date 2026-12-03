@@ -1,4 +1,4 @@
-import { languageIcons, pairedSpeed, referenceName, shortName } from "./measurementDisplay.js";
+import { compactReference, languageIcons, pairedSpeed, referenceName, shortName } from "./measurementDisplay.js";
 /** Static scientific table for documentation hosts. All measures and checks come from the owner. */
 import {
   comparatorRows,
@@ -114,7 +114,7 @@ export function timingHelp(scenario: ComparisonScenario, scalingOnly = false): s
   </details>`;
 }
 
-export function implementationIdentity(name: string, row?: ComparisonMeasurement): string {
+export function implementationIdentity(name: string, row?: ComparisonMeasurement, reference = false): string {
   const icon = row?.language && languageIcons[row.language.toLowerCase()];
   const mark = icon
     ? `<i class="n4-lang lang-${icon}" aria-hidden="true"></i>`
@@ -122,7 +122,10 @@ export function implementationIdentity(name: string, row?: ComparisonMeasurement
   const fullName = [name, row?.symbol, row?.language, row?.version].filter(Boolean).join(" · ");
   const version = row?.version?.replace(/^engine /, "").split("+")[0];
   const info = [row?.language, version].filter(Boolean).join(" · ");
-  const displayName = row?.symbol && row.executionRoute !== "native_c_abi" && implementationType(row) !== "build"
+  const identity = reference && row ? compactReference(row) : undefined;
+  const displayName = identity
+    ? [identity.library, identity.method].join(" · ")
+    : row?.symbol && row.executionRoute !== "native_c_abi" && implementationType(row) !== "build"
     ? referenceName(row.symbol.split("(")[0] ?? name)
     : shortName(name).replace(/^Methods\b/, "n4m").replace(/ libn4m$/, "");
   return `<span class="n4-ledger-id" title="${escapeHtml(fullName)}">${mark}<span><b>${escapeHtml(displayName)}</b>${info ? `<small>${escapeHtml(info)}</small>` : ""}</span></span>`;
@@ -185,9 +188,9 @@ export function renderMethodTable(
       const isReference = role === "reference";
       const timing = parityTiming(scenario, row, timingBaseline, label);
       return `<tr data-implementation="${escapeHtml(row.name)}" class="role-${role}${outcome === "fail" ? " has-failure" : ""}">
-        <th scope="row">${implementationIdentity(row.name, row)}${isReference && row.note ? `<small class="n4-ledger-case-note">${escapeHtml(row.note)}</small>` : ""}</th>
+        <th scope="row">${implementationIdentity(row.name, row, isReference)}</th>
         <td><span class="n4-ledger-role">${label}</span></td>
-        <td>${comparator ? implementationIdentity(comparator.name, comparator) : "—"}</td>
+        <td>${comparator ? implementationIdentity(comparator.name, comparator, comparator === scenario.reference) : "—"}</td>
         <td class="n4-ledger-num">${measured(difference)}</td>
         <td class="n4-ledger-num">${measured(row.score, number)}</td>
         ${timing}

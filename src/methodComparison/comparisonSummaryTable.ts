@@ -1,6 +1,6 @@
 import { comparisonRows, compactMeasurement, escapeHtml, implementationIdentity, timingHelp } from "./documentationTable.js";
 import { pairedSpeed } from "./measurementDisplay.js";
-import { nativeCppRun } from "./evidence.js";
+import { isDefaultBinding, nativeCppRun } from "./evidence.js";
 import type { ComparisonCheck, ComparisonMeasurement, ComparisonScenario } from "./types.js";
 
 interface Series {
@@ -40,7 +40,9 @@ export function summarizeComparisons(scenarios: readonly ComparisonScenario[], n
     const protocol = scenario.comparisonProtocol ?? index;
     const timingBaseline = (!nonReplayable && scenario.reference) || nativeCppRun(scenario);
     for (const { role, row, label, difference, comparator, outcome } of comparisonRows(scenario, nonReplayable)) {
-      const key = JSON.stringify([label, identity(row)]);
+      if (label === "Binding" && !isDefaultBinding(row)) continue;
+      const bindingRoute = label === "Binding" ? row.bindingRoute : undefined;
+      const key = JSON.stringify([label, bindingRoute ?? identity(row)]);
       const group = results.get(key) ?? {
         role: label, row, delta: new Map(), score: new Map(), time: new Map(), timeChange: new Map(), isBaseline: false,
         checked: { pass: 0, fail: 0, informational: 0, unavailable: 0 },
@@ -117,7 +119,7 @@ export function renderComparisonSummary(scenarios: readonly ComparisonScenario[]
       const timeChange = entry.isBaseline && !entry.timeChange.size
         ? '<span title="Timing baseline for this comparison">0%</span>' : statistics(entry.timeChange, "%");
       return `<tr data-implementation="${escapeHtml(name)}" class="${entry.role === "Reference" ? "role-reference" : entry.role.startsWith("Native") && entry.role !== "Native variant" ? "role-native" : ""}">
-      <th scope="row">${implementationIdentity(name, entry.row)}<small class="n4-summary-role">${entry.role}</small></th>
+      <th scope="row">${implementationIdentity(name, entry.row, entry.role === "Reference")}<small class="n4-summary-role">${entry.role}</small></th>
       <td class="n4-ledger-num">${statistics(entry.delta)}</td><td class="n4-ledger-num">${statistics(entry.score)}</td>
       <td class="n4-ledger-num">${statistics(entry.time, " ms")}</td><td class="n4-ledger-num">${timeChange}</td>
       <td>${status(entry)}</td></tr>`;

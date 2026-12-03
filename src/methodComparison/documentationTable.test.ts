@@ -141,4 +141,21 @@ describe("renderComparisonSummary", () => {
     expect(html).toContain("<b>OpenMP</b>");
     expect(html).toContain('title="BLAS libn4m · n4m_estimator_transform · C++"');
   });
+
+  it("uses compact reference names and defaults to one row per binding in the summary", () => {
+    const work = scenario("case", 0);
+    work.reference = { ...reference, name: "R 4.3.3 multiblock 0.8.10, mbpls with standardized predictors." };
+    work.variants = [
+      { name: "Fit", language: "R", bindingRoute: "r", status: "pass" },
+      { name: "State replay", language: "R", bindingRoute: "r", status: "pass" },
+      { name: "Rust dynamic", language: "Rust", bindingRoute: "rust_dynamic", status: "pass" },
+    ];
+    const summary = renderComparisonSummary([work]);
+    expect(summary).toContain("<b>multiblock · mbpls</b>");
+    expect(summary.match(/>Binding<\/small>/g)).toHaveLength(1);
+    expect(summary).not.toContain("Rust dynamic");
+    const details = renderMethodTable([work]);
+    expect(details).toContain("Rust dynamic");
+    expect(details).toContain("State replay");
+  });
 });

@@ -552,9 +552,6 @@
 .n4-ledger .n4-ledger-case:first-child th {
   border-top: 1px solid var(--n4-line);
 }
-.n4-ledger .n4-ledger-case-note {
-  overflow-wrap: anywhere;
-}
 .n4-ledger .n4-ledger-scroll table[aria-label="All parity comparisons"] {
   min-width: 610px;
 }
