@@ -122,6 +122,8 @@ export function parityChecks(method: ComparisonMethod, sdk = false): ParityCheck
   const nonReplayable = category === "nonreplayable_reference";
   const referenceCounts = emptyCounts();
   const referenceNames = new Set<string>();
+  const unmatchedReferences = new Set<string>();
+  let unmatchedScenarios = 0;
   const bindings = new Map<string, BarDraft>();
   const variants = new Map<string, BarDraft>();
   const thirdParty = new Map<string, BarDraft>();
@@ -130,8 +132,14 @@ export function parityChecks(method: ComparisonMethod, sdk = false): ParityCheck
     const primary = primaryMeasurements(scenario, sdk);
     if (scenario.reference) {
       const { library, method } = compactReference(scenario.reference);
-      referenceNames.add([library, method].filter(Boolean).join(" "));
-      if (!primary.length) referenceCounts.unrecorded += 1;
+      const name = [library, method].filter(Boolean).join(" ");
+      if (primary.length || sdk) {
+        referenceNames.add(name);
+        if (!primary.length) referenceCounts.unrecorded += 1;
+      } else {
+        unmatchedReferences.add(name);
+        unmatchedScenarios += 1;
+      }
       for (const row of primary)
         referenceCounts[row.referenceCheck ?? "unrecorded"] += 1;
     }
@@ -165,6 +173,11 @@ export function parityChecks(method: ComparisonMethod, sdk = false): ParityCheck
           : row.referenceCheck,
       );
     }
+  }
+
+  if (!referenceNames.size) {
+    for (const name of unmatchedReferences) referenceNames.add(name);
+    referenceCounts.unrecorded += unmatchedScenarios;
   }
 
   let reference: ParityReference;

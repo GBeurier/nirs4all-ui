@@ -136,6 +136,16 @@ describe("parityChecks", () => {
     expect(strip.bindings).toHaveLength(0);
   });
 
+  it("keeps the native reference verdict scoped to scenarios on the C++ route", () => {
+    const strip = parityChecks(method([
+      { reference: row("matched", "R"), native: row("Scalar", "C++", { referenceCheck: "pass" }) },
+      { reference: row("registry", "Python"), variants: [row("registry binding", "Python", { primaryBinding: true })] },
+    ]));
+    expect(strip.reference.status).toBe("pass");
+    expect(strip.reference.summary).toContain("matched");
+    expect(strip.reference.summary).not.toContain("registry");
+  });
+
   it("groups host operations under the default binding and keeps CPU builds separate", () => {
     const conformance = { basis: "portable n4m via Python", outcome: "pass" as const };
     const strip = parityChecks(method([{
