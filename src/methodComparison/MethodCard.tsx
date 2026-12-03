@@ -1,6 +1,11 @@
 /** Method documentation link, featured measurement and comparison summary. */
 import type { CSSProperties } from "react";
-import { comparisonBasis, countText, type MethodEvidence } from "./evidence.js";
+import {
+  comparisonBasis,
+  countText,
+  primaryMeasurements,
+  type MethodEvidence,
+} from "./evidence.js";
 import {
   compactNumber,
   languageIcons,
@@ -32,18 +37,22 @@ export function MethodCard({
 }: MethodCardProps) {
   const { method } = evidence;
   const status = validationStatus(evidence);
-  const featured = method.scenarios[0];
+  const featured = method.scenarios.find((scenario) =>
+    scenario.reference && primaryMeasurements(scenario).some((row) => row.referenceCheck === "fail"),
+  ) ?? method.scenarios[0];
   const original = method.validation?.category === "original";
   const basis = featured && !original ? comparisonBasis(featured) : undefined;
-  const primary =
-    featured?.native ?? featured?.variants.find((row) => row.primaryBinding);
+  const primaryRows = featured ? primaryMeasurements(featured) : [];
+  const primary = primaryRows.find((row) => row.referenceCheck === "fail") ?? primaryRows[0];
   const comparator = basis?.row;
   const compare =
     comparator && primary && comparator !== primary ? primary : undefined;
   const difference = basis && compare?.[basis.field];
   const language =
     comparator && languageIcons[comparator.language.toLowerCase()];
-  const comparisonName = primary?.primaryBinding ? "Methods binding" : "Native";
+  const comparisonName = primary?.executionRoute === "native_c_abi"
+    ? "Methods C ABI"
+    : primary?.primaryBinding ? "Methods binding" : "Native";
   return (
     <article
       className="n4mc-card mcard"

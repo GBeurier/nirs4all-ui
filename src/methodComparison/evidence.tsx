@@ -188,6 +188,12 @@ function tallyGate(
   return tally;
 }
 
+export function primaryMeasurements(scenario: ComparisonScenario) {
+  return scenario.native
+    ? [scenario.native]
+    : scenario.variants.filter((row) => row.primaryBinding);
+}
+
 export function comparisonBasis(scenario: ComparisonScenario) {
   if (scenario.reference)
     return {

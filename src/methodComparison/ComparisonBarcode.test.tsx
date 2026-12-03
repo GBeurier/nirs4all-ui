@@ -112,6 +112,19 @@ describe("parityStrip", () => {
     expect(strip.reference.summary).toContain("1 passed, 1 not recorded");
   });
 
+  it("includes every output of a reference check made through the primary binding", () => {
+    const strip = parityStrip(method([{
+      reference: row("ref", "Python"),
+      variants: [
+        row("spectrum", "Python", { primaryBinding: true, referenceCheck: "pass" }),
+        row("axis", "Python", { primaryBinding: true, referenceCheck: "fail" }),
+      ],
+    }]));
+    expect(strip.reference.status).toBe("fail");
+    expect(strip.reference.summary).toContain("1 failed, 1 passed");
+    expect(strip.bindings).toHaveLength(0);
+  });
+
   it("lets a failure win over a pass across scenarios", () => {
     const scenario = (check: "pass" | "fail") => ({
       reference: row("ref", "Python"),

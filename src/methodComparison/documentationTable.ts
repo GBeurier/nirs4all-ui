@@ -124,6 +124,7 @@ function parityTiming(
     scenario.hardware?.source !== "local" ||
     role === "Binding" ||
     role === "Native variant" ||
+    role === "Native C ABI" ||
     row.milliseconds == null
   ) return '<td class="n4-ledger-num">—</td>';
   const ratio = pairedSpeed(row, baseline);
@@ -196,6 +197,7 @@ export function renderMethodTable(
     const externalBaseline = baseline?.row;
     const rows = comparatorRows(scenario).map(({ role, measurement: row }) => {
       const label =
+        row.executionRoute === "native_c_abi" ? "Native C ABI" :
         role === "variant"
           ? implementationType(row) === "build" ? "Native variant" : "Binding"
           : role === "library" ? "Third-party" : roleTitles[role];

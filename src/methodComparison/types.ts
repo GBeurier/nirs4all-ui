@@ -18,6 +18,8 @@ export interface ComparisonMeasurement {
   timingScope?: string;
   /** The owner actually measured its primary implementation via this binding. */
   primaryBinding?: boolean;
+  /** A direct C ABI probe attests native execution without qualifying a host binding. */
+  executionRoute?: "native_c_abi";
   statistic?: string;
   samples?: number;
   note?: string;

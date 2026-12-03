@@ -12,7 +12,7 @@
  * owner states explicitly (an informational verdict, a non-replayable
  * reference); it is never derived from `stochastic` or seed metadata.
  */
-import type { MethodEvidence } from "./evidence.js";
+import { primaryMeasurements, type MethodEvidence } from "./evidence.js";
 import { shortName } from "./measurementDisplay.js";
 import type {
   ComparisonCheck,
@@ -138,16 +138,16 @@ export function parityStrip(method: ComparisonMethod): ParityStrip {
   const thirdParty = new Map<string, BarDraft>();
 
   for (const scenario of method.scenarios) {
-    const primary =
-      scenario.native ?? scenario.variants.find((row) => row.primaryBinding);
+    const primary = primaryMeasurements(scenario);
     if (scenario.reference) {
       referenceNames.add(shortName(scenario.reference.name));
-      referenceCounts[primary?.referenceCheck ?? "unrecorded"] += 1;
-      if (primary && !scenario.native) primaryIsBinding = true;
+      if (!primary.length) referenceCounts.unrecorded += 1;
+      for (const row of primary)
+        referenceCounts[row.referenceCheck ?? "unrecorded"] += 1;
+      if (primary.length && !scenario.native) primaryIsBinding = true;
     }
     for (const row of scenario.variants) {
-      // A binding standing in for a missing native is the Ref mark's subject.
-      if (row === primary) continue;
+      if (primary.includes(row)) continue;
       record(
         bindings,
         row,
