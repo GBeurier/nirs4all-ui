@@ -112,6 +112,17 @@ describe("parityChecks", () => {
     expect(strip.reference.summary).toContain("1 passed, 1 not recorded");
   });
 
+  it("keeps an SDK reference pass when an additional protocol is informational", () => {
+    const reference = row("ref", "Python");
+    const strip = parityChecks(method([
+      { reference, native: row("SDK", "Python", { referenceCheck: "pass" }) },
+      { reference, native: row("SDK", "Python", { referenceCheck: "informational" }) },
+    ]), true);
+    expect(strip.reference.status).toBe("pass");
+    expect(strip.reference.summary).toContain("1 passed");
+    expect(strip.reference.summary).toContain("1 informational");
+  });
+
   it("keeps binding comparisons from deciding the native reference verdict", () => {
     const strip = parityChecks(method([{
       reference: row("ref", "Python"),

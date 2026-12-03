@@ -175,7 +175,10 @@ export function parityChecks(method: ComparisonMethod, sdk = false): ParityCheck
       summary: "Original method: no external reference to compare against",
     };
   } else if (referenceNames.size > 0) {
-    const status = fold(referenceCounts, nonReplayable);
+    const qualification = sdk && referenceCounts.pass > 0
+      ? { ...referenceCounts, informational: 0 }
+      : referenceCounts;
+    const status = fold(qualification, nonReplayable);
     const subject = sdk ? "SDK" : "Native C++";
     const headline =
       status === "nuance" && nonReplayable

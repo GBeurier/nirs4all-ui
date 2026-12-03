@@ -126,6 +126,7 @@ export function MethodCard({ evidence, accent, onOpen, onPreview }: MethodCardPr
   const methodType = method.validation?.category && methodCategoryLabels[method.validation.category];
   const nativeState = validation === "validated" ? "pass" : validation === "failed" ? "fail" : "pending";
   const badgeLabel = native ? validationLabels[validation] : scenarios.length ? strip.reference.summary : "No SDK results yet";
+  const sdkCaveats = native ? 0 : scenarios.filter(item => item.native?.referenceCheck === "informational").length;
   const checks = [...strip.thirdParty, ...strip.bindings, ...strip.variants];
   const checkSummary = checks.length ? [
     `${checks.filter(check => check.status === "pass").length} passed`,
@@ -246,6 +247,9 @@ export function MethodCard({ evidence, accent, onOpen, onPreview }: MethodCardPr
           ].filter(Boolean).join(" · ")}
         </p>
       )}
+      {sdkCaveats > 0 && <p className="n4mc-card-warn" title="These SDK comparisons explored a different scientific protocol.">
+        <span aria-hidden="true">⚠ </span>{countText(sdkCaveats, "scientific caveat")}
+      </p>}
     </article>
   );
 }
