@@ -80,7 +80,7 @@ describe("parityChecks", () => {
     });
   });
 
-  it("keeps unavailable and unrecorded checks grey and never derives a nuance from stochastic metadata", () => {
+  it("omits unmeasured bindings and never derives a parity nuance from stochastic metadata", () => {
     const scenario = {
       stochastic: true,
       seedPolicy: "varies" as const,
@@ -94,11 +94,7 @@ describe("parityChecks", () => {
     };
     const strip = parityChecks(method([scenario]));
     expect(strip.reference.status).toBe("pass");
-    expect(strip.bindings.map((bar) => bar.status)).toEqual([
-      "pending",
-      "pending",
-      "nuance",
-    ]);
+    expect(strip.bindings.map((bar) => bar.status)).toEqual(["nuance"]);
     const nonReplayable = parityChecks(
       method([scenario], "nonreplayable_reference"),
     );
@@ -126,7 +122,27 @@ describe("parityChecks", () => {
     }]));
     expect(strip.reference.status).toBe("pending");
     expect(strip.reference.summary).toContain("1 not recorded");
-    expect(strip.bindings).toHaveLength(2);
+    expect(strip.bindings).toHaveLength(0);
+  });
+
+  it("groups host operations under the default binding and keeps CPU builds separate", () => {
+    const conformance = { basis: "portable n4m via Python", outcome: "pass" as const };
+    const strip = parityChecks(method([{
+      native: row("Scalar", "C++"),
+      variants: [
+        row("Methods R · Fit", "R", { bindingRoute: "r", bindingConformance: conformance }),
+        row("Methods R · Replay", "R", { bindingRoute: "r", bindingConformance: conformance }),
+        row("Methods Rust · linked", "Rust", { bindingRoute: "rust_linked", bindingConformance: conformance }),
+        row("Methods Rust · dynamic", "Rust", { bindingRoute: "rust_dynamic", nativeCheck: "pass" }),
+        row("Methods Octave", "Octave", { bindingRoute: "octave", nativeCheck: "unavailable" }),
+        row("BLAS libn4m", "C++", { implementationType: "build", nativeCheck: "pass" }),
+      ],
+    }]));
+    expect(strip.bindings.map(bar => bar.key)).toEqual(["r", "rust_linked"]);
+    expect(strip.bindings[0]?.summary).toContain("portable n4m via Python: passed (2 passed)");
+    expect(strip.variants).toHaveLength(1);
+    const html = renderToStaticMarkup(<ParityGrid strip={strip} />);
+    expect(html).not.toContain("is-pending");
   });
 
   it("uses the SDK runner only in SDK mode", () => {

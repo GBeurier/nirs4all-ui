@@ -1,5 +1,13 @@
 .n4mc-card .n4mc-card-name {
   font: 680 12px/1.26 var(--mono, ui-monospace, monospace);
+  block-size: 2lh;
+}
+
+.n4mc-card-name .n4mc-card-open {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 
 /* documentation link behind the title: ink until hover, never underlined */
@@ -59,10 +67,18 @@
 .n4mc-card .n4mc-card-head { grid-area: 1 / 1 / 2 / -1; align-items: flex-start; }
 .n4mc-card-head > div { min-width: 0; }
 .n4mc-card-status { margin-top: 1px; }
-.n4mc-card-type { display: block; margin-top: 2px; color: var(--text-3, #64748b); font-size: 11px; }
+.n4mc-card-type {
+  display: block;
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-3, #64748b);
+  font: 500 11px/1.2 var(--font, system-ui);
+}
 .n4mc-mode-panel {
   display: grid;
-  grid-template-rows: auto 1fr;
+  grid-template-rows: 34px 1fr;
   gap: 7px;
   grid-area: 2 / 1 / 3 / -1;
   min-width: 0;
@@ -70,17 +86,18 @@
 .n4mc-reference-row {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) max-content;
+  grid-template-columns: minmax(0, 1fr) 96px;
   gap: 7px;
   align-items: center;
 }
 .n4mc-reference-frame {
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 4px;
   min-width: 0;
-  min-height: 32px;
+  height: 100%;
   padding: 2px 6px;
   border-radius: 8px;
   border: 1px solid var(--border, #e2e8f0);
@@ -99,17 +116,22 @@
   display: grid;
   gap: 1px;
   min-width: 0;
-  overflow-wrap: anywhere;
+}
+.n4mc-reference-identity > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .n4mc-reference-identity > span:has(+ b) { color: #64748b; font-size: 9px; font-weight: 600; }
 .n4mc-reference-identity > b { font-size: 11px; font-weight: 700; }
-.n4mc-reference-values { display: inline-flex; gap: 7px; align-items: center; flex: none; }
+.n4mc-reference-language { color: var(--text-2, #475569); font-size: 9px; }
+.n4mc-reference-values { display: grid; grid-template-columns: minmax(0, 1fr) max-content; gap: 4px; align-items: center; }
 .n4mc-reference-delta, .n4mc-reference-time {
   display: inline-flex;
   align-items: center;
   gap: 2px;
   white-space: nowrap;
-  font: 650 11px/1.1 var(--mono, monospace);
+  font: 650 10px/1.1 var(--mono, monospace);
   color: var(--text-2, #475569);
 }
 .n4mc-reference-delta.is-pass { color: #0c6a5e; }
@@ -120,11 +142,12 @@
   display: grid;
   cursor: pointer;
   place-items: center;
-  width: 24px;
-  height: 24px;
+  width: 20px;
+  height: 20px;
   list-style: none;
   border-radius: 5px;
   color: #64748b;
+  font: 750 11px/1 var(--font, system-ui);
 }
 .n4mc-reference-help summary:hover, .n4mc-reference-help[open] summary { background: #e8edf2; color: #334155; }
 .n4mc-reference-help summary::-webkit-details-marker { display: none; }
@@ -178,7 +201,17 @@
   color: #116c60;
 }
 .n4mc-mode-prompt {
-  font: 700 13px/1 ui-monospace, monospace;
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 17px;
+  border: 1px solid #48515c;
+  border-radius: 3px;
+  background: #23272e;
+  color: #f2f4f7;
+  font: 700 11px/1 "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  letter-spacing: -.08em;
+  box-shadow: inset 0 2px #3b414a;
 }
 .n4mc-mode-logo {
   width: 15px;
@@ -208,12 +241,13 @@
 }
 .n4mc-parity-group { display: grid; gap: 4px; grid-template-rows: 1fr auto; min-width: 0; }
 .n4mc-parity-track {
+  box-sizing: border-box;
   display: flex;
   flex-wrap: wrap;
   align-content: flex-start;
   align-items: flex-start;
   gap: 3px;
-  min-height: 38px;
+  height: 38px;
   padding: 4px;
   border: 1px solid var(--track-border, #dce5eb);
   border-radius: 6px;
@@ -253,6 +287,7 @@
 .n4mc-card-status .n4mc-parity-ref { width: 20px; height: 20px; border-radius: 50%; font-size: 11px; }
 .n4mc-card-status .n4mc-parity-ref.is-pass { background: #087c6b; border-color: #087c6b; color: #fff; }
 .n4mc-parity-none { align-self: center; margin: auto; font-size: 10px; color: #64748b; }
+.n4mc-parity-more { font: 650 9px/12px var(--mono, monospace); color: var(--text-2, #475569); }
 .n4mc-card .n4mc-card-warn { grid-column: 1 / -1; margin: 0; }
 .n4mc-card :is(button, a, summary):focus-visible { outline: 2px solid #087f71; outline-offset: 2px; }
 @media (forced-colors: active) {

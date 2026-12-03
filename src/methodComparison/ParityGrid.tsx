@@ -1,6 +1,6 @@
 /** Summarize the owner-recorded comparisons by implementation. */
 import { implementationType, primaryMeasurements } from "./evidence.js";
-import { shortName } from "./measurementDisplay.js";
+import { compactReference, shortName } from "./measurementDisplay.js";
 import type {
   ComparisonCheck,
   ComparisonMeasurement,
@@ -93,10 +93,11 @@ function record(
   row: ComparisonMeasurement,
   basis: string,
   outcome: ComparisonCheck | undefined,
+  group?: { key: string; name: string },
 ): void {
-  const key = identity(row);
+  const key = group?.key ?? identity(row);
   const draft = drafts.get(key) ?? {
-    name: displayName(row),
+    name: group?.name ?? displayName(row),
     counts: emptyCounts(),
     bases: new Set<string>(),
   };
@@ -128,19 +129,28 @@ export function parityChecks(method: ComparisonMethod, sdk = false): ParityCheck
   for (const scenario of method.scenarios) {
     const primary = primaryMeasurements(scenario, sdk);
     if (scenario.reference) {
-      referenceNames.add(shortName(scenario.reference.name));
+      const { library, method } = compactReference(scenario.reference);
+      referenceNames.add(`${library} ${method}`);
       if (!primary.length) referenceCounts.unrecorded += 1;
       for (const row of primary)
         referenceCounts[row.referenceCheck ?? "unrecorded"] += 1;
     }
     for (const row of scenario.variants) {
       if (primary.includes(row)) continue;
-      record(
-        implementationType(row) === "build" ? variants : bindings,
-        row,
-        "native",
-        primary.length ? row.nativeCheck : undefined,
-      );
+      if (implementationType(row) === "build") {
+        record(variants, row, "native", primary.length ? row.nativeCheck : undefined);
+        continue;
+      }
+      if (row.bindingRoute === "rust_dynamic" || row.bindingRoute === "wasm_c_abi") continue;
+      const check = primary.length && row.nativeCheck && row.nativeCheck !== "unavailable"
+        ? { basis: "native", outcome: row.nativeCheck }
+        : row.bindingConformance;
+      if (!check || check.outcome === "unavailable") continue;
+      const name = row.implementationName ?? row.name;
+      record(bindings, row, check.basis, check.outcome, {
+        key: row.bindingRoute ?? identity({ ...row, name }),
+        name: row.bindingRoute ? row.language : shortName(name),
+      });
     }
     const againstNative = !scenario.reference || nonReplayable;
     for (const row of scenario.libraries) {
@@ -249,7 +259,8 @@ export function ParityLegend() {
         <summary>What is compared?</summary>
         <dl>
           <div><dt>Ref</dt><dd>Native Methods against the external reference.</dd></div>
-          <div><dt>Bindings and variants</dt><dd>Each binding or compute variant against the portable native build.</dd></div>
+          <div><dt>Bindings</dt><dd>One measured result per default host binding. Check details identify the direct comparison or conformance test.</dd></div>
+          <div><dt>Variants</dt><dd>Compute variants against the portable native build.</dd></div>
           <div><dt>Third party</dt><dd>Each alternative library against the reference, or against native Methods when a comparable reference is unavailable.</dd></div>
           <div><dt>Scientific caveat</dt><dd>An explicitly limited comparison, such as a reference with an inaccessible random state.</dd></div>
         </dl>
@@ -267,10 +278,17 @@ function CheckGroup({
   description: string;
   items: ParityCell[];
 }) {
+  const priority: Record<ParityStatus, number> = { fail: 0, nuance: 1, pending: 2, pass: 3 };
+  const visible = items.length > 6
+    ? [...items].sort((a, b) => priority[a.status] - priority[b.status]).slice(0, 5)
+    : items;
   return (
     <span className="n4mc-parity-group">
       <span className="n4mc-parity-track" aria-hidden="true">
-        {items.map((bar) => <ReferenceSymbol key={bar.key} mark={bar.status} title={bar.summary} />)}
+        {visible.map((bar) => <ReferenceSymbol key={bar.key} mark={bar.status} title={bar.summary} />)}
+        {items.length > visible.length && (
+          <span className="n4mc-parity-more" title="More checks in the comparison table">+{items.length - visible.length}</span>
+        )}
         {items.length === 0 && (
           <span className="n4mc-parity-none" title={`${description}: none recorded`}>
             –

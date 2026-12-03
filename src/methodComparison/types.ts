@@ -27,6 +27,8 @@ export interface ComparisonMeasurement {
   samples?: number;
   note?: string;
   implementationType?: "build" | "binding";
+  bindingRoute?: string;
+  bindingConformance?: { basis: string; outcome: ComparisonCheck };
 }
 
 export interface ComparisonValue {

@@ -40,6 +40,47 @@ export function referenceName(name: string): string {
     ? `${path[0]} ${path.at(-1)}` : shortName(name);
 }
 
+const referenceLibraries: Record<string, string> = {
+  "beads toolbox": "BEADS",
+  "gnu octave": "Octave",
+  numpy: "NumPy",
+  pywavelets: "pywt",
+  r: "base",
+  "scikit-learn": "sklearn",
+  scipy: "SciPy",
+};
+
+/** Keep the source's free-form description in the reference details. */
+export function compactReference(row: ComparisonMeasurement) {
+  const libraryName = (name: string) => Object.hasOwn(referenceLibraries, name.toLowerCase())
+    ? referenceLibraries[name.toLowerCase()]! : name;
+  const source = row.symbol || row.name;
+  const qualified = [...source.matchAll(/\b([\w-]+(?: toolbox)?)(?:::|\.)(?:[A-Za-z_]\w*\.)*([A-Za-z_]\w*)/gi)]
+    .filter(call => call[0] === source || source.includes(" + ") || /::|\..+\./.test(call[0])
+      || (call.index === 0 && /^[A-Z]/.test(call[2]!)));
+  if (qualified.length) {
+    const calls = qualified.slice(0, 2);
+    return {
+      library: [...new Set(calls.map(call => libraryName(call[1]!)))].join(" + "),
+      method: calls.map(call => call[2]!).join(" + "),
+    };
+  }
+  const octave = /^GNU Octave ([A-Za-z_]\w*)$/i.exec(source);
+  if (octave) return { library: "Octave", method: octave[1]! };
+  const versionedCall = /\b([A-Za-z][\w-]*)\s+\d+(?:\.\d+)+,\s*([A-Za-z_]\w*)(?=\s+with|\s*\()/i.exec(source);
+  if (versionedCall) return { library: libraryName(versionedCall[1]!), method: versionedCall[2]! };
+  const named = /\b(BEADS toolbox|NumPy|SciPy|scikit-learn|sklearn|statsmodels|PyWavelets|pywt|pybaselines|multiblock|mdatools|OpenSkill|TrueSkill|SHAP)\b/gi;
+  const libraries = [...new Set([...source.matchAll(named)].map(match => libraryName(match[0])))];
+  if (/^[\w-]+$/.test(row.name)) {
+    const method = row.symbol && /^[A-Za-z_]\w*$/.test(row.symbol) ? row.symbol : "Call unspecified";
+    return { library: libraryName(row.name), method };
+  }
+  return {
+    library: libraries.slice(0, 2).join(" + ") || "—",
+    method: "Independent check",
+  };
+}
+
 export function pairedSpeed(row: ComparisonMeasurement, baseline?: ComparisonMeasurement) {
   return baseline?.milliseconds != null &&
     row.timingComparable !== false && baseline.timingComparable !== false &&

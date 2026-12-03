@@ -1,7 +1,7 @@
 /** Compact method identity, reference measurement and execution-mode checks. */
 import { useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { countText, nativeCppRun, primaryMeasurements, type MethodEvidence } from "./evidence.js";
-import { compactNumber, languageIcons, pairedSpeed } from "./measurementDisplay.js";
+import { compactNumber, compactReference, languageIcons, pairedSpeed } from "./measurementDisplay.js";
 import { ParityGrid, parityChecks, ReferenceSymbol } from "./ParityGrid.js";
 import type { ComparisonScenario } from "./types.js";
 import { methodCategoryLabels, validationLabels, validationStatus } from "./validationDisplay.js";
@@ -14,16 +14,6 @@ export interface MethodCardProps {
 }
 
 const modes = ["Native", "nirs4all"] as const;
-
-function referenceParts(name: string, symbol: string | undefined) {
-  const identity = symbol?.split("(")[0]?.trim() ?? name;
-  const namespaced = /^([\w.]+)::([\w.]+)/.exec(identity);
-  if (namespaced) return { library: namespaced[1], method: namespaced[2] };
-  const path = identity.split(".");
-  if (path.length > 1 && path.every(part => /^\w+$/.test(part)))
-    return { library: path[0], method: path.at(-1) };
-  return { library: name, method: symbol && symbol !== name ? identity : undefined };
-}
 
 function ModeIcon({ native }: { native: boolean }) {
   return native
@@ -43,7 +33,10 @@ function referenceProfile(scenarios: ComparisonScenario[], sdk: boolean) {
     ?? observations.find(({ scenario, row }) => row.referenceDelta && qualifiedSpeed(scenario, row) !== undefined)
     ?? observations.find(({ row }) => row.referenceDelta)
     ?? observations[0];
-  if (!featured) return { reference: scenarios.find(scenario => scenario.reference)?.reference };
+  if (!featured) return {
+    reference: scenarios.find(scenario => scenario.reference?.symbol)?.reference
+      ?? scenarios.find(scenario => scenario.reference)?.reference,
+  };
   const { row, scenario, reference } = featured;
   const comparable = scenario.comparisonProtocol ? observations.filter(other =>
     other.scenario.comparisonProtocol === scenario.comparisonProtocol
@@ -72,13 +65,16 @@ export function MethodCard({ evidence, accent, onOpen, onPreview }: MethodCardPr
   const strip = parityChecks({ ...method, scenarios }, !native);
   const validation = validationStatus(evidence);
   const referenceMark = strip.reference.kind === "reference" ? strip.reference.status : strip.reference.kind;
-  const { reference: externalReference, row, scenario, mean, spread, count } = referenceProfile(scenarios, !native);
+  const isOriginal = method.validation?.category === "original";
+  const { reference: externalReference, row, scenario, mean, spread, count } = referenceProfile(isOriginal ? [] : scenarios, !native);
   const nativeBaseline = native && !externalReference
     ? scenarios.map(nativeCppRun).find(value => value !== undefined) : undefined;
   const reference = externalReference ?? nativeBaseline;
   const language = reference && languageIcons[reference.language.toLowerCase()];
-  const ref = reference && referenceParts(nativeBaseline ? "n4m" : reference.name, reference.symbol);
-  const referenceDetails = reference && [reference.name, reference.symbol, reference.language, reference.version].filter(Boolean).join(" · ");
+  const ref = reference && (nativeBaseline
+    ? { library: "n4m", method: method.id.split(".").at(-1) }
+    : compactReference(reference));
+  const referenceDetails = reference && [...new Set([reference.language, reference.name, reference.symbol, reference.version].filter(Boolean))].join(" · ");
   const speed = row && scenario ? qualifiedSpeed(scenario, row) : undefined;
   const timeChange = speed === undefined ? nativeBaseline ? 0 : undefined : Math.round((1 / speed - 1) * 100);
   const deltaLabel = mean === undefined ? "—" : compactNumber(mean);
@@ -109,14 +105,14 @@ export function MethodCard({ evidence, accent, onOpen, onPreview }: MethodCardPr
         <div>
           <h3 className="n4mc-card-name">
             {method.documentation ? (
-              <a className="n4mc-card-open method-link" href={method.documentation} aria-label={`Documentation for ${method.name}`}>
+              <a className="n4mc-card-open method-link" href={method.documentation} aria-label={`Documentation for ${method.name}`} title={method.id}>
                 {title}
               </a>
             ) : (
-              <button type="button" className="n4mc-card-open method-link" onClick={onOpen}>{title}</button>
+              <button type="button" className="n4mc-card-open method-link" onClick={onOpen} title={method.id}>{title}</button>
             )}
           </h3>
-          <small className="n4mc-card-type" title={methodType ?? undefined}>{method.name}</small>
+          <small className="n4mc-card-type" title={[method.name, methodType].filter(Boolean).join(" · ")}>{method.name}</small>
         </div>
         <span className="n4mc-card-status" title={native && method.validation?.reason || badgeLabel}>
           <ReferenceSymbol mark={native ? nativeState : referenceMark} />
@@ -126,7 +122,7 @@ export function MethodCard({ evidence, accent, onOpen, onPreview }: MethodCardPr
       <div className="n4mc-mode-tabs" role="tablist" aria-label={`${method.name} execution mode`} aria-orientation="vertical">
         {modes.map((item, index) => (
           <button key={item} type="button" role="tab" ref={element => { tabs.current[index] = element; }}
-            id={`${id}-${item}`} aria-controls={`${id}-checks`} aria-selected={mode === item} aria-label={item} title={item}
+            id={`${id}-${item}`} data-mode={item} aria-controls={`${id}-checks`} aria-selected={mode === item} aria-label={item} title={item}
             tabIndex={mode === item ? 0 : -1} onClick={() => setMode(item)} onKeyDown={event => selectTab(event, index)}>
             <ModeIcon native={item === "Native"} />
           </button>
@@ -136,14 +132,15 @@ export function MethodCard({ evidence, accent, onOpen, onPreview }: MethodCardPr
         <div className="n4mc-reference-row">
           <div className="n4mc-reference-frame" role="group" aria-label="Reference">
             <strong className="n4mc-reference-name">
-              {ref ? <>
-                {language && <i className="n4mc-lang" data-lang={language} aria-hidden="true" />}
-                <span className="n4mc-reference-identity"><span>{ref.library}</span>{ref.method && <b>{ref.method}</b>}</span>
-              </> : native ? "n4m · C++" : "—"}
+              {ref && reference ? <>
+                {language ? <i className="n4mc-lang" data-lang={language} role="img" aria-label={reference.language} />
+                  : <span className="n4mc-reference-language">{reference.language}</span>}
+                <span className="n4mc-reference-identity"><span>{ref.library}</span><b>{ref.method}</b></span>
+              </> : native ? isOriginal ? "Original method" : "Reference pending" : "—"}
             </strong>
             {reference && <details className="n4mc-reference-help">
               <summary aria-label="How this reference was tested" title="How this reference was tested">
-                <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true"><rect x="3" y="2.5" width="10" height="11" rx="2"/><path d="M5.5 6h5m-5 3h4" /></svg>
+                <span aria-hidden="true">?</span>
               </summary>
               <div>
                 <strong>{referenceDetails}</strong>

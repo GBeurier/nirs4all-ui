@@ -109,4 +109,17 @@ describe("MethodComparison", () => {
     expect(priorHtml).not.toContain("n4mc-card-warn");
     expect(render({ ...scenario, seedPolicy: "varies" })).toContain("Random seed varies between runs");
   });
+  it("keeps a descriptive reference behind the card's help control", () => {
+    const method = methods[0]!;
+    const scenario = method.scenarios[0]!;
+    const note = "R 4.3.3 multiblock 0.8.10, mbpls with standardized predictors.";
+    const reference = { name: note, language: "R", status: "measured" };
+    const html = renderToStaticMarkup(
+      <MethodComparison methods={[{ ...method, scenarios: [{ ...scenario, reference }] }]}
+        selection={{ method: "", scenario: "", metric: "delta" }} onSelect={() => {}} />,
+    );
+    expect(html).toContain('class="n4mc-reference-identity"><span>multiblock</span><b>mbpls</b>');
+    expect(html).toContain('data-lang="r" role="img" aria-label="R"');
+    expect(html).toContain(`<strong>R · ${note}</strong>`);
+  });
 });
