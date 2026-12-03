@@ -177,6 +177,14 @@
   background: #e6f4f0;
   color: #116c60;
 }
+.n4mc-mode-prompt {
+  font: 700 13px/1 ui-monospace, monospace;
+}
+.n4mc-mode-logo {
+  width: 15px;
+  height: 15px;
+  background: url("./brands/nirs4all/icon.svg") center / contain no-repeat;
+}
 .n4mc-card-results { align-self: end; margin-right: 40px; }
 .n4mc-card .n4mc-check-action {
   display: grid;

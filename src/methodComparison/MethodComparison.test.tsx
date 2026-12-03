@@ -80,6 +80,8 @@ describe("MethodComparison", () => {
     expect(html).toContain('aria-label="Parity icon legend"');
     for (const label of ["Agrees within tolerance", "Diverges", "Scientific caveat", "Check pending", "Original method", "Reference missing"])
       expect(html).toContain(label);
+    expect(html).toContain('class="n4mc-mode-prompt" aria-hidden="true">:&gt;</span>');
+    expect(html).toContain('class="n4mc-mode-logo" aria-hidden="true"');
     expect(html).not.toContain("n4mc-card-warn");
   });
   it("supports catalog entries with no measured scenario", () => {

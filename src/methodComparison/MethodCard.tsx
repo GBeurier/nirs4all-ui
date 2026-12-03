@@ -26,10 +26,9 @@ function referenceParts(name: string, symbol: string | undefined) {
 }
 
 function ModeIcon({ native }: { native: boolean }) {
-  return <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    {native ? <><rect x="4" y="4" width="8" height="8" rx="1.5"/><path d="M6 2v2m4-2v2m-4 8v2m4-2v2M2 6h2m-2 4h2m8-4h2m-2 4h2"/></>
-      : <><circle cx="3.5" cy="8" r="1.5"/><circle cx="12" cy="4" r="1.5"/><circle cx="12" cy="12" r="1.5"/><path d="M5 8h2m0 0 3.5-4M7 8l3.5 4"/></>}
-  </svg>;
+  return native
+    ? <span className="n4mc-mode-prompt" aria-hidden="true">{":>"}</span>
+    : <span className="n4mc-mode-logo" aria-hidden="true" />;
 }
 
 function qualifiedSpeed(scenario: ComparisonScenario, row: NonNullable<ComparisonScenario["native"]>) {
