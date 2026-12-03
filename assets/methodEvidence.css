@@ -353,21 +353,6 @@
   background-image: url("./method-languages/octave.svg");
 }
 
-.n4-ledger-bar {
-  display: block;
-  width: 100%;
-  min-width: 38px;
-  height: 3px;
-  margin: 4px 0 0;
-  background: #e6eeed;
-  border-radius: 3px;
-}
-.n4-ledger-bar i {
-  display: block;
-  height: 100%;
-  background: #398b81;
-  border-radius: inherit;
-}
 .n4-ledger-detail,
 .n4-ledger-quick {
   border-radius: 6px;
@@ -513,4 +498,46 @@
   .n4-ledger-quick .n4-ledger-scroll {
     padding-bottom: 5px;
   }
+}
+
+.n4-ledger-scaling {
+  margin: 0;
+  padding: 8px 11px;
+  background: var(--n4-subtle);
+}
+.n4-ledger-scaling b {
+  color: var(--n4-pass);
+}
+.n4-ledger-timing {
+  display: inline-block;
+  font: 11px/1.35 var(--sans, system-ui);
+  text-transform: none;
+  white-space: normal;
+}
+.n4-ledger-timing summary {
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  list-style: none;
+  min-width: 17px;
+  height: 17px;
+  color: var(--n4-ink);
+  background: var(--n4-subtle);
+  border: 1px solid var(--n4-line);
+  border-radius: 50%;
+}
+.n4-ledger-timing summary::-webkit-details-marker {
+  display: none;
+}
+.n4-ledger-timing ul {
+  text-align: left;
+  padding-left: 14px;
+  margin: 5px 0;
+  color: var(--n4-muted);
+  letter-spacing: 0;
+  font-weight: 400;
+}
+.n4-ledger-timing[open] {
+  min-width: 135px;
+  max-width: 220px;
 }

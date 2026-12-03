@@ -1,5 +1,3 @@
-import type { ComparisonMeasurement } from "./types.js";
-
 export const languageIcons: Record<string, string> = {
   "c++": "cplusplus",
   cxx: "cplusplus",
@@ -26,29 +24,6 @@ export function shortName(name: string): string {
   );
 }
 
-/** Signed gap between comparable recorded timing statistics. */
-export function timingGap(
-  row: ComparisonMeasurement,
-  reference: ComparisonMeasurement,
-): number | undefined {
-  if (
-    row.milliseconds == null ||
-    reference.milliseconds == null ||
-    !row.timingGroup ||
-    row.timingGroup !== reference.timingGroup ||
-    !row.statistic ||
-    row.statistic !== reference.statistic
-  )
-    return undefined;
-  return row.milliseconds - reference.milliseconds;
-}
-
 export function compactNumber(value: number): string {
   return String(Number(value.toPrecision(5)));
-}
-
-export function signedMilliseconds(value: number): string {
-  return (
-    (value > 0 ? "+" : "") + compactNumber(value).replace("-", "−") + " ms"
-  );
 }

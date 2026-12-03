@@ -6,6 +6,7 @@ describe("scientific comparison table", () => {
   const scenario: ComparisonScenario = {
     id: "narrow",
     label: "Narrow & tall",
+    hardware: { source: "local", cpu: "Lab CPU", logicalCpus: 8 },
     libraries: [],
     variants: [],
     reference: {
@@ -29,16 +30,18 @@ describe("scientific comparison table", () => {
       note: "<untrusted>",
     },
   };
-  it("keeps a short name and a full identity, labels and scales timings, and escapes evidence", () => {
+  it("keeps a short name and a full identity, labels hardware-local timings, and escapes evidence", () => {
     const html = renderDocumentationTable(scenario, "quick");
     expect(html).toContain(">reference</b>");
     expect(html).toContain('title="pkg::reference"');
-    expect(html).toContain("width:50.000%");
+    expect(html).toContain("Timing hardware and protocol");
+    expect(html).toContain("Lab CPU");
+    expect(html).toContain("1 ms");
     expect(html).toContain('aria-label="Fail"');
     expect(html).toContain("&lt;untrusted&gt;");
     expect(html).not.toContain("<untrusted>");
   });
-  it("does not fabricate a timing bar or a pass when a comparison is missing", () => {
+  it("does not fabricate a time or a pass when a comparison is missing", () => {
     const html = renderDocumentationTable({
       ...scenario,
       native: { name: "unmeasured", language: "Rust", status: "not run" },
@@ -48,7 +51,7 @@ describe("scientific comparison table", () => {
     const row = html
       .split('data-implementation="unmeasured"')[1]!
       .split("</tr>")[0]!;
-    expect(row).not.toContain("n4-ledger-bar");
+    expect(row).not.toContain("n4mc-ms");
     expect(row).not.toContain('aria-label="Pass"');
   });
   it("uses the external basis or the native fallback and displays only that comparison", () => {
@@ -77,5 +80,27 @@ describe("scientific comparison table", () => {
     expect(fallback).toContain("Native baseline");
     expect(fallback).toContain('title="0 RMSE"');
     expect(fallback).not.toContain('title="2 RMSE"');
+  });
+  it("keeps exploratory differences visible and suppresses hosted timings", () => {
+    const row = {
+      ...scenario.native!,
+      diagnosticCheck: "informational" as const,
+      diagnosticDelta: { value: 0.8, metric: "Jaccard overlap" },
+    };
+    const html = renderDocumentationTable(
+      {
+        id: scenario.id,
+        label: scenario.label,
+        hardware: { source: "ci", cpu: "Hosted VM" },
+        diagnosticReferenceName: scenario.reference!.name,
+        libraries: [scenario.reference!],
+        variants: [row],
+      },
+      "quick",
+    );
+    expect(html).toContain("Exploratory comparison");
+    expect(html).toContain('title="0.8 Jaccard overlap"');
+    expect(html).not.toContain("Timing hardware and protocol");
+    expect(html).not.toContain("1 ms");
   });
 });

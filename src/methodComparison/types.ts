@@ -8,12 +8,12 @@ export interface ComparisonMeasurement {
   status: string;
   referenceCheck?: ComparisonCheck;
   nativeCheck?: ComparisonCheck;
+  diagnosticCheck?: "informational";
   referenceDelta?: ComparisonValue;
   nativeDelta?: ComparisonValue;
+  diagnosticDelta?: ComparisonValue;
   score?: ComparisonValue;
   milliseconds?: number;
-  /** Owner-defined comparable timing protocol within this scenario. */
-  timingGroup?: string;
   /** The owner actually measured its primary implementation via this binding. */
   primaryBinding?: boolean;
   statistic?: string;
@@ -29,9 +29,28 @@ export interface ComparisonValue {
   acceptance?: "minimum" | "maximum";
 }
 
+export interface TimingHardware {
+  source: "local" | "archive" | "ci" | "unknown";
+  cpu?: string;
+  os?: string;
+  logicalCpus?: number;
+  threadsPerCell?: number;
+  concurrentCells?: number;
+}
+
+export interface CpuScaling {
+  cpu: string;
+  speedup: number;
+  oneCpuMedianSeconds: number;
+  fourCpuMedianSeconds: number;
+  fourCpuWorkersReported: number;
+}
+
 export interface ComparisonScenario {
   id: string;
   status?: string;
+  scaling?: CpuScaling;
+  hardware?: TimingHardware;
   label: string;
   /** Generator seed for the dataset, when recorded. */
   seed?: number;
@@ -42,6 +61,7 @@ export interface ComparisonScenario {
   reference?: ComparisonMeasurement;
   native?: ComparisonMeasurement;
   basisNote?: string;
+  diagnosticReferenceName?: string;
   /** Direct comparisons of third-party outputs from the same scenario. */
   thirdPartyPairs?: {
     left: string;

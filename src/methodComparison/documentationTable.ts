@@ -1,9 +1,4 @@
-import {
-  languageIcons,
-  shortName,
-  signedMilliseconds,
-  timingGap,
-} from "./measurementDisplay.js";
+import { languageIcons, shortName } from "./measurementDisplay.js";
 /** Static scientific table for documentation hosts. All measures and checks come from the owner. */
 import {
   comparatorRows,
@@ -43,7 +38,7 @@ function number(value: number): string {
     : significant;
 }
 
-type MetricKey = "referenceDelta" | "nativeDelta" | "score";
+type MetricKey = "referenceDelta" | "nativeDelta" | "diagnosticDelta" | "score";
 
 function measured(
   value: ComparisonValue | undefined,
@@ -74,10 +69,10 @@ function commonMetric(
 function result(
   row: ComparisonMeasurement,
   outcome: ComparisonMeasurement["referenceCheck"],
-  baseline: boolean,
+  baseline: "reference" | "diagnostic" | undefined,
 ): string {
   const [glyph, caption] = baseline
-    ? ["◆", "Reference"]
+    ? ["◆", baseline === "diagnostic" ? "Exploratory" : "Reference"]
     : outcome
       ? outcomes[outcome]
       : ["·", row.status.split(" · ")[0] || "Unrecorded"];
@@ -93,7 +88,12 @@ export function renderDocumentationTable(
   metric: ComparisonMetric = "delta",
 ): string {
   const rows = comparatorRows(scenario);
-  if (!rows.length) return "";
+  if (!rows.length) {
+    return scenario.scaling
+      ? `<div class="n4-ledger"><p class="n4-ledger-scaling"><b>${number(scenario.scaling.speedup)}×</b>
+          speedup · 1 to 4 pinned CPUs ${timingHelp(scenario, true)}</p></div>`
+      : "";
+  }
   const records = rows.map((row) => row.measurement);
   const basis = comparisonBasis(scenario);
   const fields: MetricKey[] = ["score"];
@@ -102,9 +102,12 @@ export function renderDocumentationTable(
     score: "Score",
     referenceDelta: "Difference",
     nativeDelta: "Difference",
+    diagnosticDelta: "Observed difference",
   };
   const labels = fields.map((field) => titles[field]);
-  const maxTime = Math.max(0, ...records.map((row) => row.milliseconds ?? 0));
+  const showRecordedTime =
+    ["local", "archive"].includes(scenario.hardware?.source ?? "") &&
+    records.some((row) => row.milliseconds != null);
   const common = fields.map((key) => commonMetric(records, key));
   const focusField =
     metric === "score"
@@ -118,11 +121,6 @@ export function renderDocumentationTable(
         `<th scope="col" class="n4-ledger-number-heading${fields[i] === focusField ? " is-highlighted" : ""}" title="${fields[i] === "score" ? "Score" : escapeHtml("Difference from " + basis?.row.name)}">${label}</th>`,
     )
     .join("");
-  const showTimingGap =
-    !!basis &&
-    records.some(
-      (row) => row !== basis.row && timingGap(row, basis.row) !== undefined,
-    );
   const body = rows
     .map(({ role, measurement: row }) => {
       const name = escapeHtml(row.name),
@@ -143,50 +141,88 @@ export function renderDocumentationTable(
             ? "Third-party"
             : roleTitles[role];
       const roleText = `<span class="n4-ledger-role">${roleLabel}</span>`;
-      const width =
-        maxTime && row.milliseconds != null
-          ? Math.max(0, Math.min(100, (100 * row.milliseconds) / maxTime))
-          : 0;
-      const bar =
-        row.milliseconds == null || !maxTime
-          ? ""
-          : `<span class="n4-ledger-bar" aria-hidden="true"><i style="width:${width.toFixed(3)}%"></i></span>`;
       const values = fields
         .map(
           (field, i) =>
             `<td class="n4-ledger-num${field === focusField ? " is-highlighted" : ""}">${measured(row[field], common[i])}</td>`,
         )
         .join("");
-      const timing =
-        row.milliseconds == null
-          ? '<span class="n4-ledger-empty">—</span>'
-          : `${number(row.milliseconds)} ms`;
-      const stat = [row.statistic, row.samples != null && `n = ${row.samples}`]
-        .filter(Boolean)
-        .join(" · ");
-      const outcome = basis && row !== basis.row ? row[basis.gate] : undefined;
-      const gap =
-        basis && row !== basis.row ? timingGap(row, basis.row) : undefined;
-      const gapCell = showTimingGap
-        ? `<td class="n4-ledger-num">${gap == null ? "—" : `<span title="${gap} ms">${signedMilliseconds(gap)}</span>`}</td>`
+      const recordedTime = showRecordedTime
+        ? _rawTimeCell(row, metric === "time")
         : "";
+      const outcome = basis && row !== basis.row ? row[basis.gate] : undefined;
       return `<tr data-implementation="${name}" class="n4mc-row-${role} role-${role}${outcome === "fail" ? " has-failure" : ""}"><th scope="row">
       <span class="n4-ledger-id" title="${escapeHtml([row.name, row.note].filter(Boolean).join(" · "))}"><span class="n4-ledger-icon">${mark}</span><span><b>${escapeHtml(shortName(row.name))}</b><small>${info}<span class="n4-ledger-mobile-role"> · ${roleLabel}</span></small></span></span></th>
       <td>${roleText}</td>${values}
-      <td class="n4-ledger-num${metric === "time" ? " is-highlighted" : ""}"><span class="n4mc-ms" title="${escapeHtml(stat)}">${timing}</span>${bar}${stat ? `<small>${escapeHtml(stat)}</small>` : ""}</td>${gapCell}<td>${result(row, outcome, row === basis?.row)}</td></tr>`;
+      ${recordedTime}<td>${result(row, outcome, row === basis?.row ? (basis.gate === "diagnosticCheck" ? "diagnostic" : "reference") : undefined)}</td></tr>`;
     })
     .join("");
   const key = common.flatMap((metric, i) =>
     metric ? [`<span><b>${labels[i]}</b> ${escapeHtml(metric)}</span>`] : [],
   );
+  const scaling = scenario.scaling;
+  const scalingNote = scaling
+    ? `<p class="n4-ledger-scaling"><b>${number(scaling.speedup)}×</b> speedup · 1 to 4 pinned CPUs
+      ${timingHelp(scenario, true)}</p>`
+    : "";
   return `<div class="n4-ledger n4-ledger-${mode} focus-${metric}"><div class="n4-ledger-caption"><strong>${escapeHtml(scenario.label)}</strong><span>${rows.length} rows</span></div>
     <div class="n4-ledger-basis">${
       basis
-        ? `<strong>${basis.gate === "nativeCheck" ? "Native baseline" : "Reference"}</strong> · ${escapeHtml(basis.row.name)} <span>${escapeHtml([basis.row.language, basis.row.version].filter(Boolean).join(" · "))}</span>`
+        ? `<strong>${basis.gate === "nativeCheck" ? "Native baseline" : basis.gate === "diagnosticCheck" ? "Exploratory comparison" : "Reference"}</strong> · ${escapeHtml(basis.row.name)} <span>${escapeHtml([basis.row.language, basis.row.version].filter(Boolean).join(" · "))}</span>`
         : "Comparison basis unavailable"
     }${scenario.basisNote ? `<small>${escapeHtml(scenario.basisNote)}</small>` : ""}</div>
-    <div class="n4-ledger-scroll" role="region" aria-label="Implementation measurements" tabindex="0"><table aria-label="Implementation measurements for ${escapeHtml(scenario.label)}"><thead><tr><th scope="col">Implementation</th><th scope="col">Role</th>${headings}<th scope="col" class="n4-ledger-number-heading" title="Recorded wall time. Bars use the largest measured time in this scenario.">Wall time</th>${showTimingGap ? '<th scope="col" class="n4-ledger-number-heading" title="Implementation wall time minus reference wall time.">Time gap</th>' : ""}<th scope="col">Outcome</th></tr></thead><tbody>${body}</tbody></table></div>
-    ${key.length ? `<div class="n4-ledger-key">${key.join("")}</div>` : ""}</div>${thirdPartyMatrix(scenario, mode === "detail")}`;
+    ${scalingNote}
+    <div class="n4-ledger-scroll" role="region" aria-label="Implementation measurements" tabindex="0"><table aria-label="Implementation measurements for ${escapeHtml(scenario.label)}"><thead><tr><th scope="col">Implementation</th><th scope="col">Role</th>${headings}${showRecordedTime ? `<th scope="col" class="n4-ledger-number-heading">Time ${timingHelp(scenario)}</th>` : ""}<th scope="col">Outcome</th></tr></thead><tbody>${body}</tbody></table></div>
+    ${key.length ? `<div class="n4-ledger-key">${key.join("")}</div>` : ""}
+    </div>${thirdPartyMatrix(scenario, mode === "detail")}`;
+}
+
+function _rawTimeCell(
+  row: ComparisonMeasurement,
+  highlighted: boolean,
+): string {
+  const stat = [row.statistic, row.samples != null && `n = ${row.samples}`]
+    .filter(Boolean)
+    .join(" · ");
+  if (row.milliseconds == null) return '<td class="n4-ledger-num">—</td>';
+  return `<td class="n4-ledger-num${highlighted ? " is-highlighted" : ""}"><span class="n4mc-ms" title="${row.milliseconds} ms">${number(row.milliseconds)} ms</span>
+    ${stat ? `<small>${escapeHtml(stat)}</small>` : ""}</td>`;
+}
+
+function timingHelp(scenario: ComparisonScenario, scalingOnly = false): string {
+  const hardware = scenario.hardware;
+  const scaling = scenario.scaling;
+  const configuration =
+    scalingOnly && scaling
+      ? [
+          scaling.cpu,
+          "Same binary, inputs and timing boundaries",
+          "Ratio = one-CPU median divided by four-CPU median",
+          scaling.fourCpuWorkersReported === 0
+            ? "The separate runtime probe reported no OpenMP workers"
+            : `${scaling.fourCpuWorkersReported} OpenMP workers reported by the separate runtime probe`,
+          `Medians ${number(scaling.oneCpuMedianSeconds * 1000)} ms and ${number(scaling.fourCpuMedianSeconds * 1000)} ms`,
+        ]
+      : [
+          hardware?.cpu,
+          hardware?.os ? "OS " + hardware.os : undefined,
+          hardware?.logicalCpus
+            ? `${hardware.logicalCpus} logical CPUs available`
+            : undefined,
+          hardware?.threadsPerCell
+            ? `${hardware.threadsPerCell} requested threads per case`
+            : undefined,
+          hardware?.concurrentCells
+            ? `${hardware.concurrentCells} concurrent cases`
+            : undefined,
+          "Timing scope is listed in each implementation's outcome details",
+        ];
+  return `<details class="n4-ledger-timing"><summary aria-label="Timing hardware and protocol">?</summary>
+    <ul>${configuration
+      .filter(Boolean)
+      .map((value) => `<li>${escapeHtml(value!)}</li>`)
+      .join("")}</ul>
+  </details>`;
 }
 
 function thirdPartyMatrix(

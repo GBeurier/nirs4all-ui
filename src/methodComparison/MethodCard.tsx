@@ -5,8 +5,6 @@ import {
   compactNumber,
   languageIcons,
   shortName,
-  signedMilliseconds,
-  timingGap,
 } from "./measurementDisplay.js";
 import { ComparisonBarcode } from "./ComparisonBarcode.js";
 import {
@@ -41,8 +39,6 @@ export function MethodCard({
   const comparator = basis?.row;
   const compare =
     comparator && primary && comparator !== primary ? primary : undefined;
-  const gap =
-    comparator && compare ? timingGap(compare, comparator) : undefined;
   const difference = basis && compare?.[basis.field];
   const language =
     comparator && languageIcons[comparator.language.toLowerCase()];
@@ -93,7 +89,11 @@ export function MethodCard({
       </div>
       <p className="n4mc-card-reference">
         <span>
-          {basis?.gate === "nativeCheck" ? "Native reference" : "Reference"}
+          {basis?.gate === "nativeCheck"
+            ? "Native reference"
+            : basis?.gate === "diagnosticCheck"
+              ? "Exploratory comparison"
+              : "Reference"}
         </span>
         {comparator ? (
           <strong
@@ -114,7 +114,7 @@ export function MethodCard({
           <span className="n4mc-missing">None recorded</span>
         )}
       </p>
-      {primary && (
+      {compare && (
         <dl className="n4mc-card-measurements" title={featured?.label}>
           {compare && (
             <div>
@@ -137,22 +137,6 @@ export function MethodCard({
               </dd>
             </div>
           )}
-          <div>
-            <dt>{gap !== undefined ? "Time gap" : `${comparisonName} time`}</dt>
-            <dd
-              title={
-                gap !== undefined
-                  ? `${primary.milliseconds} ms − ${comparator?.milliseconds} ms`
-                  : "Recorded elapsed time"
-              }
-            >
-              {gap !== undefined
-                ? signedMilliseconds(gap)
-                : primary.milliseconds != null
-                  ? `${compactNumber(primary.milliseconds)} ms`
-                  : "—"}
-            </dd>
-          </div>
         </dl>
       )}
       <ComparisonBarcode evidence={evidence} />

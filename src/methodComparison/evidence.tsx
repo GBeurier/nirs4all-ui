@@ -20,7 +20,7 @@ import type {
 
 export type CheckOutcome = NonNullable<ComparisonMeasurement["referenceCheck"]>;
 export type SeedPolicy = NonNullable<ComparisonScenario["seedPolicy"]>;
-export type CheckGate = "referenceCheck" | "nativeCheck";
+export type CheckGate = "referenceCheck" | "nativeCheck" | "diagnosticCheck";
 export type ComparatorRole = "reference" | "native" | "library" | "variant";
 
 /** Undefined means the owner did not record this comparison. */
@@ -176,25 +176,20 @@ export function addTally(sum: CheckTally, part: CheckTally): void {
   sum.unobserved += part.unobserved;
 }
 
-/**
- * Counts recorded outcomes of one gate within one scenario. The gate's own
- * basis row (reference row for referenceCheck, native row for nativeCheck) is
- * not counted as unobserved when it carries no check against itself.
- */
-export function tallyGate(
+function tallyGate(
   scenario: ComparisonScenario,
   gate: CheckGate,
+  basis: ComparisonMeasurement,
 ): CheckTally {
   const tally = emptyTally();
-  const basisRole: ComparatorRole =
-    gate === "referenceCheck" ? "reference" : "native";
-  for (const { role, measurement } of comparatorRows(scenario)) {
+  for (const { measurement } of comparatorRows(scenario)) {
+    if (measurement === basis) continue;
     const outcome = checkOutcome(measurement, gate);
     if (outcome) {
       tally[outcome] += 1;
       tally.recorded += 1;
       if (outcome === "pass" || outcome === "fail") tally.evaluated += 1;
-    } else if (role !== basisRole) {
+    } else {
       tally.unobserved += 1;
     }
   }
@@ -213,6 +208,15 @@ export function comparisonBasis(scenario: ComparisonScenario) {
       row: scenario.native,
       gate: "nativeCheck",
       field: "nativeDelta",
+    } as const;
+  const diagnostic = scenario.libraries.find(
+    (row) => row.name === scenario.diagnosticReferenceName,
+  );
+  if (diagnostic)
+    return {
+      row: diagnostic,
+      gate: "diagnosticCheck",
+      field: "diagnosticDelta",
     } as const;
   return undefined;
 }
@@ -282,7 +286,7 @@ export function methodEvidence(method: ComparisonMethod): MethodEvidence {
   for (const scenario of method.scenarios) {
     const basis = comparisonBasis(scenario);
     if (basis) {
-      addTally(activeTally, tallyGate(scenario, basis.gate));
+      addTally(activeTally, tallyGate(scenario, basis.gate, basis.row));
       if (basis.gate === "nativeCheck") nativeBasisCount += 1;
     }
     const warnings = scenarioWarnings(scenarioEvidence(scenario));

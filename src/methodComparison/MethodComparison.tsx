@@ -63,7 +63,7 @@ const evidenceFilters: readonly EvidenceFilter[] = [
   {
     id: "clean",
     label: "All available comparisons agree",
-    test: (e) => e.evaluatedChecks > 0 && e.failedChecks === 0,
+    test: (e) => e.evaluatedChecks > 0 && !hasComparisonFailure(e),
   },
   {
     id: "attention",
@@ -549,7 +549,7 @@ export function MethodComparison({
             <option value="">All implementations</option>
             <option value="build">Native variants measured</option>
             <option value="binding">Language bindings measured</option>
-            <option value="library">Other libraries measured</option>
+            <option value="library">Additional libraries measured</option>
           </select>
         </label>
         <label>

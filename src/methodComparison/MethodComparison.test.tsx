@@ -13,6 +13,7 @@ const methods: ComparisonMethod[] = [
       {
         id: "wide",
         label: "12 × 60",
+        hardware: { source: "local", cpu: "Lab CPU" },
         seed: 123,
         algorithmSeed: 42,
         seedPolicy: "fixed",
