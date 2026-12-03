@@ -25,7 +25,7 @@ import {
   metricTitles,
   type MethodEvidence,
 } from "./evidence.js";
-import { ParityLegend } from "./ComparisonBarcode.js";
+import { ParityLegend } from "./ParityGrid.js";
 import { MethodCard } from "./MethodCard.js";
 import { QuickView, ScenarioMatrix } from "./ScenarioMatrix.js";
 import {

@@ -2,7 +2,7 @@
 import { useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { countText, primaryMeasurements, type MethodEvidence } from "./evidence.js";
 import { compactNumber, languageIcons, pairedSpeed, referenceName } from "./measurementDisplay.js";
-import { ComparisonBarcode, parityStrip, ReferenceSymbol } from "./ComparisonBarcode.js";
+import { ParityGrid, parityChecks, ReferenceSymbol } from "./ParityGrid.js";
 import type { ComparisonScenario } from "./types.js";
 import { methodCategoryLabels, validationLabels, validationStatus } from "./validationDisplay.js";
 
@@ -53,7 +53,7 @@ export function MethodCard({ evidence, accent, showFamily, onOpen, onPreview }: 
   const tabs = useRef<Array<HTMLButtonElement | null>>([]);
   const native = mode === "Native";
   const scenarios = native ? method.scenarios : method.pipelineScenarios ?? [];
-  const strip = parityStrip({ ...method, scenarios });
+  const strip = parityChecks({ ...method, scenarios });
   const validation = validationStatus(evidence);
   const referenceMark = strip.reference.kind === "reference" ? strip.reference.status : strip.reference.kind;
   const { reference, row, scenario, mean, spread, count } = referenceProfile(scenarios);
@@ -152,17 +152,17 @@ export function MethodCard({ evidence, accent, showFamily, onOpen, onPreview }: 
           {native ? (
             <button type="button" className="n4mc-card-matrix n4mc-check-action" onClick={event => onPreview(event.currentTarget)}
               aria-label={`Quick view for ${method.name}`} aria-describedby={`${id}-summary`} aria-haspopup="dialog">
-              <ComparisonBarcode strip={strip} />
+              <ParityGrid strip={strip} />
               <span className="n4mc-check-caption">{proofLabel}<span aria-hidden="true">Results ↗</span></span>
             </button>
           ) : method.pipelineReplay ? (
             <a className="n4mc-check-action" href={method.pipelineReplay} aria-label={`Replay nirs4all comparisons for ${method.name}`} aria-describedby={`${id}-summary`}>
-              <ComparisonBarcode strip={strip} />
+              <ParityGrid strip={strip} />
               <span className="n4mc-check-caption">{proofLabel}<span aria-hidden="true">Replay ↗</span></span>
             </a>
           ) : (
             <div className="n4mc-check-action">
-              <ComparisonBarcode strip={strip} />
+              <ParityGrid strip={strip} />
               <span className="n4mc-check-caption">{proofLabel}</span>
             </div>
           )}

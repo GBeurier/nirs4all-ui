@@ -13,7 +13,7 @@ export type ReferenceKind = "reference" | "original" | "missing";
 type Outcome = ComparisonCheck | "unrecorded";
 type Counts = Record<Outcome, number>;
 
-export interface ParityBar {
+export interface ParityCell {
   key: string;
   status: ParityStatus;
   /** Text alternative: implementation, comparison basis and per-scenario counts. */
@@ -26,11 +26,11 @@ export interface ParityReference {
   summary: string;
 }
 
-export interface ParityStrip {
+export interface ParityChecks {
   reference: ParityReference;
-  bindings: ParityBar[];
-  variants: ParityBar[];
-  thirdParty: ParityBar[];
+  bindings: ParityCell[];
+  variants: ParityCell[];
+  thirdParty: ParityCell[];
 }
 
 const outcomeOrder: readonly Outcome[] = [
@@ -105,7 +105,7 @@ function record(
   drafts.set(key, draft);
 }
 
-function bars(drafts: Map<string, BarDraft>): ParityBar[] {
+function bars(drafts: Map<string, BarDraft>): ParityCell[] {
   return [...drafts].map(([key, { name, counts, bases }]) => {
     const status = fold(counts);
     return {
@@ -116,7 +116,7 @@ function bars(drafts: Map<string, BarDraft>): ParityBar[] {
   });
 }
 
-export function parityStrip(method: ComparisonMethod): ParityStrip {
+export function parityChecks(method: ComparisonMethod): ParityChecks {
   const category = method.validation?.category ?? null;
   const nonReplayable = category === "nonreplayable_reference";
   const referenceCounts = emptyCounts();
@@ -267,7 +267,7 @@ function CheckGroup({
 }: {
   label: string;
   description: string;
-  items: ParityBar[];
+  items: ParityCell[];
 }) {
   return (
     <span className="n4mc-parity-group">
@@ -289,7 +289,7 @@ function CheckGroup({
   );
 }
 
-export function ComparisonBarcode({ strip }: { strip: ParityStrip }) {
+export function ParityGrid({ strip }: { strip: ParityChecks }) {
   return (
     <span
       className="n4mc-card-checks n4mc-parity"

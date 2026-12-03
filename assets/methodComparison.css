@@ -324,28 +324,8 @@
   letter-spacing: -0.01em;
   overflow-wrap: anywhere;
 }
-/* Stretch the method link over the card surface. */
-.n4mc-card-open::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  cursor: pointer;
-}
 .n4mc-card-open:hover {
   color: var(--n4mc-accent);
-}
-.n4mc-card-family {
-  font-size: 10px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--n4mc-accent);
-  white-space: nowrap;
-}
-.n4mc-card-id {
-  font-size: 10.5px;
-  color: var(--text-2, #64748b);
-  overflow-wrap: anywhere;
 }
 .n4mc-role-tag {
   font-size: 9.5px;
@@ -367,37 +347,6 @@
   border-radius: 6px;
   padding: 3px 7px;
 }
-.n4mc-card-foot {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-  margin-top: auto;
-  padding-top: 5px;
-  font-size: 11px;
-  color: var(--text-2, #64748b);
-}
-.n4mc-card-matrix {
-  position: relative;
-  z-index: 1;
-}
-.n4mc-card-matrix {
-  margin-left: auto;
-  border: 1px solid var(--n4mc-accent);
-  border-radius: 6px;
-  background: none;
-  color: var(--n4mc-accent);
-  font-size: 11px;
-  font-weight: 700;
-  padding: 2px 8px;
-  cursor: pointer;
-  white-space: nowrap;
-}
-.n4mc-card-matrix:hover {
-  background: var(--n4mc-accent);
-  color: #fff;
-}
-
 /* ===================== check chips ===================== */
 .n4mc-chip {
   display: inline-flex;
@@ -525,11 +474,6 @@
 
 .n4mc-catalog {
   clear: both;
-}
-.n4mc-card-matrix {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
 }
 .n4mc-reading-head {
   display: flex;

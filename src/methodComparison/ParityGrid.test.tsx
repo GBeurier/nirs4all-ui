@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { ComparisonBarcode, parityStrip } from "./ComparisonBarcode.js";
+import { ParityGrid, parityChecks } from "./ParityGrid.js";
 import type {
   ComparisonMeasurement,
   ComparisonMethod,
@@ -33,9 +33,9 @@ const method = (
   }),
 });
 
-describe("parityStrip", () => {
+describe("parityChecks", () => {
   it("reads each group in its own direction when native and reference outcomes conflict", () => {
-    const strip = parityStrip(
+    const strip = parityChecks(
       method([
         {
           reference: row("sklearn", "Python"),
@@ -66,11 +66,11 @@ describe("parityStrip", () => {
         ],
       },
     ];
-    const original = parityStrip(method(scenarios, "original"));
+    const original = parityChecks(method(scenarios, "original"));
     expect(original.reference.kind).toBe("original");
     expect(original.thirdParty[0]?.status).toBe("fail");
     expect(original.thirdParty[0]?.summary).toContain("vs native");
-    expect(parityStrip(method(scenarios)).reference).toMatchObject({
+    expect(parityChecks(method(scenarios)).reference).toMatchObject({
       kind: "missing",
       status: "pending",
     });
@@ -88,14 +88,14 @@ describe("parityStrip", () => {
         row("r", "R", { nativeCheck: "informational" }),
       ],
     };
-    const strip = parityStrip(method([scenario]));
+    const strip = parityChecks(method([scenario]));
     expect(strip.reference.status).toBe("pass");
     expect(strip.bindings.map((bar) => bar.status)).toEqual([
       "pending",
       "pending",
       "nuance",
     ]);
-    const nonReplayable = parityStrip(
+    const nonReplayable = parityChecks(
       method([scenario], "nonreplayable_reference"),
     );
     expect(nonReplayable.reference.status).toBe("nuance");
@@ -104,7 +104,7 @@ describe("parityStrip", () => {
 
   it("keeps a comparison pending when any recorded scenario has no verdict", () => {
     const reference = row("ref", "Python");
-    const strip = parityStrip(method([
+    const strip = parityChecks(method([
       { reference, native: row("Scalar", "C++", { referenceCheck: "pass" }) },
       { reference, native: row("Scalar", "C++") },
     ]));
@@ -113,7 +113,7 @@ describe("parityStrip", () => {
   });
 
   it("includes every output of a reference check made through the primary binding", () => {
-    const strip = parityStrip(method([{
+    const strip = parityChecks(method([{
       reference: row("ref", "Python"),
       variants: [
         row("spectrum", "Python", { primaryBinding: true, referenceCheck: "pass" }),
@@ -130,17 +130,17 @@ describe("parityStrip", () => {
       reference: row("ref", "Python"),
       native: row("Scalar", "C++", { referenceCheck: check }),
     });
-    const strip = parityStrip(method([scenario("pass"), scenario("fail")]));
+    const strip = parityChecks(method([scenario("pass"), scenario("fail")]));
     expect(strip.reference.status).toBe("fail");
     expect(strip.reference.summary).toContain("1 failed, 1 passed");
   });
 });
 
-describe("ComparisonBarcode", () => {
+describe("ParityGrid", () => {
   it("renders labelled groups with a text alternative and no timing", () => {
     const html = renderToStaticMarkup(
-      <ComparisonBarcode
-        strip={parityStrip(
+      <ParityGrid
+        strip={parityChecks(
           method([
             {
               reference: row("sklearn", "Python"),

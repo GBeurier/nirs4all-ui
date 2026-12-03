@@ -65,7 +65,6 @@
 .n4mc-card .n4mc-card-head { grid-column: 1 / -1; align-items: flex-start; }
 .n4mc-card-status { margin-top: 1px; }
 .n4mc-card-type { display: block; margin-top: 2px; color: var(--text-3, #64748b); font-size: 10px; }
-.n4mc-card .n4mc-card-open::after { content: none; }
 .n4mc-mode-panel {
   display: grid;
   grid-template-rows: auto 1fr;
@@ -179,6 +178,7 @@
   color: inherit;
   border-radius: 7px;
 }
+.n4mc-card :is(a, button).n4mc-check-action { cursor: pointer; }
 .n4mc-card :is(a, button).n4mc-check-action:hover .n4mc-parity-track,
 .n4mc-card :is(a, button).n4mc-check-action:focus-visible .n4mc-parity-track { border-color: #9cbdb7; }
 .n4mc-card-checks {
