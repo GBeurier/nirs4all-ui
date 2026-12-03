@@ -366,7 +366,7 @@ export function MethodComparison({
           { label: "failed", value: totals.fail, tone: "fail" },
           { label: totals.externalWarnings === 1 ? "external warning" : "external warnings", value: totals.externalWarnings, tone: "caveat" },
           ...(totals.informational > totals.externalWarnings
-            ? [{ label: "scientific caveats", value: totals.informational - totals.externalWarnings, tone: "caveat" as const }]
+            ? [{ label: "additional comparisons", value: totals.informational - totals.externalWarnings, tone: "caveat" as const }]
             : []),
         ]} />
       </div>
