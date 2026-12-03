@@ -122,7 +122,9 @@ export function implementationIdentity(name: string, row?: ComparisonMeasurement
   const fullName = [name, row?.symbol, row?.language, row?.version].filter(Boolean).join(" · ");
   const version = row?.version?.replace(/^engine /, "").split("+")[0];
   const info = [row?.language, version].filter(Boolean).join(" · ");
-  const displayName = row?.symbol ? referenceName(row.symbol.split("(")[0] ?? name) : shortName(name).replace(/^Methods\b/, "n4m");
+  const displayName = row?.symbol && row.executionRoute !== "native_c_abi" && implementationType(row) !== "build"
+    ? referenceName(row.symbol.split("(")[0] ?? name)
+    : shortName(name).replace(/^Methods\b/, "n4m").replace(/ libn4m$/, "");
   return `<span class="n4-ledger-id" title="${escapeHtml(fullName)}">${mark}<span><b>${escapeHtml(displayName)}</b>${info ? `<small>${escapeHtml(info)}</small>` : ""}</span></span>`;
 }
 

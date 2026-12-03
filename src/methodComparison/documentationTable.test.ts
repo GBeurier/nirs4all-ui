@@ -129,4 +129,16 @@ describe("renderComparisonSummary", () => {
     expect(withoutNative).toContain("Run not recorded");
     expect(withoutNative).not.toContain('title="Timing baseline for this comparison">0%</span>');
   });
+
+  it("shows CPU build names when the C ABI symbol is shared", () => {
+    const work = scenario("tall", 0);
+    work.variants = ["BLAS libn4m", "OpenMP libn4m"].map(name => ({
+      name, language: "C++", status: "measured", implementationType: "build",
+      symbol: "n4m_estimator_transform", nativeCheck: "pass",
+    }));
+    const html = renderComparisonSummary([work]);
+    expect(html).toContain("<b>BLAS</b>");
+    expect(html).toContain("<b>OpenMP</b>");
+    expect(html).toContain('title="BLAS libn4m · n4m_estimator_transform · C++"');
+  });
 });
