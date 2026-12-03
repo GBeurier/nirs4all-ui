@@ -56,11 +56,20 @@ describe("renderMethodTable", () => {
     expect(html).toContain("Held-out predictions; R 4.5");
     expect(html).toContain('title="0 RMSE"');
     expect(html).not.toContain('title="999 RMSE"');
-    expect(html).toContain("1 ± 1.4142");
-    expect(html).toContain("2 ± 0");
-    expect(html).toContain("2× as fast");
+    expect(html).toContain(">1.0 ± 1.4<");
+    expect(html).toContain(">2.0 ± 0.0<");
+    expect(html).toContain(">2.0× as fast<");
     expect(html).toContain("Lab CPU");
     expect(html).not.toContain(">5 ms");
+  });
+
+  it("uses the n4m table label and retains the exact tiny difference and identity", () => {
+    const work = scenario("case", 8.41234e-15);
+    work.native!.name = "Methods · Portable";
+    const html = renderMethodTable([work]);
+    expect(html).toContain(">n4m · Portable<");
+    expect(html).toContain('title="Methods · Portable · C++"');
+    expect(html).toContain('title="8.41234e-15 RMSE">8.4e-15<');
   });
 
   it("does not compute a ratio for different work or display archived times", () => {

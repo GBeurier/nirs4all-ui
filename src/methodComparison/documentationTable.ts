@@ -38,7 +38,17 @@ function number(value: number): string {
     : significant;
 }
 
-function measured(value: ComparisonValue | undefined): string {
+function compactMeasurement(value: number): string {
+  const magnitude = Math.abs(value);
+  return value !== 0 && (magnitude < 0.1 || magnitude >= 100_000)
+    ? value.toExponential(1).replace("e+", "e")
+    : value.toFixed(1);
+}
+
+function measured(
+  value: ComparisonValue | undefined,
+  format: (value: number) => string = compactMeasurement,
+): string {
   if (!value)
     return '<span class="n4-ledger-empty" aria-label="Not recorded">—</span>';
   const rule =
@@ -46,7 +56,7 @@ function measured(value: ComparisonValue | undefined): string {
       ? ""
       : ` · threshold ${value.acceptance === "minimum" ? "≥" : "≤"} ${value.tolerance}`;
   return (
-    `<span title="${escapeHtml(value.value + " " + value.metric + rule)}">${number(value.value)}</span>` +
+    `<span title="${escapeHtml(value.value + " " + value.metric + rule)}">${format(value.value)}</span>` +
     `<small>${escapeHtml(value.metric)}</small>`
   );
 }
@@ -79,7 +89,7 @@ function timingHelp(scenario: ComparisonScenario, scalingOnly = false): string {
           scaling.fourCpuWorkersReported === 0
             ? "The separate runtime probe reported no OpenMP workers"
             : `${scaling.fourCpuWorkersReported} OpenMP workers reported by the separate runtime probe`,
-          `Medians ${number(scaling.oneCpuMedianSeconds * 1000)} ms and ${number(scaling.fourCpuMedianSeconds * 1000)} ms`,
+          `Medians ${compactMeasurement(scaling.oneCpuMedianSeconds * 1000)} ms and ${compactMeasurement(scaling.fourCpuMedianSeconds * 1000)} ms`,
         ]
       : [
           hardware?.cpu,
@@ -111,7 +121,8 @@ function implementationIdentity(name: string, row?: ComparisonMeasurement): stri
   const fullName = [name, row?.language, row?.version].filter(Boolean).join(" · ");
   const version = row?.version?.replace(/^engine /, "").split("+")[0];
   const info = [row?.language, version].filter(Boolean).join(" · ");
-  return `<span class="n4-ledger-id" title="${escapeHtml(fullName)}">${mark}<span><b>${escapeHtml(shortName(name))}</b>${info ? `<small>${escapeHtml(info)}</small>` : ""}</span></span>`;
+  const displayName = shortName(name).replace(/^Methods\b/, "n4m");
+  return `<span class="n4-ledger-id" title="${escapeHtml(fullName)}">${mark}<span><b>${escapeHtml(displayName)}</b>${info ? `<small>${escapeHtml(info)}</small>` : ""}</span></span>`;
 }
 
 function parityTiming(
@@ -128,8 +139,8 @@ function parityTiming(
     row.milliseconds == null
   ) return '<td class="n4-ledger-num">—</td>';
   const ratio = pairedSpeed(row, baseline);
-  const time = ratio === undefined ? "" : `<small>${number(ratio)}× as fast</small>`;
-  return `<td class="n4-ledger-num">${number(row.milliseconds)} ms${time}</td>`;
+  const time = ratio === undefined ? "" : `<small title="${ratio}× as fast">${compactMeasurement(ratio)}× as fast</small>`;
+  return `<td class="n4-ledger-num"><span title="${row.milliseconds} ms">${compactMeasurement(row.milliseconds)} ms</span>${time}</td>`;
 }
 
 function pairedSpeed(row: ComparisonMeasurement, baseline?: ComparisonMeasurement) {
@@ -147,11 +158,11 @@ function pairedSpeed(row: ComparisonMeasurement, baseline?: ComparisonMeasuremen
 function meanAndStd(values: readonly number[]) {
   if (!values.length) return "—";
   const mean = values.reduce((total, x) => total + x / values.length, 0);
-  if (values.length < 2) return number(mean);
+  if (values.length < 2) return compactMeasurement(mean);
   const deviation = Math.sqrt(
     values.reduce((total, x) => total + (x - mean) ** 2 / (values.length - 1), 0),
   );
-  return `${number(mean)} ± ${number(deviation)} <small>n = ${values.length}</small>`;
+  return `<span title="${mean} ± ${deviation}">${compactMeasurement(mean)} ± ${compactMeasurement(deviation)}</span> <small>n = ${values.length}</small>`;
 }
 
 interface ParitySummary {
@@ -231,7 +242,7 @@ export function renderMethodTable(
         <td><span class="n4-ledger-role">${label}</span></td>
         <td>${showDifference && comparator ? implementationIdentity(comparator.name, comparator) : "—"}</td>
         <td class="n4-ledger-num">${measured(difference)}</td>
-        <td class="n4-ledger-num">${measured(row.score)}</td>
+        <td class="n4-ledger-num">${measured(row.score, number)}</td>
         ${timing}
         <td>${result(row, outcome, isReference ? baseline?.gate === "diagnosticCheck" ? "diagnostic" : "reference" : undefined)}</td>
       </tr>`;
@@ -254,7 +265,7 @@ export function renderMethodTable(
     const scaling = scenario.scaling;
     const timing = localTiming ? timingHelp(scenario) : "";
     const scale = scaling
-      ? ` <small>${number(scaling.speedup)}× from 1 to 4 pinned CPUs ${timingHelp(scenario, true)}</small>`
+      ? ` <small>${compactMeasurement(scaling.speedup)}× from 1 to 4 pinned CPUs ${timingHelp(scenario, true)}</small>`
       : "";
     const content = [...rows, ...pairRows].join("");
     return `<tbody data-scenario="${escapeHtml(scenario.id)}">

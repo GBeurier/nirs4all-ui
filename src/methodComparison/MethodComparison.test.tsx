@@ -49,7 +49,7 @@ describe("MethodComparison", () => {
     );
     for (const text of [
       'title="0 RMSE"',
-      "0 ms",
+      "0.0 ms",
       "—",
       "12 × 60",
       'data-implementation="Scalar"',
