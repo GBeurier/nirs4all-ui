@@ -30,6 +30,20 @@ describe("scientific comparison table", () => {
       note: "<untrusted>",
     },
   };
+  it.each(["documentation", "quick", "detail"] as const)(
+    "opens third-party tables by default in %s",
+    (mode) => {
+      const html = renderDocumentationTable({
+        ...scenario,
+        thirdPartyPairs: [{
+          left: "pkg::reference",
+          right: "other",
+          difference: { value: 0.02, metric: "RMSE" },
+        }],
+      }, mode);
+      expect(html).toContain('<details class="n4-ledger n4-third-party" open>');
+    },
+  );
   it("keeps a short name and a full identity, labels hardware-local timings, and escapes evidence", () => {
     const html = renderDocumentationTable(scenario, "quick");
     expect(html).toContain(">reference</b>");

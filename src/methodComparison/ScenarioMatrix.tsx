@@ -26,24 +26,52 @@ function ScenarioPicker({
   current: string;
   onChange: (id: string) => void;
 }) {
+  const picker = useRef<HTMLSelectElement>(null);
   if (scenarios.length < 2) return null;
+  const options = scenarios.map((scenario) => ({
+    scenario,
+    implementations: new Set(
+      scenario.thirdPartyPairs?.flatMap(({ left, right }) => [left, right]),
+    ).size,
+  }));
+  const richest = options.reduce((best, option) =>
+    option.implementations > best.implementations ? option : best,
+  );
+  const selected = options.find((option) => option.scenario.id === current);
   return (
-    <label className="n4mc-scenario-select">
-      Scenario ({scenarios.length})
-      <select
-        aria-label="Comparison scenario"
-        value={current}
-        onChange={(event) => onChange(event.target.value)}
-      >
-        {scenarios.map((s) => (
-          <option value={s.id} key={s.id}>
-            {s.label}
-            {s.thirdPartyPairs?.length ? " · third-party comparisons" : ""}
-            {scenarioWarnings(s).length ? " ⚠" : ""}
-          </option>
-        ))}
-      </select>
-    </label>
+    <div className="n4mc-scenario-options">
+      <label className="n4mc-scenario-select">
+        Scenario ({scenarios.length})
+        <select
+          ref={picker}
+          aria-label="Comparison scenario"
+          value={current}
+          onChange={(event) => onChange(event.target.value)}
+        >
+          {options.map(({ scenario, implementations }) => (
+            <option value={scenario.id} key={scenario.id}>
+              {scenario.label}
+              {implementations
+                ? ` · ${implementations} external implementations`
+                : ""}
+              {scenarioWarnings(scenario).length ? " ⚠" : ""}
+            </option>
+          ))}
+        </select>
+      </label>
+      {richest.implementations > (selected?.implementations ?? 0) && (
+        <button
+          className="n4mc-scenario-jump"
+          type="button"
+          onClick={() => {
+            picker.current?.focus();
+            onChange(richest.scenario.id);
+          }}
+        >
+          View scenario with {richest.implementations} external implementations
+        </button>
+      )}
+    </div>
   );
 }
 

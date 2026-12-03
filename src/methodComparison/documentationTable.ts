@@ -174,7 +174,7 @@ export function renderDocumentationTable(
     ${scalingNote}
     <div class="n4-ledger-scroll" role="region" aria-label="Implementation measurements" tabindex="0"><table aria-label="Implementation measurements for ${escapeHtml(scenario.label)}"><thead><tr><th scope="col">Implementation</th><th scope="col">Role</th>${headings}${showRecordedTime ? `<th scope="col" class="n4-ledger-number-heading">Time ${timingHelp(scenario)}</th>` : ""}<th scope="col">Outcome</th></tr></thead><tbody>${body}</tbody></table></div>
     ${key.length ? `<div class="n4-ledger-key">${key.join("")}</div>` : ""}
-    </div>${thirdPartyMatrix(scenario, mode === "detail")}`;
+    </div>${thirdPartyMatrix(scenario)}`;
 }
 
 function _rawTimeCell(
@@ -225,10 +225,7 @@ function timingHelp(scenario: ComparisonScenario, scalingOnly = false): string {
   </details>`;
 }
 
-function thirdPartyMatrix(
-  scenario: ComparisonScenario,
-  expanded: boolean,
-): string {
+function thirdPartyMatrix(scenario: ComparisonScenario): string {
   const pairs = scenario.thirdPartyPairs ?? [];
   if (!pairs.length) return "";
   const libraries = [
@@ -266,7 +263,7 @@ function thirdPartyMatrix(
       return `<tr><th scope="row">${identity(name)}</th>${cells}</tr>`;
     })
     .join("");
-  return `<details class="n4-ledger n4-third-party"${expanded ? " open" : ""}><summary>Compare third-party implementations · ${libraries.length}</summary>
+  return `<details class="n4-ledger n4-third-party" open><summary>Compare third-party implementations · ${libraries.length}</summary>
     <p>Each row is compared with the column. These output differences are diagnostic.</p>
     <div class="n4-ledger-scroll" role="region" aria-label="Third-party comparison matrix" tabindex="0">
       <table aria-label="Third-party comparison matrix"><thead><tr><th scope="col">Implementation</th>${headings}</tr></thead><tbody>${rows}</tbody></table>

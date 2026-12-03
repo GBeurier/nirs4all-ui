@@ -553,6 +553,14 @@
   max-width: 100%;
   min-width: 0;
 }
+.n4mc-scenario-options {
+  min-width: 0;
+  max-width: 100%;
+}
+.n4mc-scenario-jump {
+  margin: 4px 0;
+  cursor: pointer;
+}
 .n4mc-page-tools {
   float: right;
 }
@@ -642,6 +650,7 @@
   gap: 16px;
 }
 .n4mc-quick-links button,
+.n4mc-scenario-jump,
 .n4mc-read-doc {
   border: 1px solid #b5ceca;
   color: #075950;
