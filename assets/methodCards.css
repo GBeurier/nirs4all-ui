@@ -191,3 +191,24 @@
     max-width: 100%;
   }
 }
+
+.n4mc-card-validation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 6px;
+  color: var(--text-2, #526675);
+  font-size: 11px;
+}
+.n4mc-card-validation span {
+  font-weight: 650;
+}
+.n4mc-card-validation .is-validated {
+  color: #096955;
+}
+.n4mc-card-validation .is-failed {
+  color: #a72936;
+}
+.n4mc-card-validation small {
+  font-size: 10px;
+}

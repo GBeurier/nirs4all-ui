@@ -137,7 +137,7 @@
 /* ===================== toolbar ===================== */
 .n4mc-tools {
   display: grid;
-  grid-template-columns: minmax(200px, 2fr) repeat(3, minmax(130px, 1fr));
+  grid-template-columns: minmax(170px, 1.55fr) repeat(5, minmax(115px, 1fr));
   gap: 10px 12px;
   align-items: end;
 }
@@ -504,6 +504,11 @@
 }
 
 /* ===================== responsive ===================== */
+@media (max-width: 1010px) {
+  .n4mc-tools {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
 @media (max-width: 860px) {
   .n4mc-tools {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -703,4 +708,21 @@
   color: var(--text-2, #526675);
   font-size: 12px;
   margin: 8px 0 3px;
+}
+
+.n4mc-page-tools {
+  scroll-margin-block-start: 12px;
+}
+.n4mc-pages {
+  gap: 5px;
+}
+.n4mc-pages button {
+  min-width: 32px;
+  padding: 4px 8px;
+}
+.n4mc-pages [aria-current="page"] {
+  border-color: #087f71;
+  background: #e4f3ef;
+  color: #075950;
+  font-weight: 720;
 }

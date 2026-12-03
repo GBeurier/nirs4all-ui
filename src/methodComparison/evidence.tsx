@@ -323,8 +323,8 @@ export const categoryAccents: readonly string[] = [
 ];
 
 export const metricTitles: Record<ComparisonMetric, string> = {
-  delta: "Δ to reference",
-  time: "Wall time",
+  delta: "Difference from reference",
+  time: "Elapsed time",
   score: "Score",
 };
 

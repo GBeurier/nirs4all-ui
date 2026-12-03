@@ -9,6 +9,12 @@ import {
   timingGap,
 } from "./measurementDisplay.js";
 import { ComparisonBarcode } from "./ComparisonBarcode.js";
+import {
+  hasComparisonFailure,
+  methodCategoryLabels,
+  validationLabels,
+  validationStatus,
+} from "./validationDisplay.js";
 
 export interface MethodCardProps {
   evidence: MethodEvidence;
@@ -27,6 +33,7 @@ export function MethodCard({
   onPreview,
 }: MethodCardProps) {
   const { method } = evidence;
+  const status = validationStatus(evidence);
   const featured = method.scenarios[0];
   const basis = featured && comparisonBasis(featured);
   const primary =
@@ -44,6 +51,7 @@ export function MethodCard({
     <article
       className="n4mc-card mcard"
       data-algo={method.id}
+      data-validation={status}
       style={{ "--n4mc-accent": accent } as CSSProperties}
     >
       <header className="n4mc-card-head">
@@ -77,6 +85,12 @@ export function MethodCard({
           </span>
         )}
       </header>
+      <div className="n4mc-card-validation" title={method.validation?.reason}>
+        <span className={`is-${status}`}>{validationLabels[status]}</span>
+        {method.validation?.category && (
+          <small>{methodCategoryLabels[method.validation.category]}</small>
+        )}
+      </div>
       <p className="n4mc-card-reference">
         <span>
           {basis?.gate === "nativeCheck" ? "Native reference" : "Reference"}
@@ -142,6 +156,11 @@ export function MethodCard({
         </dl>
       )}
       <ComparisonBarcode evidence={evidence} />
+      {status !== "failed" && hasComparisonFailure(evidence) && (
+        <small className="n4mc-fail-text">
+          Some measured comparisons failed
+        </small>
+      )}
       {evidence.warnings.length > 0 && (
         <p
           className="n4mc-card-warn"

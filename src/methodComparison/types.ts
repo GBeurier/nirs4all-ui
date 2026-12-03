@@ -31,6 +31,7 @@ export interface ComparisonValue {
 
 export interface ComparisonScenario {
   id: string;
+  status?: string;
   label: string;
   /** Generator seed for the dataset, when recorded. */
   seed?: number;
@@ -42,9 +43,25 @@ export interface ComparisonScenario {
   native?: ComparisonMeasurement;
   basisNote?: string;
   /** Direct comparisons of third-party outputs from the same scenario. */
-  thirdPartyPairs?: { left: string; right: string; difference: ComparisonValue }[];
+  thirdPartyPairs?: {
+    left: string;
+    right: string;
+    difference: ComparisonValue;
+  }[];
   libraries: ComparisonMeasurement[];
   variants: ComparisonMeasurement[];
+}
+
+export type MethodCategory =
+  | "original"
+  | "reproducible_reference"
+  | "nonreplayable_reference";
+export type ValidationStatus = "validated" | "failed" | "pending";
+export interface MethodValidation {
+  category: MethodCategory | null;
+  status: ValidationStatus;
+  reason: string;
+  variants: string[];
 }
 
 export interface ComparisonMethod {
@@ -54,6 +71,7 @@ export interface ComparisonMethod {
   documentation?: string;
   scenarios: ComparisonScenario[];
   evidenceNote?: string;
+  validation?: MethodValidation;
 }
 
 export type ComparisonMetric = "delta" | "time" | "score";

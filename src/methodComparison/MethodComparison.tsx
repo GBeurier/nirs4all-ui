@@ -27,6 +27,12 @@ import {
 } from "./evidence.js";
 import { MethodCard } from "./MethodCard.js";
 import { QuickView, ScenarioMatrix } from "./ScenarioMatrix.js";
+import {
+  hasComparisonFailure,
+  hasImplementation,
+  methodCategoryLabels,
+  validationStatus,
+} from "./validationDisplay.js";
 
 const pageSize = 48;
 const fallbackAccent = "#0d9488";
@@ -38,40 +44,55 @@ interface EvidenceFilter {
 }
 
 const evidenceFilters: readonly EvidenceFilter[] = [
-  { id: "", label: "All evidence states", test: () => true },
+  { id: "", label: "Any validation result", test: () => true },
+  {
+    id: "validated",
+    label: "Validated for the tested settings",
+    test: (e) => validationStatus(e) === "validated",
+  },
+  {
+    id: "pending",
+    label: "Validation pending",
+    test: (e) => validationStatus(e) === "pending",
+  },
+  {
+    id: "failed",
+    label: "Validation failed",
+    test: (e) => validationStatus(e) === "failed",
+  },
   {
     id: "clean",
-    label: "All observed checks pass",
+    label: "All available comparisons agree",
     test: (e) => e.evaluatedChecks > 0 && e.failedChecks === 0,
   },
   {
     id: "attention",
-    label: "Has failed checks",
-    test: (e) => e.failedChecks > 0,
+    label: "At least one comparison failed",
+    test: hasComparisonFailure,
   },
   {
     id: "cross",
-    label: "Has informational comparisons",
+    label: "Has exploratory comparisons",
     test: (e) => e.informationalChecks > 0,
   },
   {
     id: "hasref",
-    label: "Has a reference identity",
+    label: "Has a recorded reference",
     test: (e) => e.references.length > 0,
   },
   {
     id: "stochastic",
-    label: "Stochastic or seed warnings",
+    label: "Randomness or seed warnings",
     test: (e) => e.warnings.length > 0,
   },
   {
     id: "missing",
-    label: "Missing expected measurements",
+    label: "Missing reference or native measurement",
     test: (e) => e.missingNative > 0 || e.missingReference > 0,
   },
   {
     id: "unchecked",
-    label: "No checks recorded",
+    label: "No comparisons recorded",
     test: (e) => e.recordedChecks === 0,
   },
 ];
@@ -80,7 +101,7 @@ const sortOptions: readonly { id: string; label: string }[] = [
   { id: "category", label: "Category (catalog order)" },
   { id: "name", label: "Method name" },
   { id: "attention", label: "Failed checks first" },
-  { id: "evidence", label: "Most evaluated checks" },
+  { id: "evidence", label: "Most tested comparisons" },
 ];
 
 export function MethodComparison({
@@ -91,6 +112,8 @@ export function MethodComparison({
   const [query, setQuery] = useState("");
   const [family, setFamily] = useState("");
   const [filter, setFilter] = useState("");
+  const [methodType, setMethodType] = useState("");
+  const [implementation, setImplementation] = useState("");
   const [sort, setSort] = useState("category");
   const [page, setPage] = useState(0);
   const [quick, setQuick] = useState<MethodEvidence | null>(null);
@@ -126,8 +149,9 @@ export function MethodComparison({
   const methodStates = useMemo(() => {
     const count = { pass: 0, fail: 0, pending: 0 };
     for (const entry of catalog) {
-      if (entry.failedChecks) count.fail++;
-      else if (entry.evaluatedChecks) count.pass++;
+      const status = validationStatus(entry);
+      if (status === "failed") count.fail++;
+      else if (status === "validated") count.pass++;
       else count.pending++;
     }
     return count;
@@ -160,6 +184,10 @@ export function MethodComparison({
     const list = catalog.filter(
       (entry) =>
         (!family || entry.method.family === family) &&
+        (!methodType ||
+          (entry.method.validation?.category ?? "unclassified") ===
+            methodType) &&
+        (!implementation || hasImplementation(entry, implementation)) &&
         (!activeFilter || activeFilter.test(entry)) &&
         terms.every((term) => entry.haystack.includes(term)),
     );
@@ -176,7 +204,7 @@ export function MethodComparison({
           a.method.family.localeCompare(b.method.family) || byName(a, b),
       );
     return list;
-  }, [catalog, family, filter, query, sort]);
+  }, [catalog, family, filter, methodType, implementation, query, sort]);
 
   const familyStats = useMemo(() => {
     const stats = new Map<
@@ -238,6 +266,8 @@ export function MethodComparison({
     setQuery("");
     setFamily("");
     setFilter("");
+    setMethodType("");
+    setImplementation("");
     setSort("category");
     setPage(0);
   };
@@ -284,27 +314,71 @@ export function MethodComparison({
     }
   }, [selection.method]);
 
-  const pagination = filtered.length > pageSize && (
-    <nav aria-label="Catalog pages" className="n4mc-pages">
-      <button
-        type="button"
-        disabled={currentPage === 0}
-        onClick={() => setPage(currentPage - 1)}
+  const pagination = (position: "top" | "bottom") =>
+    pageCount > 1 && (
+      <nav
+        aria-label={
+          position === "top" ? "Catalog pages" : "Catalog pages at end"
+        }
+        className="n4mc-pages"
       >
-        ← Previous
-      </button>
-      <span>
-        Page {currentPage + 1} of {pageCount}
-      </span>
-      <button
-        type="button"
-        disabled={start + pageSize >= filtered.length}
-        onClick={() => setPage(currentPage + 1)}
-      >
-        Next →
-      </button>
-    </nav>
-  );
+        <button
+          type="button"
+          aria-label="Previous page"
+          disabled={currentPage === 0}
+          onClick={() => changePage(currentPage - 1, position)}
+        >
+          ‹
+        </button>
+        {pageCount <= 9 ? (
+          Array.from({ length: pageCount }, (_, index) => (
+            <button
+              type="button"
+              key={index}
+              aria-label={`Page ${index + 1}`}
+              aria-current={index === currentPage ? "page" : undefined}
+              onClick={() => changePage(index, position)}
+            >
+              {index + 1}
+            </button>
+          ))
+        ) : (
+          <select
+            aria-label="Catalog page number"
+            value={currentPage}
+            onChange={(event) =>
+              changePage(Number(event.target.value), position)
+            }
+          >
+            {Array.from({ length: pageCount }, (_, index) => (
+              <option key={index} value={index}>
+                {index + 1} of {pageCount}
+              </option>
+            ))}
+          </select>
+        )}
+        <button
+          type="button"
+          aria-label="Next page"
+          disabled={currentPage === pageCount - 1}
+          onClick={() => changePage(currentPage + 1, position)}
+        >
+          ›
+        </button>
+      </nav>
+    );
+
+  function changePage(next: number, position: "top" | "bottom") {
+    setPage(next);
+    if (position === "bottom")
+      requestAnimationFrame(() => {
+        const row = rootRef.current?.querySelector(".n4mc-page-tools");
+        row?.scrollIntoView({ block: "start" });
+        row
+          ?.querySelector<HTMLElement>('[aria-current="page"], select')
+          ?.focus({ preventScroll: true });
+      });
+  }
 
   if (selection.method) {
     return (
@@ -383,7 +457,7 @@ export function MethodComparison({
       </p>
       {methods.length > 0 && (
         <div className="n4mc-overview">
-          <strong>Methods by observed checks</strong>
+          <strong>Method validation</strong>
           <div className="n4mc-overview-chart" aria-hidden="true">
             {Object.entries(methodStates).map(
               ([state, count]) =>
@@ -398,13 +472,13 @@ export function MethodComparison({
           </div>
           <div className="n4mc-overview-counts">
             <span className="is-pass">
-              <b>{methodStates.pass}</b> observed checks pass
+              <b>{methodStates.pass}</b> validated
             </span>
             <span className="is-fail">
-              <b>{methodStates.fail}</b> with failures
+              <b>{methodStates.fail}</b> failed validation
             </span>
             <span className="is-pending">
-              <b>{methodStates.pending}</b> without evaluated checks
+              <b>{methodStates.pending}</b> pending
             </span>
           </div>
         </div>
@@ -426,9 +500,9 @@ export function MethodComparison({
           />
         </label>
         <label>
-          Evidence
+          Validation
           <select
-            aria-label="Evidence filter"
+            aria-label="Validation filter"
             data-dashboard="filterParity"
             value={filter}
             onChange={(event) => {
@@ -441,6 +515,41 @@ export function MethodComparison({
                 {entry.label}
               </option>
             ))}
+          </select>
+        </label>
+        <label>
+          Method type
+          <select
+            aria-label="Method type"
+            value={methodType}
+            onChange={(event) => {
+              setMethodType(event.target.value);
+              setPage(0);
+            }}
+          >
+            <option value="">All method types</option>
+            {Object.entries(methodCategoryLabels).map(([id, label]) => (
+              <option key={id} value={id}>
+                {label}
+              </option>
+            ))}
+            <option value="unclassified">Awaiting classification</option>
+          </select>
+        </label>
+        <label>
+          Implementation
+          <select
+            aria-label="Implementation"
+            value={implementation}
+            onChange={(event) => {
+              setImplementation(event.target.value);
+              setPage(0);
+            }}
+          >
+            <option value="">All implementations</option>
+            <option value="build">Native variants measured</option>
+            <option value="binding">Language bindings measured</option>
+            <option value="library">Other libraries measured</option>
           </select>
         </label>
         <label>
@@ -522,7 +631,7 @@ export function MethodComparison({
         Checks use the named reference for each scenario, or the native method
         when no comparable reference is available.
       </p>
-      <div className="n4mc-page-tools">{pagination}</div>
+      <div className="n4mc-page-tools">{pagination("top")}</div>
       <p
         className="n4mc-result result-count"
         aria-live="polite"
@@ -598,7 +707,7 @@ export function MethodComparison({
           })}
         </div>
       )}
-      {pagination}
+      {pagination("bottom")}
       {quick && (
         <QuickView
           evidence={quick}
