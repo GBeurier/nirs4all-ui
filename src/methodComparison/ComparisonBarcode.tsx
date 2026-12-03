@@ -206,12 +206,71 @@ export function parityStrip(method: ComparisonMethod): ParityStrip {
   return { reference, bindings: bars(bindings), thirdParty: bars(thirdParty) };
 }
 
-const referenceGlyphs: Record<ParityStatus, string> = {
+type ReferenceMark = ParityStatus | "original" | "missing";
+
+const referenceGlyphs: Record<ReferenceMark, string> = {
   pass: "✓",
   fail: "✕",
   nuance: "≈",
   pending: "?",
+  original: "",
+  missing: "∅",
 };
+
+const parityLabels = {
+  pass: "Agrees within tolerance",
+  fail: "Diverges",
+  nuance: "Scientific caveat",
+  pending: "Check pending",
+  original: "Original method",
+  missing: "Reference missing",
+} satisfies Record<ReferenceMark, string>;
+
+function ReferenceSymbol({ mark, title }: { mark: ReferenceMark; title?: string }) {
+  return (
+    <i className={`n4mc-parity-ref is-${mark}`} title={title}>
+      {referenceGlyphs[mark]}
+    </i>
+  );
+}
+
+export function ParityLegend() {
+  const outcomes = ["pass", "fail", "nuance", "pending"] as const;
+  const references = ["original", "missing"] as const;
+  return (
+    <div className="n4mc-parity n4mc-parity-legend" aria-label="Parity icon legend" role="group">
+      <strong>Parity</strong>
+      <ul>
+        {outcomes.map((mark) => (
+          <li key={mark}>
+            <span className="n4mc-parity-example" aria-hidden="true">
+              <ReferenceSymbol mark={mark} />
+              <i className={`n4mc-parity-bar is-${mark}`} />
+            </span>
+            {parityLabels[mark]}
+          </li>
+        ))}
+        {references.map((mark) => (
+          <li key={mark}>
+            <span className="n4mc-parity-example" aria-hidden="true">
+              <ReferenceSymbol mark={mark} />
+            </span>
+            {parityLabels[mark]}
+          </li>
+        ))}
+      </ul>
+      <details>
+        <summary>What is compared?</summary>
+        <dl>
+          <div><dt>Ref</dt><dd>Native Methods against the external reference.</dd></div>
+          <div><dt>Bindings</dt><dd>Each binding and compute variant against the portable native build.</dd></div>
+          <div><dt>Third party</dt><dd>Each alternative library against the reference, or against native Methods when a comparable reference is unavailable.</dd></div>
+          <div><dt>Scientific caveat</dt><dd>An explicitly limited comparison, such as a reference with an inaccessible random state.</dd></div>
+        </dl>
+      </details>
+    </div>
+  );
+}
 
 function BarGroup({
   label,
@@ -259,13 +318,7 @@ export function ComparisonBarcode({ evidence }: { evidence: MethodEvidence }) {
     >
       <div className="n4mc-parity-group">
         <span className="n4mc-parity-track" aria-hidden="true">
-          <i className={`n4mc-parity-ref is-${mark}`} title={reference.summary}>
-            {reference.kind === "reference"
-              ? referenceGlyphs[reference.status]
-              : reference.kind === "missing"
-                ? "∅"
-                : ""}
-          </i>
+          <ReferenceSymbol mark={mark} title={reference.summary} />
         </span>
         <span className="n4mc-parity-label" aria-hidden="true">
           Ref

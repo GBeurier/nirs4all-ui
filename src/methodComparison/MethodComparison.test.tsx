@@ -77,6 +77,9 @@ describe("MethodComparison", () => {
     );
     expect(html.match(/data-algo=/g)).toHaveLength(60);
     expect(html).not.toContain("Catalog pages");
+    expect(html).toContain('aria-label="Parity icon legend"');
+    for (const label of ["Agrees within tolerance", "Diverges", "Scientific caveat", "Check pending", "Original method", "Reference missing"])
+      expect(html).toContain(label);
     expect(html).not.toContain("n4mc-card-warn");
   });
   it("supports catalog entries with no measured scenario", () => {

@@ -198,6 +198,53 @@
   font: 600 9.5px/1 var(--mono, monospace);
   color: var(--n4mc-nr);
 }
+.n4mc .n4mc-parity-legend {
+  align-items: baseline;
+  padding: 8px 0;
+  gap: 5px 12px;
+  color: var(--text-2, #526675);
+  font-size: 11px;
+}
+.n4mc-parity-legend ul {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 13px;
+  row-gap: 5px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.n4mc-parity-legend li,
+.n4mc-parity-example {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.n4mc-parity-example {
+  align-items: end;
+}
+.n4mc-parity-legend details {
+  flex: 1 1 130px;
+}
+.n4mc-parity-legend summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.n4mc-parity-legend dl {
+  margin: 6px 0 0;
+}
+.n4mc-parity-legend dl div {
+  padding: 2px 0;
+}
+.n4mc-parity-legend dt,
+.n4mc-parity-legend dd {
+  display: inline;
+  margin: 0;
+}
+.n4mc-parity-legend dt {
+  margin-right: 5px;
+  font-weight: 650;
+}
 .n4mc-card .n4mc-card-matrix {
   border-radius: 5px;
   padding: 4px 7px;

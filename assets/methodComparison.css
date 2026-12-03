@@ -658,9 +658,3 @@
     margin-left: auto;
   }
 }
-
-.n4mc-basis-rule {
-  color: var(--text-2, #526675);
-  font-size: 12px;
-  margin: 8px 0 3px;
-}

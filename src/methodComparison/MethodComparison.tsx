@@ -25,6 +25,7 @@ import {
   metricTitles,
   type MethodEvidence,
 } from "./evidence.js";
+import { ParityLegend } from "./ComparisonBarcode.js";
 import { MethodCard } from "./MethodCard.js";
 import { QuickView, ScenarioMatrix } from "./ScenarioMatrix.js";
 import {
@@ -514,6 +515,7 @@ export function MethodComparison({
           </select>
         </label>
       </div>
+      <ParityLegend />
       <nav
         className="n4mc-cats"
         aria-label="Method categories"
@@ -548,11 +550,6 @@ export function MethodComparison({
           </button>
         ))}
       </nav>
-      <p className="n4mc-basis-rule">
-        The native method and third-party libraries are checked against the
-        reference. Bindings and native variants are checked against the native
-        method.
-      </p>
       <p
         className="n4mc-result result-count"
         aria-live="polite"
