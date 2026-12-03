@@ -95,8 +95,8 @@ export function MethodCard({ evidence, accent, onOpen, onPreview }: MethodCardPr
   const referenceMark = strip.reference.kind === "reference" ? strip.reference.status : strip.reference.kind;
   const isOriginal = method.validation?.category === "original";
   const { reference: externalReference, row, scenario, mean, spread, count, viaBinding } = referenceProfile(isOriginal ? [] : scenarios, !native);
-  const nativeBaseline = native && !externalReference
-    ? scenarios.map(nativeCppRun).find(value => value !== undefined) : undefined;
+  const baselineScenario = native && !externalReference ? scenarios.find(candidate => nativeCppRun(candidate)) : undefined;
+  const nativeBaseline = baselineScenario && nativeCppRun(baselineScenario);
   const reference = externalReference ?? nativeBaseline;
   const language = reference && languageIcons[reference.language.toLowerCase()];
   const ref = reference && (nativeBaseline
@@ -104,7 +104,18 @@ export function MethodCard({ evidence, accent, onOpen, onPreview }: MethodCardPr
     : compactReference(reference));
   const referenceDetails = reference && [...new Set([reference.language, reference.name, reference.symbol, reference.version].filter(Boolean))].join(" · ");
   const speed = row && scenario ? qualifiedSpeed(scenario, row) : undefined;
-  const timeChange = speed === undefined ? nativeBaseline ? 0 : undefined : Math.round((1 / speed - 1) * 100);
+  const timeChange = speed === undefined ? undefined : Math.round((1 / speed - 1) * 100);
+  const timingRow = row ?? nativeBaseline;
+  const timingHost = (scenario ?? baselineScenario)?.hardware;
+  const timing = timingHost?.source === "local" && !timingRow?.primaryBinding && timingRow?.milliseconds != null
+    ? { milliseconds: timingRow.milliseconds, machine: timingHost.cpu, scope: timingRow.timingScope }
+    : undefined;
+  const timeLabel = timeChange === undefined
+    ? timing && `${compactNumber(timing.milliseconds)} ms`
+    : `${timeChange > 0 ? "+" : ""}${timeChange}%`;
+  const timeTitle = timeChange === undefined
+    ? timing && [`${timing.milliseconds} ms`, timing.machine, timing.scope].filter(Boolean).join(" · ")
+    : "Change in elapsed time relative to the reference. Positive means slower.";
   const measuredCheck = mean === undefined ? firstMeasuredCheck(scenarios, method.validation?.category) : undefined;
   const difference = mean ?? measuredCheck?.difference?.value;
   const differenceMetric = row?.referenceDelta?.metric ?? measuredCheck?.difference?.metric;
@@ -159,6 +170,7 @@ export function MethodCard({ evidence, accent, onOpen, onPreview }: MethodCardPr
             id={`${id}-${item}`} data-mode={item} aria-controls={`${id}-checks`} aria-selected={mode === item} aria-label={item} title={item}
             tabIndex={mode === item ? 0 : -1} onClick={() => setMode(item)} onKeyDown={event => selectTab(event, index)}>
             <ModeIcon native={item === "Native"} />
+            <span className="n4mc-mode-label" aria-hidden="true">{item === "Native" ? "C++" : "n4a"}</span>
             {mode === item && <span className="n4mc-mode-selected" aria-hidden="true">✓</span>}
           </button>
         ))}
@@ -170,8 +182,8 @@ export function MethodCard({ evidence, accent, onOpen, onPreview }: MethodCardPr
               {ref && reference ? <>
                 {language ? <i className="n4mc-lang" data-lang={language} role="img" aria-label={reference.language} />
                   : <span className="n4mc-reference-language">{reference.language}</span>}
-                <span className="n4mc-reference-identity"><span>{ref.library}</span><b>{ref.method}</b></span>
-              </> : native ? isOriginal ? "Original method" : "Reference pending" : "—"}
+                <span className="n4mc-reference-identity" title={referenceDetails}><span>{ref.library}</span>{ref.method && <b>{ref.method}</b>}</span>
+              </> : native ? isOriginal ? "Original method" : "Reference pending" : scenarios.length ? "Reference pending" : "n4a run pending"}
             </strong>
             {(reference || difference !== undefined || score) && <details className="n4mc-reference-help">
               <summary aria-label="How this reference was tested" title="How this reference was tested">
@@ -195,10 +207,10 @@ export function MethodCard({ evidence, accent, onOpen, onPreview }: MethodCardPr
               title={difference === undefined ? "Difference not measured" : `${differenceMetric}: ${difference}${spread === undefined ? "" : ` ± ${spread} (n = ${count})`}${differenceBasis ? ` · vs ${differenceBasis}` : ""}${differenceSource ? ` · ${differenceSource}` : ""}`}>
               <span aria-label="Difference">Δ</span><span>{difference === undefined ? "—" : compactNumber(difference)}</span>
             </span>
-            <span className="n4mc-reference-time" title={timeChange === undefined ? "Comparable local timing unavailable" : "Change in elapsed time relative to the reference. Positive means slower."}>
+            {timeLabel && <span className="n4mc-reference-time" title={timeTitle}>
               <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" aria-label="Elapsed time" role="img"><circle cx="8" cy="9" r="5" /><path d="M6 1.5h4M8 4V1.5m0 4.5v3l2 1m1.5-6 1 1" /></svg>
-              {timeChange === undefined ? "—" : `${timeChange > 0 ? "+" : ""}${timeChange}%`}
-            </span>
+              {timeLabel}
+            </span>}
             <span className="n4mc-reference-observation">
               {differenceSource && <small title={differenceSource}>{viaBinding ? row?.language : measuredCheck?.label}</small>}
               {score && <span className="n4mc-reference-score" title={`${score.score.metric}: ${score.score.value} · ${score.row.name}`}>{scoreLabel} {compactNumber(score.score.value)}</span>}
@@ -212,7 +224,7 @@ export function MethodCard({ evidence, accent, onOpen, onPreview }: MethodCardPr
               aria-label={`Quick view for ${method.name}`} aria-describedby={`${id}-summary`} aria-haspopup="dialog">
               <ParityGrid strip={strip} />
             </button>
-          ) : method.pipelineReplay ? (
+          ) : method.pipelineReplay && scenarios.length > 0 ? (
             <a className="n4mc-check-action" href={method.pipelineReplay} aria-label={`Replay nirs4all comparisons for ${method.name}`} aria-describedby={`${id}-summary`}>
               <ParityGrid strip={strip} />
             </a>

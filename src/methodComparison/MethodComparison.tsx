@@ -354,12 +354,12 @@ export function MethodComparison({
       ref={rootRef}
     >
       <div className="n4mc-catalog-totals">
-        <CatalogTotals title="Methods" detail={`${families.length} ${families.length === 1 ? "category" : "categories"}`} counts={[
+        <CatalogTotals title="Methods" detail={`${families.length} ${families.length === 1 ? "category" : "categories"} · release validation`} counts={[
           { label: "validated", value: methodStates.pass, tone: "pass" },
           { label: "failed", value: methodStates.fail, tone: "fail" },
           { label: "pending", value: methodStates.pending, tone: "pending" },
         ]} />
-        <CatalogTotals title="Validation checks" detail={`${countText(totals.scenarios, "scenario")}${totals.warned ? ` · ${countText(totals.warned, "method")} tested with varying random seeds` : ""}`} counts={[
+        <CatalogTotals title="Native checks" detail={`${countText(totals.scenarios, "executed scenario")}${totals.warned ? ` · ${countText(totals.warned, "method")} tested with varying random seeds` : ""}`} counts={[
           { label: "passed", value: totals.pass, tone: "pass" },
           { label: "failed", value: totals.fail, tone: "fail" },
           { label: "exploratory", value: totals.informational, tone: "caveat" },

@@ -130,7 +130,7 @@ export function parityChecks(method: ComparisonMethod, sdk = false): ParityCheck
     const primary = primaryMeasurements(scenario, sdk);
     if (scenario.reference) {
       const { library, method } = compactReference(scenario.reference);
-      referenceNames.add(`${library} ${method}`);
+      referenceNames.add([library, method].filter(Boolean).join(" "));
       if (!primary.length) referenceCounts.unrecorded += 1;
       for (const row of primary)
         referenceCounts[row.referenceCheck ?? "unrecorded"] += 1;
@@ -312,11 +312,13 @@ export function ParityGrid({ strip }: { strip: ParityChecks }) {
       role="group"
       aria-label="Parity checks"
     >
-      <CheckGroup
-        label="Third party"
-        description="Third-party implementations"
-        items={strip.thirdParty}
-      />
+      <span className="n4mc-parity-group">
+        <span className="n4mc-parity-track" aria-hidden="true">
+          <ReferenceSymbol mark={strip.reference.kind === "reference" ? strip.reference.status : strip.reference.kind} title={strip.reference.summary} />
+        </span>
+        <span className="n4mc-parity-label" aria-hidden="true">Ref</span>
+        <span className="n4mc-sr">{strip.reference.summary}</span>
+      </span>
       <CheckGroup
         label="Bindings"
         description="Bindings"
@@ -326,6 +328,11 @@ export function ParityGrid({ strip }: { strip: ParityChecks }) {
         label="Variants"
         description="Native compute variants"
         items={strip.variants}
+      />
+      <CheckGroup
+        label="Third party"
+        description="Third-party implementations"
+        items={strip.thirdParty}
       />
     </span>
   );

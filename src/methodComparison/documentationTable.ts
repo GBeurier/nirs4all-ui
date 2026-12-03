@@ -124,7 +124,7 @@ export function implementationIdentity(name: string, row?: ComparisonMeasurement
   const info = [row?.language, version].filter(Boolean).join(" · ");
   const identity = reference && row ? compactReference(row) : undefined;
   const displayName = identity
-    ? [identity.library, identity.method].join(" · ")
+    ? [identity.library, identity.method].filter(Boolean).join(" · ")
     : row?.symbol && row.executionRoute !== "native_c_abi" && implementationType(row) !== "build"
     ? referenceName(row.symbol.split("(")[0] ?? name)
     : shortName(name).replace(/^Methods\b/, "n4m").replace(/ libn4m$/, "");

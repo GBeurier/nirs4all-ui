@@ -97,6 +97,22 @@ describe("MethodComparison", () => {
     );
     expect(html).toContain("No scenario was measured");
   });
+  it("keeps recorded reference descriptions and raw local times visible in the catalog", () => {
+    const method = methods[0]!;
+    const scenario = method.scenarios[0]!;
+    const html = renderToStaticMarkup(<MethodComparison methods={[{ ...method, scenarios: [
+      { ...scenario,
+        reference: { ...scenario.reference!, name: "NumPy", symbol: "NumPy PCG64 and addition" },
+        native: { ...scenario.native!, executionRoute: "native_c_abi", milliseconds: 0.042, timingScope: "fit and transform" },
+      },
+      { id: "pending", label: "Binding run required", executed: false, libraries: [], variants: [] },
+    ] }]} selection={{ method: "", scenario: "", metric: "delta" }} onSelect={() => {}} />);
+    expect(html).toContain("PCG64 and addition");
+    expect(html).not.toContain("Call unspecified");
+    expect(html).toContain("0.042 ms · Lab CPU · fit and transform");
+    expect(html).toContain("1 executed scenario");
+    expect(html).toContain('class="n4mc-mode-label" aria-hidden="true">n4a');
+  });
   it("only warns when a test explicitly varies the algorithm seed", () => {
     const method = methods[0]!;
     const scenario = method.scenarios[0]!;
@@ -119,7 +135,7 @@ describe("MethodComparison", () => {
       <MethodComparison methods={[{ ...method, scenarios: [{ ...scenario, reference }] }]}
         selection={{ method: "", scenario: "", metric: "delta" }} onSelect={() => {}} />,
     );
-    expect(html).toContain('class="n4mc-reference-identity"><span>multiblock</span><b>mbpls</b>');
+    expect(html).toContain('><span>multiblock</span><b>mbpls</b></span>');
     expect(html).toContain('data-lang="r" role="img" aria-label="R"');
     expect(html).toContain(`<strong>R · ${note}</strong>`);
   });

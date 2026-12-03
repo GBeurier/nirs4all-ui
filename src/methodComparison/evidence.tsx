@@ -277,7 +277,7 @@ export function methodEvidence(method: ComparisonMethod): MethodEvidence {
     references: referenceIdentities(method),
     activeTally,
     nativeBasisCount,
-    scenarioCount: method.scenarios.length,
+    scenarioCount: method.scenarios.filter(scenario => scenario.executed !== false).length,
     warnings,
     failedChecks: activeTally.fail,
     evaluatedChecks: activeTally.evaluated,

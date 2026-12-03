@@ -4,9 +4,10 @@ import type { ComparisonMethod } from "./types.js";
 
 export interface ComparisonSummaryProps {
   method: ComparisonMethod;
+  executionMode?: "native" | "n4a";
 }
 
-export function ComparisonSummary({ method }: ComparisonSummaryProps) {
+export function ComparisonSummary({ method, executionMode = "native" }: ComparisonSummaryProps) {
   const [filter, setFilter] = useState("");
   const tests = [...new Set(method.scenarios.flatMap(scenario => scenario.comparisonProtocol ? [scenario.comparisonProtocol] : []))];
   const options = method.scenarios;
@@ -15,7 +16,7 @@ export function ComparisonSummary({ method }: ComparisonSummaryProps) {
     if (filter.startsWith("case:")) return options.slice(Number(filter.slice(5)), Number(filter.slice(5)) + 1);
     return options;
   }, [options, filter]);
-  const html = useMemo(() => renderComparisonSummary(selected, method.validation?.category === "nonreplayable_reference"), [selected, method.validation?.category]);
+  const html = useMemo(() => renderComparisonSummary(selected, method.validation?.category === "nonreplayable_reference", executionMode), [selected, method.validation?.category, executionMode]);
   return <section className="n4-comparison-overview" aria-label="Comparison results">
     {options.length > 1 && <div className="n4-comparison-controls">
       <label>Scope <select aria-label="Scope" value={filter} onChange={event => setFilter(event.target.value)}>

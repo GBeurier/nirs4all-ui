@@ -58,6 +58,8 @@ export interface CpuScaling {
 export interface ComparisonScenario {
   id: string;
   status?: string;
+  /** False for a requested check with no run record. */
+  executed?: boolean;
   scaling?: CpuScaling;
   hardware?: TimingHardware;
   label: string;

@@ -71,14 +71,11 @@ export function compactReference(row: ComparisonMeasurement) {
   if (versionedCall) return { library: libraryName(versionedCall[1]!), method: versionedCall[2]! };
   const named = /\b(BEADS toolbox|NumPy|SciPy|scikit-learn|sklearn|statsmodels|PyWavelets|pywt|pybaselines|multiblock|mdatools|OpenSkill|TrueSkill|SHAP)\b/gi;
   const libraries = [...new Set([...source.matchAll(named)].map(match => libraryName(match[0])))];
-  if (/^[\w-]+$/.test(row.name)) {
-    const method = row.symbol && /^[A-Za-z_]\w*$/.test(row.symbol) ? row.symbol : "Call unspecified";
-    return { library: libraryName(row.name), method };
-  }
-  return {
-    library: libraries.slice(0, 2).join(" + ") || "—",
-    method: "Independent check",
-  };
+  const library = /^[\w-]+$/.test(row.name) ? libraryName(row.name) : libraries.slice(0, 2).join(" + ") || row.name;
+  const symbol = row.symbol?.trim();
+  const prefix = `${library} `;
+  const method = symbol?.toLowerCase().startsWith(prefix.toLowerCase()) ? symbol.slice(prefix.length) : symbol;
+  return { library, method: method && method !== library ? method : undefined };
 }
 
 export function pairedSpeed(row: ComparisonMeasurement, baseline?: ComparisonMeasurement) {

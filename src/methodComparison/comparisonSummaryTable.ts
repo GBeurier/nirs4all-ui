@@ -98,10 +98,10 @@ function status(row: SummaryRow) {
     + (note ? `<small>${note}</small>` : "");
 }
 
-export function renderComparisonSummary(scenarios: readonly ComparisonScenario[], nonReplayable = false): string {
+export function renderComparisonSummary(scenarios: readonly ComparisonScenario[], nonReplayable = false, executionMode: "native" | "n4a" = "native"): string {
   const rows = summarizeComparisons(scenarios, nonReplayable);
   if (!rows.length) return '<p>No comparison results were recorded for this selection.</p>';
-  if (!rows.some(entry => entry.role.startsWith("Native C++"))) {
+  if (executionMode === "native" && !rows.some(entry => entry.role.startsWith("Native C++"))) {
     rows.splice(rows.filter(entry => entry.role === "Reference").length, 0, {
       role: "Native C++", row: { name: "n4m", language: "C++", status: "Run not recorded" },
       delta: new Map(), score: new Map(), time: new Map(), timeChange: new Map(), isBaseline: false,
@@ -119,7 +119,7 @@ export function renderComparisonSummary(scenarios: readonly ComparisonScenario[]
       const timeChange = entry.isBaseline && !entry.timeChange.size
         ? '<span title="Timing baseline for this comparison">0%</span>' : statistics(entry.timeChange, "%");
       return `<tr data-implementation="${escapeHtml(name)}" class="${entry.role === "Reference" ? "role-reference" : entry.role.startsWith("Native") && entry.role !== "Native variant" ? "role-native" : ""}">
-      <th scope="row">${implementationIdentity(name, entry.row, entry.role === "Reference")}<small class="n4-summary-role">${entry.role}</small></th>
+      <th scope="row">${implementationIdentity(name, entry.row, entry.role === "Reference")}<small class="n4-summary-role">${executionMode === "n4a" && entry.role === "Native" ? "Methods SDK" : entry.role}</small></th>
       <td class="n4-ledger-num">${statistics(entry.delta)}</td><td class="n4-ledger-num">${statistics(entry.score)}</td>
       <td class="n4-ledger-num">${statistics(entry.time, " ms")}</td><td class="n4-ledger-num">${timeChange}</td>
       <td>${status(entry)}</td></tr>`;
