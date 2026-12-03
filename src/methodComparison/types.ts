@@ -74,6 +74,8 @@ export interface ComparisonScenario {
   reference?: ComparisonMeasurement;
   native?: ComparisonMeasurement;
   basisNote?: string;
+  /** Explanation for a reproduced, reviewed numerical limit. The comparison retains its raw verdict. */
+  reviewedLimit?: string;
   /** Owner-defined protocol grouping comparable observations on different datasets. */
   comparisonProtocol?: string;
   diagnosticReferenceName?: string;
@@ -91,7 +93,7 @@ export type MethodCategory =
   | "original"
   | "reproducible_reference"
   | "nonreplayable_reference";
-export type ValidationStatus = "validated" | "failed" | "pending";
+export type ValidationStatus = "validated" | "partial" | "failed" | "pending";
 export interface MethodValidation {
   category: MethodCategory | null;
   status: ValidationStatus;
@@ -108,6 +110,7 @@ export interface ComparisonMethod {
   /** SDK measurements supplied by the host, independent of direct runs. */
   pipelineScenarios?: ComparisonScenario[];
   pipelineReplay?: string;
+  pipelineValidation?: Pick<MethodValidation, "status" | "reason">;
   evidenceNote?: string;
   validation?: MethodValidation;
 }

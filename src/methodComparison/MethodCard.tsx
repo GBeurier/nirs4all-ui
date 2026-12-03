@@ -124,8 +124,9 @@ export function MethodCard({ evidence, accent, onOpen, onPreview }: MethodCardPr
   const score = row?.score && scenario ? { score: row.score, row, scenario } : firstMeasuredScore(scenarios);
   const scoreLabel = score && (/rmse/i.test(score.score.metric) ? "RMSE" : "Score");
   const methodType = method.validation?.category && methodCategoryLabels[method.validation.category];
-  const nativeState = validation === "validated" ? "pass" : validation === "failed" ? "fail" : "pending";
-  const badgeLabel = native ? validationLabels[validation] : scenarios.length ? strip.reference.summary : "No SDK results yet";
+  const runValidation = native ? method.validation : method.pipelineValidation;
+  const badgeLabel = [strip.reference.summary, runValidation && validationLabels[runValidation.status], runValidation?.reason]
+    .filter(Boolean).join(" · ");
   const sdkCaveats = native ? 0 : scenarios.filter(item => item.native?.referenceCheck === "informational").length;
   const checks = [...strip.thirdParty, ...strip.bindings, ...strip.variants];
   const checkSummary = checks.length ? [
@@ -160,10 +161,6 @@ export function MethodCard({ evidence, accent, onOpen, onPreview }: MethodCardPr
           </h3>
           <small className="n4mc-card-type" title={[method.name, methodType].filter(Boolean).join(" · ")}>{method.name}</small>
         </div>
-        <span className="n4mc-card-status" title={native && method.validation?.reason || badgeLabel}>
-          <ReferenceSymbol mark={native ? nativeState : referenceMark} />
-          <span className="n4mc-sr">{badgeLabel}</span>
-        </span>
       </header>
       <div className="n4mc-mode-tabs" role="tablist" aria-label={`${method.name} execution mode`} aria-orientation="vertical">
         {modes.map((item, index) => (
@@ -179,6 +176,10 @@ export function MethodCard({ evidence, accent, onOpen, onPreview }: MethodCardPr
       <div className="n4mc-mode-panel" role="tabpanel" id={`${id}-checks`} aria-labelledby={`${id}-${mode}`}>
         <div className="n4mc-reference-row">
           <div className="n4mc-reference-frame" role="group" aria-label="Reference">
+            <span className="n4mc-card-status" title={badgeLabel}>
+              <span aria-hidden="true"><ReferenceSymbol mark={referenceMark} /></span>
+              <span className="n4mc-sr">{badgeLabel}</span>
+            </span>
             <strong className="n4mc-reference-name">
               {ref && reference ? <>
                 {language ? <i className="n4mc-lang" data-lang={language} role="img" aria-label={reference.language} />
@@ -193,6 +194,7 @@ export function MethodCard({ evidence, accent, onOpen, onPreview }: MethodCardPr
               <div>
                 <strong>{referenceDetails}</strong>
                 {scenario && <p>{scenario.label}</p>}
+                {runValidation?.status === "partial" && <p><strong>Partially validated.</strong> {runValidation.reason}</p>}
                 {difference !== undefined && differenceSource && <p>{differenceMetric}: {difference} · {differenceSource} · vs {differenceBasis}</p>}
                 {spread !== undefined && <p>Mean difference {compactNumber(mean!)} ± {compactNumber(spread)} sample standard deviation over {count} cases.</p>}
                 {score && <p>{score.score.metric}: {score.score.value} · {score.row.name} · {score.scenario.label}</p>}

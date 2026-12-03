@@ -66,7 +66,7 @@
 }
 .n4mc-card .n4mc-card-head { grid-area: 1 / 1 / 2 / -1; align-items: flex-start; }
 .n4mc-card-head > div { min-width: 0; }
-.n4mc-card-status { margin-top: 1px; }
+.n4mc-card-status { display: flex; flex: 0 0 auto; }
 .n4mc-card-type {
   display: block;
   margin-top: 2px;
@@ -281,11 +281,13 @@
 .n4mc-card :is(a, button).n4mc-check-action:hover .n4mc-parity-track,
 .n4mc-card :is(a, button).n4mc-check-action:focus-visible .n4mc-parity-track { border-color: #9cbdb7; }
 .n4mc-card-checks {
-  display: grid;
-  grid-template-columns: minmax(20px, .66fr) repeat(3, minmax(0, 1fr));
+  display: flex;
   gap: 5px;
 }
-.n4mc-parity-group { display: grid; gap: 4px; grid-template-rows: 1fr auto; min-width: 0; }
+.n4mc-parity-group { display: grid; flex: 1 1 0; gap: 4px; grid-template-rows: 1fr auto; min-width: 0; }
+.n4mc-parity-group:first-child { flex-grow: 1.4; }
+.n4mc-parity-group[data-check-group="Bindings"] { min-inline-size: 94px; }
+.n4mc-parity-group[data-check-group="Bindings"] .n4mc-parity-track { align-items: center; flex-wrap: nowrap; }
 .n4mc-parity-track {
   box-sizing: border-box;
   display: flex;
@@ -320,7 +322,7 @@
 }
 .n4mc-parity-ref.is-pass { border-color: #a4d5c7; background: #ceece2; color: #08695b; }
 .n4mc-parity-ref.is-fail { border-color: #efb4b8; background: #fbe0e2; color: #a2293c; }
-.n4mc-parity-ref.is-nuance { border-color: #eac08b; background: #fceacd; color: #8c4b14; }
+.n4mc-parity-ref.is-partial, .n4mc-parity-ref.is-nuance { border-color: #eac08b; background: #fceacd; color: #8c4b14; }
 .n4mc-parity-ref.is-missing { background: transparent; border-style: dashed; }
 .n4mc-parity-ref.is-original { background: transparent; border-color: transparent; }
 .n4mc-parity-ref.is-original::before {

@@ -52,6 +52,11 @@ const evidenceFilters: readonly EvidenceFilter[] = [
     test: (e) => validationStatus(e) === "validated",
   },
   {
+    id: "partial",
+    label: "Partially validated (Native or n4a)",
+    test: (e) => validationStatus(e) === "partial" || e.method.pipelineValidation?.status === "partial",
+  },
+  {
     id: "pending",
     label: "Validation pending",
     test: (e) => validationStatus(e) === "pending",
@@ -154,11 +159,12 @@ export function MethodComparison({
   );
 
   const methodStates = useMemo(() => {
-    const count = { pass: 0, fail: 0, pending: 0 };
+    const count = { pass: 0, partial: 0, fail: 0, pending: 0 };
     for (const entry of catalog) {
       const status = validationStatus(entry);
       if (status === "failed") count.fail++;
       else if (status === "validated") count.pass++;
+      else if (status === "partial") count.partial++;
       else count.pending++;
     }
     return count;
@@ -198,7 +204,7 @@ export function MethodComparison({
         (!activeFilter || activeFilter.test(entry)) &&
         terms.every((term) => entry.haystack.includes(term)),
     );
-    const validationOrder = { failed: 0, pending: 1, validated: 2 };
+    const validationOrder = { failed: 0, partial: 1, pending: 2, validated: 3 };
     const byReference = (a: MethodEvidence, b: MethodEvidence) =>
       Number(b.references.length > 0) - Number(a.references.length > 0);
     const byPreference =
@@ -358,6 +364,7 @@ export function MethodComparison({
       <div className="n4mc-catalog-totals">
         <CatalogTotals title="Methods" detail={`${families.length} ${families.length === 1 ? "category" : "categories"} · release validation`} counts={[
           { label: "validated", value: methodStates.pass, tone: "pass" },
+          { label: "partially validated", value: methodStates.partial, tone: "caveat" },
           { label: "failed", value: methodStates.fail, tone: "fail" },
           { label: "pending", value: methodStates.pending, tone: "pending" },
         ]} />

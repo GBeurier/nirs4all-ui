@@ -55,7 +55,7 @@ describe("parityChecks", () => {
       ]),
     );
     expect(strip.reference).toMatchObject({ kind: "reference", status: "fail" });
-    expect(strip.bindings.map((bar) => bar.status)).toEqual(["pass"]);
+    expect(strip.bindings.map((bar) => bar.status)).toEqual(["pass", "pending", "pending", "pending", "pending"]);
     expect(strip.variants.map((bar) => bar.status)).toEqual(["fail"]);
     expect(strip.thirdParty.map((bar) => bar.status)).toEqual(["pass"]);
     expect(strip.thirdParty[0]?.summary).toContain("vs reference");
@@ -80,7 +80,7 @@ describe("parityChecks", () => {
     });
   });
 
-  it("omits unmeasured bindings and never derives a parity nuance from stochastic metadata", () => {
+  it("keeps unmeasured bindings pending and never derives a parity nuance from stochastic metadata", () => {
     const scenario = {
       stochastic: true,
       seedPolicy: "varies" as const,
@@ -94,7 +94,7 @@ describe("parityChecks", () => {
     };
     const strip = parityChecks(method([scenario]));
     expect(strip.reference.status).toBe("pass");
-    expect(strip.bindings.map((bar) => bar.status)).toEqual(["nuance"]);
+    expect(strip.bindings.map((bar) => bar.status)).toEqual(["pending", "nuance", "pending", "pending", "pending"]);
     const nonReplayable = parityChecks(
       method([scenario], "nonreplayable_reference"),
     );
@@ -133,7 +133,7 @@ describe("parityChecks", () => {
     }]));
     expect(strip.reference.status).toBe("pending");
     expect(strip.reference.summary).toContain("1 not recorded");
-    expect(strip.bindings).toHaveLength(0);
+    expect(strip.bindings.every(bar => bar.status === "pending")).toBe(true);
   });
 
   it("keeps the native reference verdict scoped to scenarios on the C++ route", () => {
@@ -159,11 +159,12 @@ describe("parityChecks", () => {
         row("BLAS libn4m", "C++", { implementationType: "build", nativeCheck: "pass" }),
       ],
     }]));
-    expect(strip.bindings.map(bar => bar.key)).toEqual(["r", "rust_linked"]);
-    expect(strip.bindings[0]?.summary).toContain("portable n4m via Python: passed (2 passed)");
+    expect(strip.bindings.map(bar => bar.key)).toEqual(["python", "r", "js_wasm", "octave", "rust"]);
+    expect(strip.bindings[1]?.summary).toContain("portable n4m via Python: passed (2 passed)");
+    expect(strip.bindings[4]?.summary).toMatch(/linked.*dynamic.*2 passed/);
     expect(strip.variants).toHaveLength(1);
     const html = renderToStaticMarkup(<ParityGrid strip={strip} />);
-    expect(html).not.toContain("is-pending");
+    expect(html).toContain("Octave: check pending");
   });
 
   it("uses the SDK runner only in SDK mode", () => {
@@ -214,7 +215,6 @@ describe("ParityGrid", () => {
       />,
     );
     for (const text of [
-      ">Variants</span>",
       ">Bindings</span>",
       ">Third party</span>",
       "n4mc-parity-ref is-pass",
@@ -222,5 +222,7 @@ describe("ParityGrid", () => {
     ])
       expect(html).toContain(text);
     expect(html).not.toContain(" ms");
+    expect(html).not.toContain(">Variants</span>");
+    expect(html).not.toContain(">Ref</span>");
   });
 });

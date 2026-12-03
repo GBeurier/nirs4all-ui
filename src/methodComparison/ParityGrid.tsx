@@ -7,7 +7,7 @@ import type {
   ComparisonMethod,
 } from "./types.js";
 
-export type ParityStatus = "pass" | "fail" | "nuance" | "pending";
+export type ParityStatus = "pass" | "fail" | "partial" | "nuance" | "pending";
 export type ReferenceKind = "reference" | "original" | "missing";
 
 type Outcome = ComparisonCheck | "unrecorded";
@@ -50,6 +50,7 @@ const outcomeWords: Record<Outcome, string> = {
 const statusWords: Record<ParityStatus, string> = {
   pass: "passed",
   fail: "failed",
+  partial: "partially validated",
   nuance: "informational only, not a pass or fail verdict",
   pending: "not checked",
 };
@@ -81,6 +82,10 @@ function identity(row: ComparisonMeasurement): string {
 function displayName(row: ComparisonMeasurement): string {
   return `${shortName(row.name)} (${row.language})`;
 }
+
+const nativeBindings = [
+  ["python", "Python"], ["r", "R"], ["js_wasm", "WASM"], ["octave", "Octave"], ["rust", "Rust"],
+] as const;
 
 interface BarDraft {
   name: string;
@@ -146,19 +151,19 @@ export function parityChecks(method: ComparisonMethod, sdk = false): ParityCheck
     for (const row of scenario.variants) {
       if (primary.includes(row)) continue;
       if (implementationType(row) === "build") {
-        record(variants, row, "native", primary.length ? row.nativeCheck : undefined);
+        if (row.nativeCheck && row.nativeCheck !== "unavailable") record(variants, row, "native", row.nativeCheck);
         continue;
       }
-      if (!isDefaultBinding(row)) continue;
+      if (!isDefaultBinding(row) && row.bindingRoute !== "rust_dynamic") continue;
       const check = primary.length && row.nativeCheck && row.nativeCheck !== "unavailable"
         ? { basis: "native", outcome: row.nativeCheck }
         : row.bindingConformance;
       if (!check || check.outcome === "unavailable") continue;
-      const name = row.implementationName ?? row.name;
-      record(bindings, row, check.basis, check.outcome, {
-        key: row.bindingRoute ?? identity({ ...row, name }),
-        name: row.bindingRoute ? row.language : shortName(name),
-      });
+      const rust = row.bindingRoute === "rust_linked" || row.bindingRoute === "rust_dynamic";
+      const fallback = nativeBindings.find(([, language]) => language === row.language)?.[0];
+      const key = rust ? "rust" : row.bindingRoute ?? fallback ?? identity(row);
+      const basis = rust ? `${check.basis} (${row.bindingRoute === "rust_linked" ? "linked" : "dynamic"})` : check.basis;
+      record(bindings, row, basis, check.outcome, { key, name: rust ? "Rust" : row.language });
     }
     const againstNative = !scenario.reference || nonReplayable;
     for (const row of scenario.libraries) {
@@ -191,7 +196,9 @@ export function parityChecks(method: ComparisonMethod, sdk = false): ParityCheck
     const qualification = sdk && referenceCounts.pass > 0
       ? { ...referenceCounts, informational: 0 }
       : referenceCounts;
-    const status = fold(qualification, nonReplayable);
+    const knownLimit = (sdk ? method.pipelineValidation : method.validation)?.status === "partial";
+    const status = knownLimit && qualification.pass > 0 && qualification.fail > 0
+      ? "partial" : fold(qualification, nonReplayable);
     const subject = sdk ? "SDK" : "Native C++";
     const headline =
       status === "nuance" && nonReplayable
@@ -216,7 +223,14 @@ export function parityChecks(method: ComparisonMethod, sdk = false): ParityCheck
       summary: "No reference recorded",
     };
   }
-  return { reference, bindings: bars(bindings), variants: bars(variants), thirdParty: bars(thirdParty) };
+  const bindingCells = bars(bindings);
+  return {
+    reference,
+    bindings: sdk ? bindingCells : nativeBindings.map(([key, name]) =>
+      bindingCells.find(cell => cell.key === key) ?? { key, status: "pending", summary: `${name}: check pending` }),
+    variants: bars(variants),
+    thirdParty: bars(thirdParty),
+  };
 }
 
 type ReferenceMark = ParityStatus | "original" | "missing";
@@ -224,8 +238,9 @@ type ReferenceMark = ParityStatus | "original" | "missing";
 const referenceGlyphs: Record<ReferenceMark, string> = {
   pass: "✓",
   fail: "✕",
+  partial: "◐",
   nuance: "≈",
-  pending: "?",
+  pending: "·",
   original: "",
   missing: "∅",
 };
@@ -233,6 +248,7 @@ const referenceGlyphs: Record<ReferenceMark, string> = {
 const parityLabels = {
   pass: "Agrees within tolerance",
   fail: "Diverges",
+  partial: "Partially validated",
   nuance: "Scientific caveat",
   pending: "Check pending",
   original: "Original method",
@@ -248,7 +264,7 @@ export function ReferenceSymbol({ mark, title }: { mark: ReferenceMark; title?: 
 }
 
 export function ParityLegend() {
-  const outcomes = ["pass", "fail", "nuance", "pending"] as const;
+  const outcomes = ["pass", "partial", "fail", "nuance", "pending"] as const;
   const references = ["original", "missing"] as const;
   return (
     <div className="n4mc-parity n4mc-parity-legend" aria-label="Parity icon legend" role="group">
@@ -274,8 +290,8 @@ export function ParityLegend() {
       <details>
         <summary>What is compared?</summary>
         <dl>
-          <div><dt>Ref</dt><dd>Native Methods against the external reference.</dd></div>
-          <div><dt>Bindings</dt><dd>One measured result per default host binding. Check details identify the direct comparison or conformance test.</dd></div>
+          <div><dt>Reference</dt><dd>The reference frame shows agreement with the external implementation.</dd></div>
+          <div><dt>Bindings</dt><dd>Native bindings appear in this order: Python, R, WASM, Octave, Rust. Rust groups both linkage modes. Check details show the scope of each run.</dd></div>
           <div><dt>Variants</dt><dd>Compute variants against the portable native build.</dd></div>
           <div><dt>Third party</dt><dd>Each alternative library against the reference, or against native Methods when a comparable reference is unavailable.</dd></div>
           <div><dt>Scientific caveat</dt><dd>An explicitly limited comparison, such as a reference with an inaccessible random state.</dd></div>
@@ -294,12 +310,12 @@ function CheckGroup({
   description: string;
   items: ParityCell[];
 }) {
-  const priority: Record<ParityStatus, number> = { fail: 0, nuance: 1, pending: 2, pass: 3 };
+  const priority: Record<ParityStatus, number> = { fail: 0, partial: 1, nuance: 2, pending: 3, pass: 4 };
   const visible = items.length > 6
     ? [...items].sort((a, b) => priority[a.status] - priority[b.status]).slice(0, 5)
     : items;
   return (
-    <span className="n4mc-parity-group">
+    <span className="n4mc-parity-group" data-check-group={label}>
       <span className="n4mc-parity-track" aria-hidden="true">
         {visible.map((bar) => <ReferenceSymbol key={bar.key} mark={bar.status} title={bar.summary} />)}
         {items.length > visible.length && (
@@ -328,23 +344,16 @@ export function ParityGrid({ strip }: { strip: ParityChecks }) {
       role="group"
       aria-label="Parity checks"
     >
-      <span className="n4mc-parity-group">
-        <span className="n4mc-parity-track" aria-hidden="true">
-          <ReferenceSymbol mark={strip.reference.kind === "reference" ? strip.reference.status : strip.reference.kind} title={strip.reference.summary} />
-        </span>
-        <span className="n4mc-parity-label" aria-hidden="true">Ref</span>
-        <span className="n4mc-sr">{strip.reference.summary}</span>
-      </span>
       <CheckGroup
         label="Bindings"
         description="Bindings"
         items={strip.bindings}
       />
-      <CheckGroup
+      {strip.variants.length > 0 && <CheckGroup
         label="Variants"
         description="Native compute variants"
         items={strip.variants}
-      />
+      />}
       <CheckGroup
         label="Third party"
         description="Third-party implementations"

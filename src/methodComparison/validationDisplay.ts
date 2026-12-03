@@ -9,6 +9,7 @@ export const methodCategoryLabels: Record<MethodCategory, string> = {
 
 export const validationLabels: Record<ValidationStatus, string> = {
   validated: "Validated for the tested settings",
+  partial: "Partially validated",
   failed: "Validation failed",
   pending: "Validation pending",
 };
