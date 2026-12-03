@@ -4,7 +4,7 @@
  * Raw measurements, statuses, verdict strings and notes come verbatim from the
  * scientific owner (the Methods adapter) and are never rewritten here. This
  * module reads the optional structured evidence fields — `referenceCheck` /
- * `nativeCheck` on measurements, `seed` / `seedPolicy` / `stochastic` on
+ * `nativeCheck` on measurements and `seedPolicy` on
  * scenarios — validates them at runtime and counts them with explicit
  * denominators. A missing field means the fact was not observed: it is shown
  * as "not recorded" (NR) and never enters a denominator. Counts are per
@@ -19,7 +19,6 @@ import type {
 } from "./types.js";
 
 export type CheckOutcome = NonNullable<ComparisonMeasurement["referenceCheck"]>;
-export type SeedPolicy = NonNullable<ComparisonScenario["seedPolicy"]>;
 export type CheckGate = "referenceCheck" | "nativeCheck" | "diagnosticCheck";
 export type ComparatorRole = "reference" | "native" | "library" | "variant";
 
@@ -31,45 +30,15 @@ export function checkOutcome(
   return measurement?.[gate];
 }
 
-export type ScenarioEvidence = Pick<
-  ComparisonScenario,
-  "seed" | "algorithmSeed" | "seedPolicy" | "stochastic"
->;
-
-export function scenarioEvidence(
-  scenario: ComparisonScenario,
-): ScenarioEvidence {
-  return scenario;
-}
-
 export interface EvidenceWarning {
-  id: "seed-unrecorded" | "seed-varies";
   label: string;
   detail: string;
 }
 
-export function scenarioWarnings(
-  evidence: ScenarioEvidence,
-): EvidenceWarning[] {
-  const warnings: EvidenceWarning[] = [];
-  if (evidence.seedPolicy === "unrecorded") {
-    warnings.push({
-      id: "seed-unrecorded",
-      label: "seed unrecorded",
-      detail:
-        "The random seed was not recorded, so this result may not be exactly reproducible.",
-    });
-  }
-  if (evidence.seedPolicy === "varies") {
-    warnings.push({
-      id: "seed-varies",
-      label: "seed varies",
-      detail:
-        "The seed varies between runs; values are expected to fluctuate between evidence sets.",
-    });
-  }
-  return warnings;
-}
+const varyingSeedWarning: EvidenceWarning = {
+  label: "Random seed varies between runs",
+  detail: "The test changes the algorithm seed. Compare results using the same seed.",
+};
 
 export interface ComparatorRow {
   role: ComparatorRole;
@@ -271,7 +240,6 @@ export interface MethodEvidence {
   nativeBasisCount: number;
   scenarioCount: number;
   warnings: EvidenceWarning[];
-  warnedScenarios: number;
   failedChecks: number;
   evaluatedChecks: number;
   passedChecks: number;
@@ -285,8 +253,9 @@ export interface MethodEvidence {
 export function methodEvidence(method: ComparisonMethod): MethodEvidence {
   const activeTally = emptyTally();
   let nativeBasisCount = 0;
-  const warningById = new Map<EvidenceWarning["id"], EvidenceWarning>();
-  let warnedScenarios = 0;
+  const warnings = method.scenarios.some(scenario => scenario.seedPolicy === "varies")
+    ? [varyingSeedWarning]
+    : [];
   let missingNative = 0;
   let missingReference = 0;
   for (const scenario of method.scenarios) {
@@ -295,9 +264,6 @@ export function methodEvidence(method: ComparisonMethod): MethodEvidence {
       addTally(activeTally, tallyGate(scenario, basis.gate, basis.row));
       if (basis.gate === "nativeCheck") nativeBasisCount += 1;
     }
-    const warnings = scenarioWarnings(scenarioEvidence(scenario));
-    if (warnings.length > 0) warnedScenarios += 1;
-    for (const warning of warnings) warningById.set(warning.id, warning);
     if (!scenario.native) missingNative += 1;
     if (!scenario.reference) missingReference += 1;
   }
@@ -307,8 +273,7 @@ export function methodEvidence(method: ComparisonMethod): MethodEvidence {
     activeTally,
     nativeBasisCount,
     scenarioCount: method.scenarios.length,
-    warnings: [...warningById.values()],
-    warnedScenarios,
+    warnings,
     failedChecks: activeTally.fail,
     evaluatedChecks: activeTally.evaluated,
     passedChecks: activeTally.pass,

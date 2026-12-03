@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { MethodComparison } from "./MethodComparison.js";
-import type { ComparisonMethod } from "./types.js";
+import type { ComparisonMethod, ComparisonScenario } from "./types.js";
 
 const methods: ComparisonMethod[] = [
   {
@@ -93,5 +93,18 @@ describe("MethodComparison", () => {
       />,
     );
     expect(html).toContain("No scenario was measured");
+  });
+  it("only warns when a test explicitly varies the algorithm seed", () => {
+    const method = methods[0]!;
+    const scenario = method.scenarios[0]!;
+    const render = (scenario: ComparisonScenario) => renderToStaticMarkup(
+      <MethodComparison methods={[{ ...method, scenarios: [scenario] }]}
+        selection={{ method: "", scenario: "", metric: "delta" }} onSelect={() => {}} />,
+    );
+    const priorReceipt = { ...scenario, seedPolicy: "unrecorded" } as unknown as ComparisonScenario;
+    const priorHtml = render(priorReceipt);
+    expect(priorHtml).not.toContain("seed unrecorded");
+    expect(priorHtml).not.toContain("n4mc-card-warn");
+    expect(render({ ...scenario, seedPolicy: "varies" })).toContain("Random seed varies between runs");
   });
 });

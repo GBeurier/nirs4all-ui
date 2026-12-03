@@ -63,7 +63,7 @@ export interface ComparisonScenario {
   seed?: number;
   /** Seed of a stochastic algorithm; separate from the dataset generator. */
   algorithmSeed?: number;
-  seedPolicy?: "fixed" | "unrecorded" | "varies";
+  seedPolicy?: "fixed" | "varies";
   stochastic?: boolean;
   reference?: ComparisonMeasurement;
   native?: ComparisonMeasurement;

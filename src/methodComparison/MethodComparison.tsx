@@ -83,7 +83,7 @@ const evidenceFilters: readonly EvidenceFilter[] = [
   },
   {
     id: "stochastic",
-    label: "Variable or unrecorded seed",
+    label: "Tests with varying random seeds",
     test: (e) => e.warnings.length > 0,
   },
   {
@@ -354,7 +354,7 @@ export function MethodComparison({
           { label: "failed", value: methodStates.fail, tone: "fail" },
           { label: "pending", value: methodStates.pending, tone: "pending" },
         ]} />
-        <CatalogTotals title="Validation checks" detail={`${countText(totals.scenarios, "scenario")}${totals.warned ? ` · ${countText(totals.warned, "method")} with seed warnings` : ""}`} counts={[
+        <CatalogTotals title="Validation checks" detail={`${countText(totals.scenarios, "scenario")}${totals.warned ? ` · ${countText(totals.warned, "method")} tested with varying random seeds` : ""}`} counts={[
           { label: "passed", value: totals.pass, tone: "pass" },
           { label: "failed", value: totals.fail, tone: "fail" },
           { label: "exploratory", value: totals.informational, tone: "caveat" },
