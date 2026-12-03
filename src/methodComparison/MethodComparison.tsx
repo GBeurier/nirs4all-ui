@@ -73,7 +73,7 @@ const evidenceFilters: readonly EvidenceFilter[] = [
   },
   {
     id: "cross",
-    label: "Has exploratory comparisons",
+    label: "Has scientific or external warnings",
     test: (e) => e.informationalChecks > 0,
   },
   {
@@ -168,16 +168,18 @@ export function MethodComparison({
     let pass = 0;
     let fail = 0;
     let informational = 0;
+    let externalWarnings = 0;
     let scenarios = 0;
     let warned = 0;
     for (const entry of catalog) {
       pass += entry.passedChecks;
       fail += entry.failedChecks;
       informational += entry.informationalChecks;
+      externalWarnings += entry.externalWarnings;
       scenarios += entry.scenarioCount;
       if (entry.warnings.length > 0) warned += 1;
     }
-    return { pass, fail, informational, scenarios, warned };
+    return { pass, fail, informational, externalWarnings, scenarios, warned };
   }, [catalog]);
 
   const filtered = useMemo(() => {
@@ -362,7 +364,10 @@ export function MethodComparison({
         <CatalogTotals title="Native checks" detail={`${countText(totals.scenarios, "executed scenario")}${totals.warned ? ` · ${countText(totals.warned, "method")} tested with varying random seeds` : ""}`} counts={[
           { label: "passed", value: totals.pass, tone: "pass" },
           { label: "failed", value: totals.fail, tone: "fail" },
-          { label: "exploratory", value: totals.informational, tone: "caveat" },
+          { label: totals.externalWarnings === 1 ? "external warning" : "external warnings", value: totals.externalWarnings, tone: "caveat" },
+          ...(totals.informational > totals.externalWarnings
+            ? [{ label: "scientific caveats", value: totals.informational - totals.externalWarnings, tone: "caveat" as const }]
+            : []),
         ]} />
       </div>
       <div className="n4mc-tools controls">

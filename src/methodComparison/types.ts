@@ -9,6 +9,8 @@ export interface ComparisonMeasurement {
   version?: string;
   status: string;
   referenceCheck?: ComparisonCheck;
+  /** The owner measured an external discrepancy caused by a different scientific protocol. */
+  externalWarning?: boolean;
   nativeCheck?: ComparisonCheck;
   diagnosticCheck?: "informational";
   referenceDelta?: ComparisonValue;

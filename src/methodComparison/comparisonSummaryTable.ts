@@ -91,10 +91,12 @@ function status(row: SummaryRow) {
   if (row.role === "Reference") return '<span class="n4-summary-state">Reference</span>';
   if (row.row.status === "Run not recorded") return '<span class="n4-summary-state is-pending">Run not recorded</span>';
   const { pass, fail, informational, unavailable } = row.checked;
-  const note = [pass && `${pass} passed`, fail && `${fail} failed`, informational && `${informational} with caveats`, unavailable && `${unavailable} unavailable`].filter(Boolean).join(" · ");
+  const externalWarning = informational > 0 && row.row.externalWarning;
+  const note = [pass && `${pass} passed`, fail && `${fail} failed`, informational && `${informational} ${externalWarning ? "external comparisons" : "with caveats"}`, unavailable && `${unavailable} unavailable`].filter(Boolean).join(" · ");
   if (row.isBaseline && !note) return '<span class="n4-summary-state">Reference</span>';
   const word = fail ? "Failed" : informational ? "Caveat" : unavailable ? "Incomplete" : pass ? "Passed" : "Pending";
-  return `<span class="n4-summary-state is-${word.toLowerCase()}" title="${escapeHtml(note || word)}">${word}</span>`
+  const caption = word === "Caveat" && externalWarning ? "External warning" : word;
+  return `<span class="n4-summary-state is-${word.toLowerCase()}" title="${escapeHtml((externalWarning && row.row.note) || note || caption)}">${caption}</span>`
     + (note ? `<small>${note}</small>` : "");
 }
 

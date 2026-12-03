@@ -249,6 +249,7 @@ export interface MethodEvidence {
   evaluatedChecks: number;
   passedChecks: number;
   informationalChecks: number;
+  externalWarnings: number;
   recordedChecks: number;
   missingNative: number;
   missingReference: number;
@@ -263,11 +264,15 @@ export function methodEvidence(method: ComparisonMethod): MethodEvidence {
     : [];
   let missingNative = 0;
   let missingReference = 0;
+  let externalWarnings = 0;
   for (const scenario of method.scenarios) {
     const basis = comparisonBasis(scenario);
     if (basis) {
       addTally(activeTally, tallyGate(scenario, basis.gate, basis.row));
       if (basis.gate === "nativeCheck") nativeBasisCount += 1;
+      if (basis.gate === "referenceCheck") {
+        externalWarnings += scenario.libraries.filter(row => row.externalWarning && row.referenceCheck === "informational").length;
+      }
     }
     if (!scenario.native) missingNative += 1;
     if (!scenario.reference) missingReference += 1;
@@ -283,6 +288,7 @@ export function methodEvidence(method: ComparisonMethod): MethodEvidence {
     evaluatedChecks: activeTally.evaluated,
     passedChecks: activeTally.pass,
     informationalChecks: activeTally.informational,
+    externalWarnings,
     recordedChecks: activeTally.recorded,
     missingNative,
     missingReference,

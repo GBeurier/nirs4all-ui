@@ -126,6 +126,18 @@ describe("MethodComparison", () => {
     expect(priorHtml).not.toContain("n4mc-card-warn");
     expect(render({ ...scenario, seedPolicy: "varies" })).toContain("Random seed varies between runs");
   });
+  it("keeps external protocol warnings out of the pass and fail counts", () => {
+    const method = methods[0]!;
+    const scenario = method.scenarios[0]!;
+    const html = renderToStaticMarkup(<MethodComparison methods={[{ ...method, scenarios: [{
+      ...scenario,
+      libraries: [{ name: "softImpute", language: "R", status: "measured", referenceCheck: "informational",
+        externalWarning: true, referenceDelta: { value: 0.1, metric: "Relative RMSE" } }],
+    }] }]} selection={{ method: "", scenario: "", metric: "delta" }} onSelect={() => {}} />);
+    expect(html).toContain("<b>1</b> external warning");
+    expect(html).toContain("<b>1</b> passed");
+    expect(html).toContain("<b>0</b> failed");
+  });
   it("keeps a descriptive reference behind the card's help control", () => {
     const method = methods[0]!;
     const scenario = method.scenarios[0]!;

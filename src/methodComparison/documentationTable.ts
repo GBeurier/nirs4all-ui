@@ -69,7 +69,9 @@ function result(
 ): string {
   const [glyph, caption] = baseline
     ? ["◆", baseline === "diagnostic" ? "Exploratory" : "Reference"]
-    : outcome
+    : outcome === "informational" && row.externalWarning
+      ? ["≈", "External warning"]
+      : outcome
       ? outcomes[outcome]
       : ["·", row.status.split(" · ")[0] || "Unrecorded"];
   const description = [row.status, row.note].filter(Boolean).join(" · ");

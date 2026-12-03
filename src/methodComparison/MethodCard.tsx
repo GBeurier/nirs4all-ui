@@ -235,9 +235,15 @@ export function MethodCard({ evidence, accent, onOpen, onPreview }: MethodCardPr
           )}
         </div>
       </div>
-      {native && evidence.warnings.length > 0 && (
-        <p className="n4mc-card-warn" title={evidence.warnings.map(warning => warning.detail).join(" ")}>
-          <span aria-hidden="true">⚠ </span>{evidence.warnings.map(warning => warning.label).join(" · ")}
+      {native && (evidence.warnings.length > 0 || evidence.externalWarnings > 0) && (
+        <p className="n4mc-card-warn" title={[
+          ...evidence.warnings.map(warning => warning.detail),
+          evidence.externalWarnings > 0 && "An external implementation uses a different scientific protocol. See the comparison table for the measured difference.",
+        ].filter(Boolean).join(" ")}>
+          <span aria-hidden="true">⚠ </span>{[
+            ...evidence.warnings.map(warning => warning.label),
+            evidence.externalWarnings > 0 && countText(evidence.externalWarnings, "external warning"),
+          ].filter(Boolean).join(" · ")}
         </p>
       )}
     </article>
