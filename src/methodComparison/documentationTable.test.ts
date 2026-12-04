@@ -117,6 +117,23 @@ describe("renderComparisonSummary", () => {
     expect(native).not.toContain("Sample variance");
   });
 
+  it("uses one native C++ row across SDK hosts and preserves protocol groups", () => {
+    const python = scenario("tall", 0);
+    const r = scenario("wide", 0);
+    python.native!.executionHost = "Python";
+    r.native!.executionHost = "R";
+    r.comparisonProtocol = "Selection with holdout";
+    r.native!.score = { metric: "Held-out RMSE", value: 0.3 };
+
+    const html = renderComparisonSummary([python, r], false, "n4a");
+    expect(html.match(/data-implementation="Portable"/g)).toHaveLength(1);
+    const portable = html.split('data-implementation="Portable"')[1]!.split("</tr>")[0];
+    expect(portable).toContain("n = 1 · 1 other group");
+    expect(portable).toContain("Held-out RMSE");
+    expect(portable).toContain("2 passed");
+    expect(portable).not.toContain("pipeline host");
+  });
+
   it("uses the measured native C++ row at 0% when there is no reference", () => {
     const work = scenario("tall", 0);
     delete work.reference;

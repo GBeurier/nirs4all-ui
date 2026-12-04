@@ -59,8 +59,14 @@ export function summarizeComparisons(
     for (const { role, row, label, difference, comparator, outcome } of comparisonRows(scenario, nonReplayable, sdk, canonical)) {
       if (executionMode === "native" && label === "Binding" && !isDefaultBinding(row)) continue;
       const bindingRoute = label === "Binding" ? row.bindingRoute : undefined;
-      const key = canonical && role === "reference" ? "reference" : JSON.stringify([label, bindingRoute ?? identity(row)]);
-      const group = results.get(key) ?? summaryRow(label, row);
+      // The SDK host is part of each portable C++ run's provenance.
+      let measurement = row;
+      if (row.executionHost && label === "Native C++ · C ABI") {
+        const { executionHost: _host, note: _note, ...implementation } = row;
+        measurement = implementation;
+      }
+      const key = canonical && role === "reference" ? "reference" : JSON.stringify([label, bindingRoute ?? identity(measurement)]);
+      const group = results.get(key) ?? summaryRow(label, measurement);
       const recorded = outcome ?? (canonical ? undefined : row.status === "fail" || row.status === "failure" ? "fail"
         : label !== "Binding" && label !== "Python registry" && row.status === "pass" ? "pass" : undefined);
       if (recorded) group.checked[recorded]++;
