@@ -1,6 +1,6 @@
 /** Compact method identity, reference measurement and execution-mode checks. */
 import { useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
-import { countText, type MethodEvidence } from "./evidence.js";
+import { countText, nativeCppRun, type MethodEvidence } from "./evidence.js";
 import { compactNumber, compactReference, languageIcons } from "./measurementDisplay.js";
 import { nativeReferenceScore } from "./canonicalReference.js";
 import { ParityGrid, parityChecks, ReferenceSymbol } from "./ParityGrid.js";
@@ -64,11 +64,11 @@ export function MethodCard({ evidence, accent, onOpen, onPreview }: MethodCardPr
       : referenceChecks ? `n4m C++ vs reference · ${referenceChecks.pass} passed · ${referenceChecks.fail} failed · ${referenceChecks.informational} informational`
         : "C++ comparison pending";
   const sdkCaveats = native ? 0 : scenarios.filter(item => item.canonicalReferenceOperand === "reference"
-    && !item.reference?.standaloneControl && item.native?.referenceCheck === "informational").length;
+    && !item.reference?.standaloneControl && nativeCppRun(item)?.referenceCheck === "informational").length;
   const checks = [...strip.thirdParty, ...strip.bindings, ...strip.variants];
   const canReplay = Boolean(method.pipelineReplay && scenarios.length > 0);
   const grid = checks.length ? <ParityGrid strip={strip} /> : <span className="n4mc-check-empty">
-    {canReplay ? "View paired runs" : "No runs recorded"}
+    {canReplay ? "Explore runs" : "No additional comparisons"}
   </span>;
   const go = <svg className="n4mc-check-go" width="8" height="12" viewBox="0 0 8 12" fill="none" aria-hidden="true">
     <path d="m2 2 4 4-4 4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
@@ -106,84 +106,86 @@ export function MethodCard({ evidence, accent, onOpen, onPreview }: MethodCardPr
           <small className="n4mc-card-type" title={[method.name, methodType].filter(Boolean).join(" · ")}>{method.name}</small>
         </div>
       </header>
-      <div className="n4mc-reference-frame" data-reference-kind={canonical?.kind} role="group" aria-label="Scientific reference">
-        <span className="n4mc-reference-caption">
-          {selfReference && <span aria-hidden="true"><ReferenceSymbol mark="original" /></span>}
-          Reference
-        </span>
-        <strong className="n4mc-reference-name">
-          {ref && reference ? <span className="n4mc-reference-identity" title={referenceDetails}>
-            <span className="n4mc-reference-library">
-              {language ? <i className="n4mc-lang" data-lang={language} role="img" aria-label={reference.language} />
-                : <span className="n4mc-reference-language">{reference.language}</span>}
-              <span>{ref.library}</span>
-            </span>
-            {ref.method && !selfReference && <b>{ref.method}</b>}
-            {selfReference && <b>Native C++</b>}
-          </span> : "Reference pending"}
-        </strong>
-        {reference && <details className="n4mc-reference-help">
-          <summary aria-label="How this reference was tested" title="How this reference was tested">
-            <span aria-hidden="true">?</span>
-          </summary>
-          <div>
-            <strong>{referenceDetails}</strong>
-            {selfReference ? <p>n4m C++ is the reference for this method.</p>
-              : <p>CLI and n4a use this language, library, callable and version as the reference.</p>}
-            {reference.note && <p>{reference.note}</p>}
-          </div>
-        </details>}
-      </div>
-      <div className="n4mc-mode-layout">
-        <div className="n4mc-mode-tabs" role="tablist" aria-label={`${method.name} execution mode`} aria-orientation="vertical">
-          {modes.map((item, index) => (
-            <button key={item} type="button" role="tab" ref={element => { tabs.current[index] = element; }}
-              id={`${id}-${item}`} data-mode={item} aria-controls={`${id}-checks`} aria-selected={mode === item} aria-label={item} title={item === "CLI" ? "Direct language calls (CLI)" : "nirs4all pipelines"}
-              tabIndex={mode === item ? 0 : -1} onClick={() => setMode(item)} onKeyDown={event => selectTab(event, index)}>
-              <ModeIcon native={item === "CLI"} />
-              <span className="n4mc-mode-label" aria-hidden="true">{item}</span>
-            </button>
-          ))}
-        </div>
-        <div className="n4mc-mode-panel" role="tabpanel" id={`${id}-checks`} aria-labelledby={`${id}-${mode}`}>
-          {canonical?.kind === "external" && <div className="n4mc-cpp-result" aria-live="polite">
-            <div className="n4mc-cpp-result-label" title={runValidation?.status === "partial" ? runValidation.reason : badgeLabel}>
-              <span aria-hidden="true"><ReferenceSymbol mark={referenceMark} /></span>
-              <span className="n4mc-sr">{badgeLabel}. </span>
-              <span>n4m C++ vs reference</span>
+      <div className="n4mc-card-comparisons">
+        <div className="n4mc-reference-frame" data-reference-kind={canonical?.kind} role="group" aria-label="Scientific reference">
+          <span className="n4mc-reference-caption">
+            {selfReference && <span aria-hidden="true"><ReferenceSymbol mark="original" /></span>}
+            Scientific reference
+          </span>
+          <strong className="n4mc-reference-name">
+            {ref && reference ? <span className="n4mc-reference-identity" title={referenceDetails}>
+              <span className="n4mc-reference-library">
+                {language ? <i className="n4mc-lang" data-lang={language} role="img" aria-label={reference.language} />
+                  : <span className="n4mc-reference-language">{reference.language}</span>}
+                <span>{ref.library}</span>
+              </span>
+              {ref.method && !selfReference && <b>{ref.method}</b>}
+              {selfReference && <b>Native C++</b>}
+            </span> : "Reference pending"}
+          </strong>
+          {reference && <details className="n4mc-reference-help">
+            <summary aria-label="How this reference was tested" title="How this reference was tested">
+              <span aria-hidden="true">?</span>
+            </summary>
+            <div>
+              <strong>{referenceDetails}</strong>
+              {selfReference ? <p>n4m C++ is the reference for this method.</p>
+                : <p>The same implementation and version define all CLI and n4a comparisons. Each mode shows its own measurements.</p>}
+              {reference.note && <p>{reference.note}</p>}
             </div>
-            {mean === undefined ? <small className="n4mc-cpp-pending">{noDelta}</small>
-              : <div className="n4mc-reference-values">
-                <span className={`n4mc-reference-delta is-${referenceMark}`}
-                  title={[`C++ vs reference · ${metric}: ${mean} · ${mode}`, scenario?.comparisonProtocol ?? scenario?.label,
-                    `n = ${count}`, spread === undefined ? "" : `Sample SD: ${spread}`].filter(Boolean).join(" · ")}>
-                  <span aria-hidden="true">Δ</span>
-                  <span><span className="n4mc-sr">Mean difference </span>{compactNumber(mean)}</span>
-                </span>
-                <span className="n4mc-reference-time" title={timeLabel
-                  ? [`${mode} elapsed time change for n4m C++ vs the reference. Positive means slower.`, scenario?.hardware?.cpu].filter(Boolean).join(" · ")
-                  : `No matched elapsed time recorded for ${mode}`}>
-                  <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true"><circle cx="8" cy="9" r="5" /><path d="M6 1.5h4M8 4V1.5m0 4.5v3l2 1m1.5-6 1 1" /></svg>
-                  <span><span className="n4mc-sr">Elapsed time change </span>{timeLabel ?? "—"}</span>
-                </span>
-              </div>}
-          </div>}
-          <div className="n4mc-card-results">
-            <span className="n4mc-sr" id={`${id}-summary`}>{checkSummary}</span>
-            {native ? (
-              <button type="button" className="n4mc-card-matrix n4mc-check-action" onClick={event => onPreview(event.currentTarget)}
-                aria-label={`Quick view for ${method.name}`} aria-describedby={`${id}-summary`} aria-haspopup="dialog">
-                {grid}{go}
+          </details>}
+        </div>
+        <div className="n4mc-mode-layout">
+          <div className="n4mc-mode-tabs" role="tablist" aria-label={`${method.name} execution mode`} aria-orientation="vertical">
+            {modes.map((item, index) => (
+              <button key={item} type="button" role="tab" ref={element => { tabs.current[index] = element; }}
+                id={`${id}-${item}`} data-mode={item} aria-controls={`${id}-checks`} aria-selected={mode === item} aria-label={item} title={item === "CLI" ? "Direct language calls (CLI)" : "nirs4all pipelines"}
+                tabIndex={mode === item ? 0 : -1} onClick={() => setMode(item)} onKeyDown={event => selectTab(event, index)}>
+                <ModeIcon native={item === "CLI"} />
+                <span className="n4mc-mode-label" aria-hidden="true">{item}</span>
               </button>
-            ) : method.pipelineReplay && scenarios.length > 0 ? (
-              <a className="n4mc-check-action" href={method.pipelineReplay} aria-label={`Replay nirs4all comparisons for ${method.name}`} aria-describedby={`${id}-summary`}>
-                {grid}{go}
-              </a>
-            ) : (
-              <div className="n4mc-check-action">
-                {grid}
+            ))}
+          </div>
+          <div className="n4mc-mode-panel" role="tabpanel" id={`${id}-checks`} aria-labelledby={`${id}-${mode}`}>
+            {canonical?.kind === "external" && <div className="n4mc-cpp-result" aria-live="polite">
+              <div className="n4mc-cpp-result-label" title={runValidation?.status === "partial" ? runValidation.reason : badgeLabel}>
+                <span aria-hidden="true"><ReferenceSymbol mark={referenceMark} /></span>
+                <span className="n4mc-sr">{badgeLabel}. </span>
+                <span>n4m C++ vs reference</span>
               </div>
-            )}
+              {mean === undefined ? <small className="n4mc-cpp-pending">{noDelta}</small>
+                : <div className="n4mc-reference-values">
+                  <span className={`n4mc-reference-delta is-${referenceMark}`}
+                    title={[`C++ vs reference · ${metric}: ${mean} · ${mode}`, scenario?.comparisonProtocol ?? scenario?.label,
+                      `n = ${count}`, spread === undefined ? "" : `Sample SD: ${spread}`].filter(Boolean).join(" · ")}>
+                    <span aria-hidden="true">Δ</span>
+                    <span><span className="n4mc-sr">Mean difference </span>{compactNumber(mean)}</span>
+                  </span>
+                  <span className="n4mc-reference-time" title={timeLabel
+                    ? [`${mode} elapsed time change for n4m C++ vs the reference. Positive means slower.`, scenario?.hardware?.cpu].filter(Boolean).join(" · ")
+                    : `No matched elapsed time recorded for ${mode}`}>
+                    <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true"><circle cx="8" cy="9" r="5" /><path d="M6 1.5h4M8 4V1.5m0 4.5v3l2 1m1.5-6 1 1" /></svg>
+                    <span><span className="n4mc-sr">Elapsed time change </span>{timeLabel ?? "—"}</span>
+                  </span>
+                </div>}
+            </div>}
+            <div className="n4mc-card-results">
+              <span className="n4mc-sr" id={`${id}-summary`}>{checkSummary}</span>
+              {native ? (
+                <button type="button" className="n4mc-card-matrix n4mc-check-action" onClick={event => onPreview(event.currentTarget)}
+                  aria-label={`Quick view for ${method.name}`} aria-describedby={`${id}-summary`} aria-haspopup="dialog">
+                  {grid}{go}
+                </button>
+              ) : method.pipelineReplay && scenarios.length > 0 ? (
+                <a className="n4mc-check-action" href={method.pipelineReplay} aria-label={`Replay nirs4all comparisons for ${method.name}`} aria-describedby={`${id}-summary`}>
+                  {grid}{go}
+                </a>
+              ) : (
+                <div className="n4mc-check-action">
+                  {grid}
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>

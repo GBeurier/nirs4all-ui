@@ -177,12 +177,13 @@ export function comparisonRows(scenario: ComparisonScenario, nonReplayable = fal
       : role === "variant" ? implementationType(row) === "build" ? "Native variant" : "Binding"
       : role === "library" ? "Third-party" : roleTitles[role];
     if (canonical) {
-      if (row === canonicalBaseline(scenario, sdk) || row.canonicalImplementation)
+      if (row === canonicalBaseline(scenario, sdk) || (row.canonicalImplementation && !row.standaloneControl))
         return { role: "reference" as const, label: "Reference", row, comparator: undefined, outcome: undefined, difference: undefined };
       return {
         role: direct ? "native" as const : role === "reference" ? "library" as const : role,
-        label: role === "reference" ? row.standaloneControl ? "Standalone control"
-          : row.analyticalControl ? "Scientific control" : "Third-party" : label,
+        label: row.referenceOtherVersion ? "Other version"
+          : role === "reference" ? row.standaloneControl ? "Standalone control"
+            : row.analyticalControl ? "Scientific control" : "Third-party" : label,
         row,
         ...canonicalComparison(scenario, row, sdk),
       };
@@ -235,7 +236,7 @@ export function renderMethodTable(
       const isReference = role === "reference";
       const timing = parityTiming(scenario, row, timingBaseline, label);
       return `<tr data-implementation="${escapeHtml(row.name)}" class="role-${role}${outcome === "fail" ? " has-failure" : ""}">
-        <th scope="row">${implementationIdentity(row.name, row, isReference)}</th>
+        <th scope="row">${implementationIdentity(row.name, isReference && canonical ? canonical.measurement : row, isReference)}</th>
         <td><span class="n4-ledger-role">${label}</span></td>
         <td>${comparator ? implementationIdentity(comparator.name, comparator, comparator === scenario.reference) : "—"}</td>
         <td class="n4-ledger-num">${measured(difference)}</td>

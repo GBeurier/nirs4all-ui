@@ -116,6 +116,8 @@ function statistics(groups: Map<string, Series>, unit = ""): string {
 }
 
 function status(row: SummaryRow) {
+  if (row.row.referenceOtherVersion && !Object.values(row.checked).some(Boolean))
+    return '<span class="n4-summary-state" title="Recorded with a different release of the same reference implementation">Different version</span>';
   if (row.row.status === "Run not recorded" || row.row.status === "Matched comparison pending")
     return `<span class="n4-summary-state is-pending">${row.row.status}</span>`;
   if (row.role === "Reference") return row.row.standaloneControl

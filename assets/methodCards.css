@@ -76,6 +76,14 @@
   font: 500 11px/1.2 var(--font, system-ui);
 }
 
+/* Shared identity sits above both execution paths. */
+.n4mc-card-comparisons {
+  min-width: 0;
+  border: 1px solid var(--border, #dce5eb);
+  border-radius: 9px;
+  background: var(--surface, #fff);
+}
+
 /* The execution tabs share an edge with their comparison panel. */
 .n4mc-mode-layout {
   --mode-border: #b7d4cb;
@@ -93,7 +101,7 @@
   min-width: 0;
   padding: 5px;
   border: 1px solid var(--mode-border);
-  border-radius: 9px 0 9px 9px;
+  border-radius: 0 0 0 8px;
   background: var(--mode-surface);
 }
 .n4mc-mode-tabs {
@@ -155,10 +163,9 @@
   gap: 2px 6px;
   align-items: center;
   min-width: 0;
-  padding: 4px 8px 7px;
-  border: 1px solid var(--border, #dce5eb);
-  border-radius: 7px;
-  background: var(--surface, #fff);
+  padding: 5px 8px 8px;
+  min-block-size: 51px;
+  align-content: start;
 }
 .n4mc-reference-caption {
   grid-area: caption;
@@ -167,12 +174,13 @@
   gap: 5px;
   color: var(--text-2, #475569);
   font: 650 10px/20px var(--font, system-ui);
+  letter-spacing: .025em;
 }
 .n4mc-reference-name {
   grid-area: name;
   min-width: 0;
   color: var(--text, #0f172a);
-  font: 700 11.5px/1.25 var(--font, system-ui);
+  font: 700 12px/1.25 var(--font, system-ui);
   overflow-wrap: anywhere;
 }
 .n4mc-reference-identity { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; min-width: 0; }
@@ -211,8 +219,8 @@
 }
 .n4mc-reference-values {
   display: flex;
-  flex-wrap: wrap;
-  gap: 2px 8px;
+  flex-direction: column;
+  gap: 1px;
 }
 .n4mc-reference-delta, .n4mc-reference-time {
   display: grid;

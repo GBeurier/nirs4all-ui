@@ -12,6 +12,8 @@ export interface ComparisonMeasurement {
   standaloneControl?: boolean;
   /** This library is the method's reference, but this run used a different baseline. */
   canonicalImplementation?: boolean;
+  /** Same scientific implementation, measured with a different library version. */
+  referenceOtherVersion?: boolean;
   /** Reconstructs an equation or invariant without an independent implementation of this method. */
   analyticalControl?: boolean;
   /** Pipeline host when it differs from the implementation language. */
