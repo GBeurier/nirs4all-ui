@@ -1,0 +1,159 @@
+import { useId, useMemo, useState } from "react";
+import { compactNumber } from "./measurementDisplay.js";
+import type { PipelineRunPoint } from "./pipelineRunPoints.js";
+
+export interface PipelineRunDetails {
+  archive: string;
+  href: string;
+  runtime: string;
+  recipe: unknown;
+}
+
+export interface PipelineRunOverviewProps {
+  runs: readonly PipelineRunPoint[];
+  onSelect: (run: PipelineRunPoint) => void;
+  selected?: string;
+  details?: PipelineRunDetails;
+  status?: string;
+}
+
+function implementationKey(run: PipelineRunPoint) {
+  return JSON.stringify([run.role, run.implementation, run.language, run.version]);
+}
+
+const format = (value: number | undefined) => value === undefined ? "—" : compactNumber(value);
+const top = 27;
+const bottom = 226;
+const gutter = 86;
+const height = 300;
+
+function extremes(values: number[]) {
+  return { low: Math.min(0, ...values), high: Math.max(0, ...values) };
+}
+
+function position(value: number, domain: ReturnType<typeof extremes>, zero: number) {
+  return value >= 0
+    ? zero - (zero - top) * value / (domain.high || 1)
+    : zero + (bottom - zero) * value / (domain.low || -1);
+}
+
+export function PipelineRunOverview({ runs, onSelect, selected, details, status }: PipelineRunOverviewProps) {
+  const heading = useId();
+  const [pickedDataset, setPickedDataset] = useState("");
+  const [pickedMetric, setPickedMetric] = useState("");
+  const [pickedTiming, setPickedTiming] = useState("relative");
+  const datasets = useMemo(() => new Map(runs.map(run => [run.scenario, run.dataset])), [runs]);
+  const scoped = useMemo(() => runs.filter(run => !pickedDataset || run.scenario === pickedDataset), [runs, pickedDataset]);
+  const metrics = [...new Set(scoped.flatMap(run => run.metric ? [run.metric] : []))];
+  const metric = metrics.includes(pickedMetric) ? pickedMetric : metrics[0];
+  const implementations = new Map<string, PipelineRunPoint[]>();
+  scoped.forEach(run => {
+    const key = implementationKey(run);
+    const group = implementations.get(key) ?? [];
+    group.push(run);
+    implementations.set(key, group);
+  });
+  const width = Math.max(660, 2 * gutter + implementations.size * 125);
+  const spacing = (width - 2 * gutter) / Math.max(1, implementations.size);
+  const differences = extremes(scoped.flatMap(run => run.metric === metric && run.difference !== undefined ? [run.difference] : []));
+  const hasRelativeTime = scoped.some(run => run.timeChange !== undefined);
+  const hasElapsedTime = scoped.some(run => run.milliseconds !== undefined);
+  const relativeTime = hasRelativeTime && (pickedTiming === "relative" || !hasElapsedTime);
+  const timeFor = (run: PipelineRunPoint) => relativeTime ? run.timeChange : run.milliseconds;
+  const timingLabel = relativeTime ? "Elapsed-time change (%)" : "Recorded elapsed time (ms)";
+  const speeds = extremes(scoped.flatMap(run => timeFor(run) === undefined ? [] : [timeFor(run)!]));
+  const zero = differences.low < 0 || speeds.low < 0 ? 151 : bottom;
+  const inspected = runs.find(run => run.archive === selected);
+
+  function ticks(domain: ReturnType<typeof extremes>, x: number, description: string, right: boolean) {
+    return <g>
+      <text x={x} y={17} textAnchor={right ? "end" : "start"}>{description}</text>
+      {[...new Set([domain.high, 0, domain.low])].map(value =>
+        <text key={value} x={x + (right ? 6 : -6)} y={position(value, domain, zero) + 4}
+          textAnchor={right ? "start" : "end"}>{format(value)}</text>)}
+    </g>;
+  }
+
+  return <section className="n4-run-overview" aria-labelledby={heading}>
+    <header className="n4-replay-heading">
+      <div><h2 id={heading}>Runs by implementation</h2><small>{scoped.length} archived runs</small></div>
+      {datasets.size > 1 && <label>Dataset <select aria-label="Dataset" value={pickedDataset} onChange={event => setPickedDataset(event.target.value)}>
+        <option value="">All runs</option>
+        {[...datasets].map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+      </select></label>}
+      {metrics.length > 1 && <label>Difference metric <select value={metric} onChange={event => setPickedMetric(event.target.value)}>
+        {metrics.map(option => <option key={option}>{option}</option>)}
+      </select></label>}
+      {hasRelativeTime && hasElapsedTime && <label>Timing <select value={pickedTiming} onChange={event => setPickedTiming(event.target.value)}>
+        <option value="relative">Change from reference (%)</option>
+        <option value="elapsed">Recorded elapsed time (ms)</option>
+      </select></label>}
+    </header>
+    <figure>
+      <div className="n4-run-plot-scroll" role="region" tabIndex={0} aria-label="Archived runs chart">
+        <div className="n4-run-plot" style={{ width, height }}>
+          <svg width={width} height={height} aria-hidden="true">
+            <path d={`M${gutter},${top}V${bottom} M${width - gutter},${top}V${bottom}`} className="n4-run-axis" />
+            <line x1={gutter} x2={width - gutter} y1={zero} y2={zero} className="n4-run-baseline" />
+            {ticks(differences, gutter, metric ?? "Numerical difference", false)}
+            {(hasRelativeTime || hasElapsedTime) && ticks(speeds, width - gutter, timingLabel, true)}
+            {[...implementations].map(([id, group], i) => <g key={id}>
+              <text x={gutter + spacing * (i + 0.5)} y={252} textAnchor="middle">
+                {group[0]!.implementation.length > 21 ? `${group[0]!.implementation.slice(0, 20)}…` : group[0]!.implementation}
+              </text>
+              <text x={gutter + spacing * (i + 0.5)} y={270} textAnchor="middle" className="n4-run-role">{group[0]!.role}</text>
+            </g>)}
+          </svg>
+          {[...implementations.values()].flatMap((group, i) => group.flatMap((run, j) => {
+            const x = gutter + spacing * (i + 0.5 + (j / Math.max(1, group.length - 1) - (group.length > 1 ? 0.5 : 0)) * 0.68);
+            const delta = run.metric === metric && run.difference !== undefined ? run.difference : run.baseline ? 0 : undefined;
+            const marks = [
+              { type: "delta", value: delta, domain: differences, label: run.baseline ? "Baseline" : `Difference ${format(delta)}` },
+              { type: "time", value: timeFor(run), domain: speeds, label: relativeTime
+                ? `Elapsed-time change ${format(run.timeChange)}%` : `Recorded elapsed time ${format(run.milliseconds)} ms` },
+            ].filter(mark => mark.value !== undefined);
+            return marks.map(mark => <button key={`${run.archive}/${mark.type}`} type="button" className={`n4-run-point is-${mark.type}`}
+              style={{ left: x + (mark.type === "time" ? 5 : -5), top: position(mark.value!, mark.domain, zero) }}
+              aria-pressed={selected === run.archive}
+              title={[run.implementation, run.dataset, mark.label, mark.type === "time" ? run.timingScope
+                : run.comparison && `vs ${run.comparison}`].filter(Boolean).join(" · ")}
+              aria-label={`Inspect ${run.implementation}, ${run.dataset}, ${mark.label}`}
+              onClick={() => onSelect(run)}><span aria-hidden="true" /></button>);
+          }))}
+        </div>
+      </div>
+      <figcaption className="n4-run-legend">
+        <span><i className="n4-run-symbol is-delta" aria-hidden="true" /> Difference vs recorded comparator</span>
+        {(hasRelativeTime || hasElapsedTime) && <span><i className="n4-run-symbol is-time" aria-hidden="true" /> {relativeTime
+          ? "Elapsed-time change vs reference" : "Recorded local elapsed time"}</span>}
+        <span>{relativeTime ? "Positive time change means slower. Ratios use matched local measurements."
+          : hasElapsedTime ? "Timing boundaries can vary between runs. See the measurement details." : "Timing is unavailable for these runs."}</span>
+      </figcaption>
+    </figure>
+    <details className="n4-run-data">
+      <summary>Chart data and run details</summary>
+      <div className="n4-ledger-scroll" role="region" aria-label="Archived run measurements" tabIndex={0}>
+        <table aria-label="Archived run measurements">
+          <thead><tr><th scope="col">Implementation</th><th scope="col">Dataset</th><th scope="col">Comparison</th>
+            <th scope="col">Difference</th><th scope="col">Time change</th><th scope="col">Local time</th></tr></thead>
+          <tbody>{scoped.map(run => <tr key={run.archive}>
+            <th scope="row"><button type="button" onClick={() => onSelect(run)}>{run.implementation}</button><small>{run.role} · {run.language} {run.version}</small></th>
+            <td>{run.dataset}</td><td>{run.baseline ? "Baseline" : run.comparison ?? "—"}{run.outcome && <small>{run.outcome}</small>}</td>
+            <td title={run.difference?.toString()}>{format(run.difference)}{run.reportedMetric && <small>{run.reportedMetric}</small>}</td>
+            <td>{run.timeChange === undefined ? "—" : `${format(run.timeChange)}%`}</td>
+            <td title={run.timingScope}>{run.milliseconds === undefined ? "—" : `${format(run.milliseconds)} ms`}{run.hardware && <small>{run.hardware}</small>}</td>
+          </tr>)}</tbody>
+        </table>
+      </div>
+    </details>
+    {inspected && <section className="n4-run-inspection" aria-label="Selected pipeline run">
+      <h3>{inspected.implementation}</h3>
+      <p>{inspected.dataset} · {inspected.role}</p>
+      {status && <p role="status">{status}</p>}
+      {details?.archive === inspected.archive && <>
+        <p>{details.runtime} · <a href={details.href} download>Download the results archive</a></p>
+        <details open><summary>Pipeline parameters</summary><pre>{JSON.stringify(details.recipe, null, 2)}</pre></details>
+      </>}
+    </section>}
+  </section>;
+}

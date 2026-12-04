@@ -1,0 +1,83 @@
+import { comparisonRows } from "./documentationTable.js";
+import { pairedSpeed, shortName } from "./measurementDisplay.js";
+import type { ComparisonMeasurement, ComparisonScenario } from "./types.js";
+
+interface ArchiveLink {
+  path: string;
+}
+
+export interface PipelineRunCase {
+  id: string;
+  label: string;
+  native: string;
+  reference: string;
+  variantArchives?: ArchiveLink[];
+  libraryArchives?: ArchiveLink[];
+}
+
+export interface PipelineRunPoint {
+  archive: string;
+  scenario: string;
+  dataset: string;
+  implementation: string;
+  role: string;
+  language: string;
+  version?: string;
+  comparison?: string;
+  metric?: string;
+  reportedMetric?: string;
+  difference?: number;
+  timeChange?: number;
+  milliseconds?: number;
+  timingScope?: string;
+  hardware?: string;
+  outcome?: string;
+  baseline?: boolean;
+}
+
+export function projectPipelineRuns(
+  cases: readonly PipelineRunCase[], scenarios: readonly ComparisonScenario[], nonReplayable = false,
+): PipelineRunPoint[] {
+  const byId = new Map(scenarios.map(scenario => [scenario.id, scenario]));
+  return cases.flatMap(run => {
+    const scenario = byId.get(run.id);
+    if (!scenario) return [];
+    const archives = new Map<ComparisonMeasurement, string>();
+    if (scenario.native) archives.set(scenario.native, run.native);
+    if (scenario.reference) archives.set(scenario.reference, run.reference);
+    function link(rows: ComparisonMeasurement[], links?: ArchiveLink[]) {
+      if (rows.length === links?.length) rows.forEach((row, i) => archives.set(row, links[i]!.path));
+    }
+    link(scenario.variants, run.variantArchives);
+    link(scenario.libraries, run.libraryArchives);
+    const reference = scenario.reference?.standaloneControl || nonReplayable ? undefined : scenario.reference;
+    const baseline = reference ?? scenario.native;
+    return comparisonRows(scenario, nonReplayable).flatMap(({ row, label, difference, comparator, outcome, role }) => {
+      const archive = archives.get(row);
+      if (!archive) return [];
+      const local = scenario.hardware?.source === "local";
+      const hasTiming = local && ["reference", "native", "library"].includes(role)
+        && !row.primaryBinding && !row.standaloneControl;
+      const speed = hasTiming ? pairedSpeed(row, baseline) : undefined;
+      const point: PipelineRunPoint = {
+        archive, scenario: run.id, dataset: run.label, implementation: shortName(row.name),
+        role: row.standaloneControl ? "Standalone control" : label === "Native" ? "Methods SDK" : label,
+        language: row.language,
+        ...(row.version && { version: row.version }),
+        ...(outcome && { outcome: outcome === "informational" && row.externalWarning ? "External warning" : outcome }),
+        ...(row === baseline && { baseline: true }),
+        ...(comparator && { comparison: shortName(comparator.name) }),
+        ...(difference && Number.isFinite(difference.value) && {
+          metric: difference.metric.replace(/ vs portable(?: SDK)?(?: \(binary32\))?$/, ""),
+          reportedMetric: difference.metric,
+          difference: difference.value,
+        }),
+        ...(hasTiming && row.milliseconds !== undefined && { milliseconds: row.milliseconds }),
+        ...(hasTiming && row.timingScope && { timingScope: row.timingScope }),
+        ...(hasTiming && scenario.hardware?.cpu && { hardware: scenario.hardware.cpu }),
+        ...(speed !== undefined && Number.isFinite(1 / speed) && { timeChange: (1 / speed - 1) * 100 }),
+      };
+      return [point];
+    });
+  });
+}

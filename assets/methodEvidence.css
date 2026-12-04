@@ -644,6 +644,30 @@
 .n4-replay-chart figcaption { color: #526977; font-size: 11px; }
 .n4-replay-results .n4q-table-wrap { overflow: auto; max-height: 360px; }
 .n4-replay-archives { margin: 12px 0; }
+.n4-run-overview { color: #173549; font: 13px/1.45 system-ui, sans-serif; margin: 14px 0; }
+.n4-run-overview > header { padding: 8px 0; }
+.n4-run-overview select { max-width: min(360px, 75vw); }
+.n4-run-overview figure { margin: 0; }
+.n4-run-plot-scroll { overflow: auto; border: 1px solid #d5e0e5; border-radius: 9px; }
+.n4-run-plot { position: relative; margin: 0 auto; }
+.n4-run-plot svg { display: block; font-size: 11px; fill: #294a58; }
+.n4-run-axis { fill: none; stroke: #bbccd2; }
+.n4-run-baseline { stroke: #69818b; stroke-dasharray: 4 3; }
+.n4-run-role { fill: #607989; font-size: 10px; }
+.n4-run-point { position: absolute; display: grid; place-items: center; padding: 0; width: 24px; height: 24px;
+  transform: translate(-50%, -50%); border: 0; background: transparent; cursor: pointer; }
+.n4-run-point span, .n4-run-symbol { display: inline-block; width: 7px; height: 7px; }
+.n4-run-point.is-delta span, .n4-run-symbol.is-delta { border-radius: 50%; background: #007a69; }
+.n4-run-point.is-time span, .n4-run-symbol.is-time { transform: rotate(45deg); background: #5e4d9d; }
+.n4-run-point[aria-pressed=true], .n4-run-point:focus-visible { z-index: 1; outline: 2px solid #294a58; outline-offset: -2px; border-radius: 50%; }
+.n4-run-legend { display: flex; flex-wrap: wrap; gap: 5px 16px; padding: 7px 0; color: #526977; }
+.n4-run-data summary, .n4-run-inspection summary { cursor: pointer; font-weight: 650; }
+.n4-run-data .n4-ledger-scroll { max-height: 360px; }
+.n4-run-data small { display: block; color: #526977; }
+.n4-run-data button { padding: 0; border: 0; background: transparent; font: inherit; text-decoration: underline; cursor: pointer; color: #11695c; }
+.n4-run-inspection { margin-top: 10px; padding: 12px; border: 1px solid #d5e0e5; border-radius: 9px; }
+.n4-run-inspection h3, .n4-run-inspection p { margin: 0 0 6px; }
+.n4-run-inspection pre { max-height: 320px; overflow: auto; }
 
 .n4-replay-dialog {
   width: min(1050px, calc(100vw - 20px));

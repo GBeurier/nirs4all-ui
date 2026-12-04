@@ -21,10 +21,14 @@ import { OwnerProposalList, type OwnerProposalListProps } from "../datasetBuilde
 import { PackageGraphView, type PackageGraphViewProps } from "../packageGraph/PackageGraphView.js";
 import { SpectraCompareChart, type SpectraCompareChartProps } from "../qualification/SpectraCompareChart.js";
 import { SpectraExplorer, type SpectraExplorerProps } from "../qualification/SpectraExplorer.js";
-import { ComparisonSummary, MethodComparison, PipelineReplay, type ComparisonSummaryProps, type MethodComparisonProps, type PipelineReplayProps } from "../methodComparison/index.js";
+import {
+  ComparisonSummary, MethodComparison, PipelineReplay, PipelineRunOverview,
+  type ComparisonSummaryProps, type MethodComparisonProps, type PipelineReplayProps, type PipelineRunOverviewProps,
+} from "../methodComparison/index.js";
 import "./browser.css";
 
 export type { MethodComparisonProps } from "../methodComparison/index.js";
+export { projectPipelineRuns } from "../methodComparison/index.js";
 
 export type { PackageGraphViewProps } from "../packageGraph/PackageGraphView.js";
 export { projectPackageReleases } from "../packageGraph/model.js";
@@ -159,4 +163,8 @@ export function mountComparisonSummary(host: HTMLElement, props: ComparisonSumma
 
 export function mountPipelineReplay(host: HTMLElement, props: PipelineReplayProps): Mounted<PipelineReplayProps> {
   return mountComponent(host, PipelineReplay, props);
+}
+
+export function mountPipelineRunOverview(host: HTMLElement, props: PipelineRunOverviewProps): Mounted<PipelineRunOverviewProps> {
+  return mountComponent(host, PipelineRunOverview, props);
 }
