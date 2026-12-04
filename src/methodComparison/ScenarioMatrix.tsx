@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import type { ComparisonMetric, ComparisonScenario } from "./types.js";
+import type { ComparisonMethod, ComparisonMetric } from "./types.js";
 import { metricTitles, type MethodEvidence } from "./evidence.js";
 import { renderMethodTable } from "./documentationTable.js";
 import { ComparisonSummary } from "./ComparisonSummary.js";
@@ -13,15 +13,13 @@ interface ScenarioMatrixProps {
 }
 
 function Results({
-  scenarios,
-  nonReplayable = false,
-  metric = "delta",
+  method,
+  metric,
 }: {
-  scenarios: ComparisonScenario[];
-  nonReplayable?: boolean;
-  metric?: ComparisonMetric;
+  method: ComparisonMethod;
+  metric: ComparisonMetric;
 }) {
-  if (!scenarios.length)
+  if (!method.scenarios.length)
     return (
       <p className="n4mc-none">
         No scenario was measured for this method in this evidence set.
@@ -30,7 +28,8 @@ function Results({
   return (
     <div
       dangerouslySetInnerHTML={{
-        __html: renderMethodTable(scenarios, "detail", metric, nonReplayable),
+        __html: renderMethodTable(method.scenarios, "detail", metric,
+          method.validation?.category === "nonreplayable_reference", method.canonicalReference),
       }}
     />
   );
@@ -83,7 +82,7 @@ export function ScenarioMatrix({
           </label>
         )}
       </div>
-      <Results scenarios={method.scenarios} metric={metric} nonReplayable={method.validation?.category === "nonreplayable_reference"} />
+      <Results method={method} metric={metric} />
     </div>
   );
 }

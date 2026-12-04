@@ -77,12 +77,11 @@
   font: 500 11px/1.2 var(--font, system-ui);
 }
 
-/* Execution mode: one tinted panel (reference, then comparisons) with connected tabs on its edge. */
+/* The execution tabs share an edge with their comparison panel. */
 .n4mc-mode-layout {
   --mode-border: #b7d4cb;
   --mode-surface: #edf6f3;
   --mode-ink: #08786d;
-  --frame-border: #cfe0da;
   display: grid;
   grid-template-columns: minmax(0, 1fr) max-content;
   align-self: start;
@@ -158,7 +157,7 @@
   align-items: center;
   min-width: 0;
   padding: 6px 6px 0;
-  border: 1px solid var(--frame-border);
+  border: 1px solid var(--border, #dce5eb);
   border-radius: 7px;
   background: var(--surface, #fff);
 }

@@ -162,17 +162,18 @@ function tallyGate(
   return tally;
 }
 
+function isNativeCppRun(row: ComparisonMeasurement | undefined): row is ComparisonMeasurement {
+  return row?.executionRoute === "native_c_abi" && row.language.toLowerCase() === "c++"
+    && row.implementationType !== "binding" && (!row.implementationType || row.name === "Portable libn4m");
+}
+
 export function primaryMeasurements(scenario: ComparisonScenario, sdk = false) {
   if (sdk) return scenario.native ? [scenario.native] : [];
-  return [scenario.native, ...scenario.variants].filter(
-    (row): row is ComparisonMeasurement => row?.executionRoute === "native_c_abi",
-  );
+  return [scenario.native, ...scenario.variants].filter(isNativeCppRun);
 }
 
 export function nativeCppRun(scenario: ComparisonScenario) {
-  const native = scenario.native;
-  return native?.executionRoute === "native_c_abi" ? native
-    : scenario.variants.find(row => row.executionRoute === "native_c_abi");
+  return [scenario.native, ...scenario.variants].find(isNativeCppRun);
 }
 
 /** Use a measured comparator for the binding in this execution mode. */

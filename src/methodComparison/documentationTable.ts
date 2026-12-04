@@ -69,6 +69,7 @@ function result(
   row: ComparisonMeasurement,
   outcome: ComparisonMeasurement["referenceCheck"],
   baseline: "reference" | "diagnostic" | undefined,
+  missingComparison = false,
 ): string {
   const [glyph, caption] = baseline
     ? ["◆", baseline === "diagnostic" ? "Exploratory" : "Reference"]
@@ -76,7 +77,7 @@ function result(
       ? ["≈", "External warning"]
       : outcome
       ? outcomes[outcome]
-      : ["·", row.status.split(" · ")[0] || "Unrecorded"];
+      : ["·", missingComparison ? "Comparison not recorded" : row.status.split(" · ")[0] || "Unrecorded"];
   const description = [row.status, row.note].filter(Boolean).join(" · ");
   return `<details class="n4-ledger-result"><summary aria-label="${escapeHtml(caption)}" title="${escapeHtml(description)}" class="n4-ledger-badge is-${outcome ?? "neutral"}"><span aria-hidden="true">${glyph}</span> <span class="n4-ledger-outcome-label">${escapeHtml(caption)}</span></summary><div>${escapeHtml(description)}</div></details>`;
 }
@@ -158,9 +159,11 @@ function parityTiming(
 export function comparisonRows(scenario: ComparisonScenario, nonReplayable = false, sdk = false, canonical?: CanonicalReference) {
   const basis = comparisonBasis(scenario);
   return comparatorRows(scenario).map(({ role, measurement: row }) => {
-    const direct = row.executionRoute === "native_c_abi";
+    const direct = row === nativeCppRun(scenario);
+    const cppProbe = row.executionRoute === "native_c_abi";
     const label = row.bindingRoute === "registry_pls4all" ? "Python registry"
       : direct ? "Native C++ · C ABI"
+      : cppProbe && implementationType(row) === "binding" ? "C ABI check"
       : role === "native" && row.language.toLowerCase() === "c++" ? "Native C++"
       : role === "native" && (row.primaryBinding || (sdk && canonical)) ? "Binding"
       : role === "variant" ? implementationType(row) === "build" ? "Native variant" : "Binding"
@@ -211,11 +214,14 @@ export function renderMethodTable(
   mode: TableMode = "documentation",
   metric: ComparisonMetric = "delta",
   nonReplayable = false,
+  canonical?: CanonicalReference,
 ): string {
   const bodies = scenarios.map((scenario) => {
     const basis = comparisonBasis(scenario);
-    const timingBaseline = (!nonReplayable && scenario.reference) || nativeCppRun(scenario);
-    const rows = comparisonRows(scenario, nonReplayable).map(({ role, label, row, comparator, outcome, difference }) => {
+    const timingBaseline = canonical
+      ? canonicalBaseline(scenario)
+      : (!nonReplayable && scenario.reference) || nativeCppRun(scenario);
+    const rows = comparisonRows(scenario, nonReplayable, false, canonical).map(({ role, label, row, comparator, outcome, difference }) => {
       const isReference = role === "reference";
       const timing = parityTiming(scenario, row, timingBaseline, label);
       return `<tr data-implementation="${escapeHtml(row.name)}" class="role-${role}${outcome === "fail" ? " has-failure" : ""}">
@@ -225,7 +231,7 @@ export function renderMethodTable(
         <td class="n4-ledger-num">${measured(difference)}</td>
         <td class="n4-ledger-num">${measured(row.score, number)}</td>
         ${timing}
-        <td>${result(row, outcome, isReference ? basis?.gate === "diagnosticCheck" ? "diagnostic" : "reference" : undefined)}</td>
+        <td>${result(row, outcome, isReference ? basis?.gate === "diagnosticCheck" ? "diagnostic" : "reference" : undefined, Boolean(canonical))}</td>
       </tr>`;
     });
     const pairRows = (scenario.thirdPartyPairs ?? []).map(({ left, right, difference }) => {

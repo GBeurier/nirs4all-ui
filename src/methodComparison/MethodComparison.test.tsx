@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { nativeReferenceScore } from "./canonicalReference.js";
 import { ComparisonSummary } from "./ComparisonSummary.js";
 import { MethodComparison } from "./MethodComparison.js";
 import type { ComparisonMethod, ComparisonScenario } from "./types.js";
@@ -171,6 +172,40 @@ describe("MethodComparison", () => {
     expect(html).toContain('class="n4mc-mode-label" aria-hidden="true">CLI');
     expect(html).toContain('class="n4mc-mode-label" aria-hidden="true">n4a');
   });
+  it("takes the C++ score from the selected execution mode and the same reference", () => {
+    const method = methods[0]!;
+    const scenario = method.scenarios[0]!;
+    const reference = scenario.reference!;
+    const binding = { ...scenario.native!, language: "Python", primaryBinding: true,
+      referenceDelta: { metric: "RMSE", value: 9 } } as const;
+    const direct = { ...scenario.native!, executionRoute: "native_c_abi" as const,
+      referenceDelta: { metric: "RMSE", value: 0.1 } };
+    const pipelineCpp = { ...direct, referenceDelta: { metric: "RMSE", value: 0.2 } };
+    const cli = { ...scenario, canonicalReferenceOperand: "reference" as const, native: direct };
+    const pipeline = { ...cli, native: binding, variants: [pipelineCpp] };
+    const paired = { ...method, canonicalReference: { kind: "external" as const, measurement: reference },
+      scenarios: [cli], pipelineScenarios: [pipeline] };
+    expect(nativeReferenceScore(paired, false)?.mean).toBe(0.1);
+    expect(nativeReferenceScore(paired, true)?.mean).toBe(0.2);
+    expect(nativeReferenceScore({ ...paired, pipelineScenarios: [{ ...pipeline, variants: [] }] }, true)?.mean)
+      .toBeUndefined();
+    const differentReference = { ...scenario, native: binding, variants: [pipelineCpp] };
+    expect(nativeReferenceScore({ ...paired, pipelineScenarios: [differentReference] }, true)?.mean).toBeUndefined();
+  });
+
+  it("does not promote a recorded alternative to reference in full run details", () => {
+    const method = methods[0]!;
+    const scenario = method.scenarios[0]!;
+    const alternative = { ...scenario.reference!, name: "pls", symbol: "pls::plsr", language: "R" };
+    const html = renderToStaticMarkup(<MethodComparison methods={[{
+      ...method, canonicalReference: { kind: "external", measurement: scenario.reference! },
+      scenarios: [{ ...scenario, reference: alternative }],
+    }]} selection={{ method: method.id, scenario: "", metric: "delta" }} onSelect={() => {}} />);
+    expect(html).toContain("Third-party");
+    expect(html).toContain("Comparison not recorded");
+    expect(html).not.toContain('class="role-reference"');
+  });
+
   it("only warns when a test explicitly varies the algorithm seed", () => {
     const method = methods[0]!;
     const scenario = method.scenarios[0]!;

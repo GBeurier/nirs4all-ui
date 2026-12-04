@@ -13,6 +13,8 @@ export function canonicalComparison(scenario: ComparisonScenario, row: Compariso
   const comparator = canonicalBaseline(scenario, sdk);
   if (!comparator || comparator === row) return {};
   const external = scenario.canonicalReferenceOperand === "reference";
+  // A native edge in the producer's report is relative to its primary operand.
+  if (!external && scenario.native !== comparator) return {};
   return {
     comparator,
     difference: external ? row.referenceDelta : row.nativeDelta,
@@ -21,14 +23,14 @@ export function canonicalComparison(scenario: ComparisonScenario, row: Compariso
 }
 
 /** The card describes the C++ implementation. Pipeline bindings have their own results. */
-export function nativeReferenceScore(method: ComparisonMethod) {
+export function nativeReferenceScore(method: ComparisonMethod, sdk: boolean) {
   if (method.canonicalReference?.kind !== "external") return undefined;
   const groups = new Map<string, { scenario: ComparisonScenario; delta: ComparisonValue; values: number[]; changes: number[] }>();
   const checks = { pass: 0, fail: 0, informational: 0 };
-  for (const scenario of method.scenarios) {
+  for (const scenario of sdk ? method.pipelineScenarios ?? [] : method.scenarios) {
     const native = nativeCppRun(scenario);
-    if (!native) continue;
-    const { comparator, difference, outcome } = canonicalComparison(scenario, native);
+    if (!native || native.standaloneControl) continue;
+    const { comparator, difference, outcome } = canonicalComparison(scenario, native, sdk);
     if (outcome && outcome !== "unavailable") checks[outcome]++;
     if (!difference || !Number.isFinite(difference.value)) continue;
     const key = JSON.stringify([scenario.comparisonProtocol ?? scenario.id, difference.metric]);

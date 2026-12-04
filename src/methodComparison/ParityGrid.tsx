@@ -165,7 +165,7 @@ export function parityChecks(method: ComparisonMethod, sdk = false): ParityCheck
       }
     }
     for (const row of scenario.variants) {
-      if (primary.includes(row)) continue;
+      if (row === baseline || primary.includes(row) || (canonical && row.executionRoute === "native_c_abi" && !row.implementationType)) continue;
       if (implementationType(row) === "build") {
         const outcome = canonical ? canonicalComparison(scenario, row, sdk).outcome : row.nativeCheck;
         if (canonical || (outcome && outcome !== "unavailable"))
