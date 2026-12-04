@@ -8,6 +8,10 @@ export interface ComparisonMeasurement {
   symbol?: string;
   version?: string;
   status: string;
+  /** Scientific reference measured by a standalone call, outside the pipeline runtime. */
+  standaloneControl?: boolean;
+  /** Pipeline host when it differs from the implementation language. */
+  executionHost?: string;
   referenceCheck?: ComparisonCheck;
   /** The owner measured an external discrepancy caused by a different scientific protocol. */
   externalWarning?: boolean;

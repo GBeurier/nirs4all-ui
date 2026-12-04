@@ -102,7 +102,10 @@ export function MethodCard({ evidence, accent, onOpen, onPreview }: MethodCardPr
   const ref = reference && (nativeBaseline
     ? { library: "n4m", method: method.id.split(".").at(-1) }
     : compactReference(reference));
-  const referenceDetails = reference && [...new Set([reference.language, reference.name, reference.symbol, reference.version].filter(Boolean))].join(" · ");
+  const referenceDetails = reference && [...new Set([
+    reference.language, reference.name, reference.symbol, reference.version,
+    reference.executionHost && `${reference.executionHost} pipeline host`,
+  ].filter(Boolean))].join(" · ");
   const speed = row && scenario ? qualifiedSpeed(scenario, row) : undefined;
   const timeChange = speed === undefined ? undefined : Math.round((1 / speed - 1) * 100);
   const timingRow = row ?? nativeBaseline;

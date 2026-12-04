@@ -90,7 +90,9 @@ function statistics(groups: Map<string, Series>, unit = ""): string {
 }
 
 function status(row: SummaryRow) {
-  if (row.role === "Reference") return '<span class="n4-summary-state">Reference</span>';
+  if (row.role === "Reference") return row.row.standaloneControl
+    ? '<span class="n4-summary-state">Outside SDK</span>'
+    : '<span class="n4-summary-state">Reference</span>';
   if (row.row.status === "Run not recorded") return '<span class="n4-summary-state is-pending">Run not recorded</span>';
   const { pass, fail, informational, unavailable } = row.checked;
   const externalWarning = informational > 0 && row.row.externalWarning;
@@ -128,7 +130,7 @@ export function renderComparisonSummary(scenarios: readonly ComparisonScenario[]
       const timeChange = entry.isBaseline && !entry.timeChange.size
         ? '<span title="Timing baseline for this comparison">0%</span>' : statistics(entry.timeChange, "%");
       return `<tr data-implementation="${escapeHtml(name)}" class="${entry.role === "Reference" ? "role-reference" : entry.role.startsWith("Native") && entry.role !== "Native variant" ? "role-native" : ""}">
-      <th scope="row">${implementationIdentity(name, entry.row, entry.role === "Reference")}<small class="n4-summary-role">${executionMode === "n4a" && entry.role === "Native" ? "Methods SDK" : entry.role}</small></th>
+      <th scope="row">${implementationIdentity(name, entry.row, entry.role === "Reference")}<small class="n4-summary-role">${entry.row.standaloneControl ? "Standalone control" : executionMode === "n4a" && entry.role === "Native" ? "Methods SDK" : entry.role}</small></th>
       <td class="n4-ledger-num">${statistics(entry.delta)}</td><td class="n4-ledger-num">${statistics(entry.score)}</td>
       <td class="n4-ledger-num">${statistics(entry.time, " ms")}</td><td class="n4-ledger-num">${timeChange}</td>
       <td>${status(entry)}</td></tr>`;

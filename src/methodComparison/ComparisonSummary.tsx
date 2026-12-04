@@ -12,7 +12,7 @@ export function ComparisonSummary({ method, executionMode }: ComparisonSummaryPr
   const [pickedMode, setPickedMode] = useState<"native" | "n4a">("native");
   const modeName = useId();
   const mode = executionMode ?? pickedMode;
-  const options = mode === "n4a" ? method.pipelineScenarios ?? method.scenarios : method.scenarios;
+  const options = mode === "n4a" ? method.pipelineScenarios ?? [] : method.scenarios;
   const tests = [...new Set(options.flatMap(scenario => scenario.comparisonProtocol ? [scenario.comparisonProtocol] : []))];
   const canChooseMode = executionMode === undefined && Boolean(method.pipelineScenarios?.length);
   const selected = useMemo(() => {

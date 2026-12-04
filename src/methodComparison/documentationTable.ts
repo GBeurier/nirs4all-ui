@@ -121,7 +121,7 @@ export function implementationIdentity(name: string, row?: ComparisonMeasurement
   const mark = icon
     ? `<i class="n4-lang lang-${icon}" aria-hidden="true"></i>`
     : "";
-  const fullName = [name, row?.symbol, row?.language, row?.version].filter(Boolean).join(" · ");
+  const fullName = [name, row?.symbol, row?.language, row?.version, row?.executionHost && `${row.executionHost} pipeline host`].filter(Boolean).join(" · ");
   const version = row?.version?.replace(/^engine /, "").split("+")[0];
   const info = [row?.language, version].filter(Boolean).join(" · ");
   const identity = reference && row ? compactReference(row) : undefined;

@@ -53,6 +53,23 @@ describe("MethodComparison", () => {
     expect(sdk).not.toContain('data-implementation="Scalar"');
   });
 
+  it("keeps direct runs out of an SDK view with no pipeline evidence", () => {
+    const sdk = renderToStaticMarkup(<ComparisonSummary method={methods[0]!} executionMode="n4a" />);
+    expect(sdk).not.toContain('data-implementation="Scalar"');
+    expect(sdk).toContain("No comparison results were recorded");
+  });
+
+  it("labels a standalone scientific control distinctly from a pipeline reference", () => {
+    const example = methods[0]!;
+    const scenario = example.scenarios[0]!;
+    const method = { ...example, pipelineScenarios: [{
+      ...scenario, reference: { ...scenario.reference!, standaloneControl: true },
+    }] };
+    const sdk = renderToStaticMarkup(<ComparisonSummary method={method} executionMode="n4a" />);
+    expect(sdk).toContain("Standalone control");
+    expect(sdk).toContain("Outside SDK");
+  });
+
   it("displays all comparison groups, including exact zeros and absent measurements", () => {
     const html = renderToStaticMarkup(
       <MethodComparison

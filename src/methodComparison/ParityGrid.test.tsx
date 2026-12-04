@@ -123,6 +123,19 @@ describe("parityChecks", () => {
     expect(strip.reference.summary).toContain("1 informational");
   });
 
+  it("distinguishes SDK reference agreement from conformance of the pipeline binding", () => {
+    const reference = row("ref", "Python");
+    const strip = parityChecks(method([
+      { reference, native: row("Python SDK", "Python", { referenceCheck: "pass" }) },
+      { reference, native: row("WASM SDK", "JavaScript", { referenceCheck: "pass",
+        bindingConformance: { basis: "portable Methods pipeline", outcome: "pass" } }) },
+    ]), true);
+    expect(strip.reference.status).toBe("pass");
+    expect(strip.bindings.map(bar => [bar.key, bar.status])).toEqual([
+      ["python", "pending"], ["r", "pending"], ["js_wasm", "pass"], ["octave", "pending"], ["rust", "pending"],
+    ]);
+  });
+
   it("keeps binding comparisons from deciding the native reference verdict", () => {
     const strip = parityChecks(method([{
       reference: row("ref", "Python"),
@@ -226,7 +239,7 @@ describe("ParityGrid", () => {
     expect(html).not.toContain(">Ref</span>");
   });
 
-  it("only renders populated groups when switching to SDK evidence", () => {
+  it("shows pending SDK bindings alongside populated variant and third-party groups", () => {
     const report = method([{
       native: row("n4m SDK", "Python"),
       reference: row("sklearn", "Python"),
@@ -236,6 +249,10 @@ describe("ParityGrid", () => {
     const html = renderToStaticMarkup(<ParityGrid strip={parityChecks(report, true)} />);
     expect(html).toContain(">Third party</span>");
     expect(html).toContain(">Variants</span>");
-    expect(html).not.toContain(">Bindings</span>");
+    expect(html).toContain(">Bindings</span>");
+    expect(html).toContain("Python: pipeline comparison not recorded");
+    const bindingOnly = renderToStaticMarkup(<ParityGrid strip={parityChecks(method([{}]), true)} />);
+    expect(bindingOnly).not.toContain(">Third party</span>");
+    expect(bindingOnly).not.toContain(">Variants</span>");
   });
 });

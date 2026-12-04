@@ -137,7 +137,7 @@ export function parityChecks(method: ComparisonMethod, sdk = false): ParityCheck
     const primary = primaryMeasurements(scenario, sdk);
     if (scenario.reference) {
       const { library, method } = compactReference(scenario.reference);
-      const name = [library, method].filter(Boolean).join(" ");
+      const name = [library, method, scenario.reference.standaloneControl && "(standalone control)"].filter(Boolean).join(" ");
       if (primary.length || sdk) {
         referenceNames.add(name);
         if (!primary.length) referenceCounts.unrecorded += 1;
@@ -164,6 +164,14 @@ export function parityChecks(method: ComparisonMethod, sdk = false): ParityCheck
       const key = rust ? "rust" : row.bindingRoute ?? fallback ?? identity(row);
       const basis = rust ? `${check.basis} (${row.bindingRoute === "rust_linked" ? "linked" : "dynamic"})` : check.basis;
       record(bindings, row, basis, check.outcome, { key, name: rust ? "Rust" : row.language });
+    }
+    for (const row of sdk ? primary : []) {
+      if (implementationType(row) !== "binding") continue;
+      const language = row.language === "JavaScript" ? "WASM" : row.language;
+      const route = nativeBindings.find(([, name]) => name === language)?.[0];
+      const check = row.bindingConformance?.outcome ?? row.nativeCheck;
+      if (route && check) record(bindings, row, row.bindingConformance?.basis ?? "portable Methods pipeline",
+        check, { key: route, name: language });
     }
     const againstNative = !scenario.reference || nonReplayable;
     for (const row of scenario.libraries) {
@@ -226,8 +234,8 @@ export function parityChecks(method: ComparisonMethod, sdk = false): ParityCheck
   const bindingCells = bars(bindings);
   return {
     reference,
-    bindings: sdk ? bindingCells : nativeBindings.map(([key, name]) =>
-      bindingCells.find(cell => cell.key === key) ?? { key, status: "pending", summary: `${name}: check pending` }),
+    bindings: !sdk || method.scenarios.length ? nativeBindings.map(([key, name]) =>
+      bindingCells.find(cell => cell.key === key) ?? { key, status: "pending", summary: `${name}: ${sdk ? "pipeline comparison not recorded" : "check pending"}` }) : [],
     variants: bars(variants),
     thirdParty: bars(thirdParty),
   };
