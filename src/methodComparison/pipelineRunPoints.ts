@@ -66,7 +66,7 @@ export function projectPipelineRuns(
       const point: PipelineRunPoint = {
         archive, scenario: run.id, dataset: run.label, implementation: shortName(row.name),
         role: row.standaloneControl ? "Standalone control"
-          : role === "reference" && category === "original" ? "Scientific control"
+          : role === "reference" && category === "original" && !canonical ? "Scientific control"
           : label === "Native" ? "Methods SDK" : label,
         language: row.language,
         ...(row.version && { version: row.version }),

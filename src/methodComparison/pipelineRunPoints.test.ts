@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { projectPipelineRuns } from "./pipelineRunPoints.js";
-import type { ComparisonScenario } from "./types.js";
+import type { ComparisonMeasurement, ComparisonScenario } from "./types.js";
 
 const scenario: ComparisonScenario = {
   id: "wide", label: "Wide synthetic design", hardware: { source: "local", cpu: "Lab CPU" },
@@ -47,5 +47,13 @@ describe("archived pipeline run chart data", () => {
     expect(points[0]).toMatchObject({ role: "Scientific control" });
     expect(points[0]).not.toHaveProperty("baseline");
     expect(points[1]).toMatchObject({ baseline: true, difference: 1e-14 });
+  });
+
+  it("labels the executed C++ baseline as the reference for an original method", () => {
+    const reference: ComparisonMeasurement = { name: "n4m", language: "C++", status: "measured", executionRoute: "native_c_abi" };
+    const points = projectPipelineRuns(runs, [{ ...scenario, reference,
+      canonicalReferenceOperand: "reference" }], "original", { kind: "native", measurement: reference });
+    expect(points[0]).toMatchObject({ archive: "ref.n4a", role: "Reference", language: "C++", baseline: true });
+    expect(points[1]).toMatchObject({ role: "Binding", difference: 1e-14, comparison: "n4m" });
   });
 });
