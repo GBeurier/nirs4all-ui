@@ -224,6 +224,11 @@ export interface ReferenceIdentity {
 export function referenceIdentities(
   method: ComparisonMethod,
 ): ReferenceIdentity[] {
+  if (method.canonicalReference) {
+    if (method.canonicalReference.kind === "native") return [];
+    const { name, implementationName, language, version } = method.canonicalReference.measurement;
+    return [{ key: [name, language, version].join("\u0000"), name: implementationName ?? name, language, version }];
+  }
   if (method.validation?.category === "original") return [];
   const identities = new Map<string, ReferenceIdentity>();
   for (const scenario of method.scenarios) {
@@ -288,7 +293,9 @@ export function methodEvidence(method: ComparisonMethod): MethodEvidence {
       }
     }
     if (!scenario.native) missingNative += 1;
-    if (!scenario.reference) missingReference += 1;
+    if (method.canonicalReference
+      ? method.canonicalReference.kind === "external" && scenario.canonicalReferenceOperand !== "reference"
+      : !scenario.reference) missingReference += 1;
   }
   return {
     method,

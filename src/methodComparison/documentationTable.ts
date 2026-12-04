@@ -1,4 +1,5 @@
 import { compactReference, languageIcons, pairedSpeed, referenceName, shortName } from "./measurementDisplay.js";
+import { canonicalBaseline, canonicalComparison } from "./canonicalReference.js";
 /** Static scientific table for documentation hosts. All measures and checks come from the owner. */
 import {
   bindingComparison,
@@ -13,6 +14,7 @@ import type {
   ComparisonMetric,
   ComparisonScenario,
   ComparisonValue,
+  CanonicalReference,
 } from "./types.js";
 
 const outcomes = {
@@ -153,16 +155,27 @@ function parityTiming(
   return `<td class="n4-ledger-num">${elapsed}${time}</td>`;
 }
 
-export function comparisonRows(scenario: ComparisonScenario, nonReplayable = false, sdk = false) {
+export function comparisonRows(scenario: ComparisonScenario, nonReplayable = false, sdk = false, canonical?: CanonicalReference) {
   const basis = comparisonBasis(scenario);
   return comparatorRows(scenario).map(({ role, measurement: row }) => {
     const direct = row.executionRoute === "native_c_abi";
     const label = row.bindingRoute === "registry_pls4all" ? "Python registry"
       : direct ? "Native C++ · C ABI"
       : role === "native" && row.language.toLowerCase() === "c++" ? "Native C++"
-      : role === "native" && row.primaryBinding ? "Binding"
+      : role === "native" && (row.primaryBinding || (sdk && canonical)) ? "Binding"
       : role === "variant" ? implementationType(row) === "build" ? "Native variant" : "Binding"
       : role === "library" ? "Third-party" : roleTitles[role];
+    if (canonical) {
+      if (row === canonicalBaseline(scenario, sdk))
+        return { role: "reference" as const, label: "Reference", row, comparator: undefined, outcome: undefined, difference: undefined };
+      return {
+        role: direct ? "native" as const : role === "reference" ? "library" as const : role,
+        label: role === "reference" ? row.standaloneControl ? "Standalone control"
+          : row.analyticalControl ? "Scientific control" : "Third-party" : label,
+        row,
+        ...canonicalComparison(scenario, row, sdk),
+      };
+    }
     if (label === "Binding" || label === "Python registry") {
       const compared = bindingComparison(scenario, row, nonReplayable, sdk);
       const conformance = !compared && scenario.native && scenario.native !== row && row.nativeDelta;

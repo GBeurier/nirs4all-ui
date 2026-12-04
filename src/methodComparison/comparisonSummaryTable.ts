@@ -1,7 +1,8 @@
 import { comparisonRows, compactMeasurement, escapeHtml, implementationIdentity, timingHelp } from "./documentationTable.js";
 import { pairedSpeed } from "./measurementDisplay.js";
 import { isDefaultBinding, nativeCppRun } from "./evidence.js";
-import type { ComparisonCheck, ComparisonMeasurement, ComparisonScenario } from "./types.js";
+import { canonicalBaseline } from "./canonicalReference.js";
+import type { CanonicalReference, ComparisonCheck, ComparisonMeasurement, ComparisonScenario } from "./types.js";
 
 interface Series {
   label: string;
@@ -21,7 +22,14 @@ interface SummaryRow {
   reviewedLimits: string[];
 }
 
-const roles = ["Reference", "Native", "Native C++", "Native C++ · C ABI", "Third-party", "Binding", "Native variant", "Python registry"];
+const roles = ["Reference", "Native", "Native C++", "Native C++ · C ABI", "Third-party", "Binding", "Native variant", "Python registry", "Scientific control", "Standalone control"];
+
+function summaryRow(role: string, row: ComparisonMeasurement): SummaryRow {
+  return {
+    role, row, delta: new Map(), score: new Map(), time: new Map(), timeChange: new Map(), isBaseline: false,
+    checked: { pass: 0, fail: 0, informational: 0, unavailable: 0 }, reviewedLimits: [],
+  };
+}
 
 function identity(row: ComparisonMeasurement) {
   return [row.implementationName ?? row.name, row.language, row.version, row.symbol,
@@ -38,28 +46,37 @@ function record(groups: Map<string, Series>, scope: unknown[], label: string, va
 
 export function summarizeComparisons(
   scenarios: readonly ComparisonScenario[], nonReplayable = false, executionMode: "native" | "n4a" = "native",
+  canonical?: CanonicalReference,
 ) {
   const results = new Map<string, SummaryRow>();
+  const sdk = executionMode === "n4a";
+  if (canonical) results.set("reference", summaryRow("Reference", { ...canonical.measurement, status: "Run not recorded" }));
   scenarios.forEach((scenario, index) => {
     const protocol = scenario.comparisonProtocol ?? index;
     const reference = nonReplayable || scenario.reference?.standaloneControl ? undefined : scenario.reference;
-    const timingBaseline = reference ?? (executionMode === "n4a" ? scenario.native : nativeCppRun(scenario));
-    for (const { role, row, label, difference, comparator, outcome } of comparisonRows(scenario, nonReplayable, executionMode === "n4a")) {
+    const timingBaseline = canonical
+      ? canonicalBaseline(scenario, sdk) : reference ?? (sdk ? scenario.native : nativeCppRun(scenario));
+    for (const { role, row, label, difference, comparator, outcome } of comparisonRows(scenario, nonReplayable, sdk, canonical)) {
       if (executionMode === "native" && label === "Binding" && !isDefaultBinding(row)) continue;
       const bindingRoute = label === "Binding" ? row.bindingRoute : undefined;
-      const key = JSON.stringify([label, bindingRoute ?? identity(row)]);
-      const group: SummaryRow = results.get(key) ?? {
-        role: label, row, delta: new Map(), score: new Map(), time: new Map(), timeChange: new Map(), isBaseline: false,
-        checked: { pass: 0, fail: 0, informational: 0, unavailable: 0 }, reviewedLimits: [],
-      };
-      const recorded = outcome ?? (row.status === "fail" || row.status === "failure" ? "fail"
+      const key = canonical && role === "reference" ? "reference" : JSON.stringify([label, bindingRoute ?? identity(row)]);
+      const group = results.get(key) ?? summaryRow(label, row);
+      const recorded = outcome ?? (canonical ? undefined : row.status === "fail" || row.status === "failure" ? "fail"
         : label !== "Binding" && label !== "Python registry" && row.status === "pass" ? "pass" : undefined);
       if (recorded) group.checked[recorded]++;
-      if (role === "native" && recorded === "fail" && scenario.reviewedLimit) group.reviewedLimits.push(scenario.reviewedLimit);
-      if (row === timingBaseline) group.isBaseline = true;
+      if (recorded === "fail") {
+        const limit = row.reviewedReferenceLimit ?? ((role === "native" || (sdk && row === scenario.native))
+          ? scenario.reviewedLimit : undefined);
+        if (limit) group.reviewedLimits.push(limit);
+      }
+      if (row === timingBaseline) {
+        group.isBaseline = true;
+        if (canonical) group.row.status = row.status;
+      }
       if (comparator && difference) {
-        const name = comparator.implementationName ?? comparator.name;
-        record(group.delta, [protocol, identity(comparator), difference.metric],
+        const operand = canonical?.measurement ?? comparator;
+        const name = operand.implementationName ?? operand.name;
+        record(group.delta, [protocol, identity(operand), difference.metric],
           `${difference.metric} · vs ${name}`, difference.value);
       }
       if (row.score) record(group.score, [protocol, row.score.metric], row.score.metric, row.score.value);
@@ -70,7 +87,8 @@ export function summarizeComparisons(
         record(group.time, timing, [row.timingScope, row.statistic].filter(Boolean).join(" · ") || "Recorded local time", row.milliseconds, scenario);
         const ratio = pairedSpeed(row, timingBaseline);
         if (ratio !== undefined && timingBaseline && row.timingScope && row.statistic && row !== timingBaseline)
-          record(group.timeChange, [...timing, identity(timingBaseline)], `vs ${timingBaseline.name}`, (1 / ratio - 1) * 100);
+          record(group.timeChange, [...timing, identity(canonical?.measurement ?? timingBaseline)],
+            `vs ${canonical?.measurement.implementationName ?? timingBaseline.name}`, (1 / ratio - 1) * 100);
       }
       results.set(key, group);
     }
@@ -95,10 +113,10 @@ function statistics(groups: Map<string, Series>, unit = ""): string {
 }
 
 function status(row: SummaryRow) {
+  if (row.row.status === "Run not recorded") return '<span class="n4-summary-state is-pending">Run not recorded</span>';
   if (row.role === "Reference") return row.row.standaloneControl
     ? '<span class="n4-summary-state">Outside SDK</span>'
     : '<span class="n4-summary-state">Reference</span>';
-  if (row.row.status === "Run not recorded") return '<span class="n4-summary-state is-pending">Run not recorded</span>';
   const { pass, fail, informational, unavailable } = row.checked;
   const externalWarning = informational > 0 && row.row.externalWarning;
   const limited = externalWarning ? "external warning" : "limited comparison";
@@ -106,33 +124,34 @@ function status(row: SummaryRow) {
     informational && `${informational} ${limited}${informational === 1 ? "" : "s"}`,
     unavailable && `${unavailable} unavailable`].filter(Boolean).join(" · ");
   if (row.isBaseline && !note) return '<span class="n4-summary-state">Reference</span>';
-  const partial = pass > 0 && fail > 0 && fail === row.reviewedLimits.length;
-  const word = partial ? "Partial" : fail ? "Failed" : unavailable ? "Incomplete" : pass ? "Passed" : informational ? "Limited" : "Pending";
-  const caption = partial ? "Partially validated" : word === "Limited" && externalWarning ? "External warning" : word;
+  const reviewed = fail > 0 && fail === row.reviewedLimits.length;
+  const word = reviewed ? "Partial" : fail ? "Failed" : unavailable ? "Incomplete" : pass ? "Passed" : informational ? "Limited" : "Pending";
+  const caption = reviewed ? pass ? "Partially validated" : "Documented divergence"
+    : word === "Limited" && externalWarning ? "External warning" : word;
   const explanation = [...new Set(row.reviewedLimits), row.row.note, note].filter(Boolean).join(" · ");
   return `<span class="n4-summary-state is-${word.toLowerCase()}" title="${escapeHtml(explanation || caption)}">${caption}</span>`
     + (note ? `<small>${note}</small>` : "");
 }
 
-export function renderComparisonSummary(scenarios: readonly ComparisonScenario[], nonReplayable = false, executionMode: "native" | "n4a" = "native"): string {
-  const rows = summarizeComparisons(scenarios, nonReplayable, executionMode);
+export function renderComparisonSummary(
+  scenarios: readonly ComparisonScenario[], nonReplayable = false, executionMode: "native" | "n4a" = "native",
+  canonical?: CanonicalReference,
+): string {
+  const rows = summarizeComparisons(scenarios, nonReplayable, executionMode, canonical);
   if (!rows.length) return '<p>No comparison results were recorded for this selection.</p>';
-  if (executionMode === "native" && !rows.some(entry => entry.role.startsWith("Native C++"))) {
-    rows.splice(rows.filter(entry => entry.role === "Reference").length, 0, {
-      role: "Native C++", row: { name: "n4m", language: "C++", status: "Run not recorded" },
-      delta: new Map(), score: new Map(), time: new Map(), timeChange: new Map(), isBaseline: false,
-      checked: { pass: 0, fail: 0, informational: 0, unavailable: 0 }, reviewedLimits: [],
-    });
+  if ((executionMode === "native" || canonical) && canonical?.kind !== "native" && !rows.some(entry => entry.role.startsWith("Native C++"))) {
+    rows.splice(rows.filter(entry => entry.role === "Reference").length, 0,
+      summaryRow("Native C++", { name: "n4m", language: "C++", status: "Run not recorded" }));
   }
   const hardware = rows.flatMap(row => [...row.time.values()].map(series => series.hardware!));
   const hardwareDescriptions = new Map(hardware.map(scenario => [JSON.stringify(scenario.hardware), scenario]));
   const timing = [...hardwareDescriptions.values()].map(scenario => timingHelp(scenario)).join("");
   return `<div class="n4-ledger n4-comparison-summary"><div class="n4-ledger-scroll" role="region" aria-label="Comparison summary" tabindex="0">
-    <table aria-label="Comparison summary"><thead><tr><th scope="col">Implementation</th><th scope="col">Difference</th>
+    <table aria-label="Comparison summary"><thead><tr><th scope="col">Implementation</th><th scope="col">Difference${canonical ? " vs reference" : ""}</th>
     <th scope="col">Score</th><th scope="col">Local time ${timing}</th><th scope="col" title="Change in elapsed time relative to the reference. Positive means slower.">Δ time</th><th scope="col">Result</th></tr></thead>
     <tbody>${rows.map((entry) => {
       const name = entry.row.implementationName ?? entry.row.name;
-      const timeChange = entry.isBaseline && !entry.timeChange.size
+      const timeChange = entry.isBaseline && !entry.timeChange.size && (!canonical || entry.time.size)
         ? '<span title="Timing baseline for this comparison">0%</span>' : statistics(entry.timeChange, "%");
       return `<tr data-implementation="${escapeHtml(name)}" class="${entry.role === "Reference" ? "role-reference" : entry.role.startsWith("Native") && entry.role !== "Native variant" ? "role-native" : ""}">
       <th scope="row">${implementationIdentity(name, entry.row, entry.role === "Reference")}<small class="n4-summary-role">${entry.row.standaloneControl ? "Standalone control" : executionMode === "n4a" && entry.role === "Native" ? "Methods SDK" : entry.role}</small></th>

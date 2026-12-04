@@ -32,6 +32,7 @@ import { QuickView, ScenarioMatrix } from "./ScenarioMatrix.js";
 import {
   hasComparisonFailure,
   hasImplementation,
+  methodCategory,
   methodCategoryLabels,
   validationStatus,
 } from "./validationDisplay.js";
@@ -83,7 +84,7 @@ const evidenceFilters: readonly EvidenceFilter[] = [
   },
   {
     id: "hasref",
-    label: "Has a recorded reference",
+    label: "Has an external reference",
     test: (e) => e.references.length > 0,
   },
   {
@@ -105,8 +106,8 @@ const evidenceFilters: readonly EvidenceFilter[] = [
 
 const sortOptions: readonly { id: string; label: string }[] = [
   { id: "category", label: "Method name within each category" },
-  { id: "references", label: "With a reference first" },
-  { id: "originals", label: "Without a reference first" },
+  { id: "references", label: "External reference first" },
+  { id: "originals", label: "C++ reference first" },
   { id: "parity", label: "Parity status" },
   { id: "evidence", label: "Most tested comparisons" },
 ];
@@ -198,7 +199,7 @@ export function MethodComparison({
       (entry) =>
         (!family || entry.method.family === family) &&
         (!methodType ||
-          (entry.method.validation?.category ?? "unclassified") ===
+          (methodCategory(entry.method) ?? "unclassified") ===
             methodType) &&
         (!implementation || hasImplementation(entry, implementation)) &&
         (!activeFilter || activeFilter.test(entry)) &&
@@ -558,7 +559,7 @@ export function MethodComparison({
                     </span>
                     {stats && (
                       <span className="n4mc-section-pass">
-                        {stats.referenced}/{stats.total} methods with references
+                        {stats.referenced}/{stats.total} methods with external references
                         · {stats.pass}/{stats.evaluated} evaluated checks pass
                       </span>
                     )}

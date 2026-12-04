@@ -153,20 +153,22 @@ describe("MethodComparison", () => {
     );
     expect(html).toContain("No scenario was measured");
   });
-  it("keeps recorded reference descriptions and raw local times visible in the catalog", () => {
+  it("keeps the canonical callable, C++ delta, and comparable local time in the card", () => {
     const method = methods[0]!;
     const scenario = method.scenarios[0]!;
-    const html = renderToStaticMarkup(<MethodComparison methods={[{ ...method, scenarios: [
-      { ...scenario,
-        reference: { ...scenario.reference!, name: "NumPy", symbol: "NumPy PCG64 and addition" },
-        native: { ...scenario.native!, executionRoute: "native_c_abi", milliseconds: 0.042, timingScope: "fit and transform" },
-      },
-      { id: "pending", label: "Binding run required", executed: false, libraries: [], variants: [] },
-    ] }]} selection={{ method: "", scenario: "", metric: "delta" }} onSelect={() => {}} />);
-    expect(html).toContain("PCG64 and addition");
-    expect(html).not.toContain("Call unspecified");
-    expect(html).toContain("0.042 ms · Lab CPU · fit and transform");
-    expect(html).toContain("1 executed scenario");
+    const timing = { timingScope: "fit and transform", statistic: "median" };
+    const reference = { ...scenario.reference!, ...timing, symbol: "sklearn.cross_decomposition.PLSRegression", milliseconds: 0.028 };
+    const html = renderToStaticMarkup(<MethodComparison methods={[{
+      ...method, canonicalReference: { kind: "external", measurement: reference },
+      scenarios: [{ ...scenario, canonicalReferenceOperand: "reference", reference,
+        native: { ...scenario.native!, ...timing, executionRoute: "native_c_abi", milliseconds: 0.042 },
+      }, { id: "pending", label: "Binding run required", executed: false, libraries: [], variants: [] }],
+    }]} selection={{ method: "", scenario: "", metric: "delta" }} onSelect={() => {}} />);
+    expect(html).toContain("<b>PLSRegression</b>");
+    expect(html).toContain("C++ vs reference · RMSE: 0");
+    expect(html).toContain("+50%");
+    expect(html).toContain("Lab CPU");
+    expect(html).toContain('class="n4mc-mode-label" aria-hidden="true">CLI');
     expect(html).toContain('class="n4mc-mode-label" aria-hidden="true">n4a');
   });
   it("only warns when a test explicitly varies the algorithm seed", () => {
@@ -194,47 +196,48 @@ describe("MethodComparison", () => {
     expect(html).toContain("<b>1</b> passed");
     expect(html).toContain("<b>0</b> failed");
   });
-  it("keeps a descriptive reference behind the card's help control", () => {
-    const method = methods[0]!;
-    const scenario = method.scenarios[0]!;
-    const note = "R 4.3.3 multiblock 0.8.10, mbpls with standardized predictors.";
-    const reference = { name: note, language: "R", status: "measured" };
-    const html = renderToStaticMarkup(
-      <MethodComparison methods={[{ ...method, scenarios: [{ ...scenario, reference }] }]}
-        selection={{ method: "", scenario: "", metric: "delta" }} onSelect={() => {}} />,
-    );
-    expect(html).toContain('><span>multiblock</span></span><b>mbpls</b></span>');
-    expect(html).toContain('data-lang="r" role="img" aria-label="R"');
-    expect(html).toContain(`<strong>R · ${note}</strong>`);
-    // The difference is measured inside the reference frame, labelled for assistive technology only.
-    const frame = html.slice(html.indexOf('class="n4mc-reference-frame"'), html.indexOf('class="n4mc-card-results"'));
-    expect(frame).toContain('<span class="n4mc-sr">Difference </span>0</span>');
-    expect(frame).toContain('class="n4mc-reference-help"');
+  it("keeps an alternate comparator visible without reusing its pipeline delta", () => {
+    const example = methods[0]!;
+    const scenario = example.scenarios[0]!;
+    const reference = { ...scenario.reference!, symbol: "sklearn.cross_decomposition.PLSRegression" };
+    const alternative = { name: "pls", language: "R", symbol: "pls::plsr", version: "2.8", status: "measured" };
+    const method: ComparisonMethod = {
+      ...example, canonicalReference: { kind: "external", measurement: reference },
+      pipelineScenarios: [{
+        ...scenario, reference: alternative,
+        native: { name: "Methods SDK", language: "Python", status: "pass", referenceCheck: "pass",
+          referenceDelta: { value: 3.17, metric: "RMSE" } },
+      }],
+    };
+    const html = renderToStaticMarkup(<ComparisonSummary method={method} executionMode="n4a" />);
+    expect(html.match(/role-reference/g)).toHaveLength(1);
+    expect(html).toContain('data-implementation="sklearn"');
+    expect(html).toContain('data-implementation="pls"');
+    expect(html).toContain("Run not recorded");
+    expect(html).not.toContain("3.17");
+    expect(html).toContain('data-implementation="Methods SDK"');
   });
 
-  it("shows a binding difference, keeps the score in the details, and places AOM last", () => {
+  it("keeps C++ as its own reference without showing a binding delta and places AOM last", () => {
     const method = methods[0]!;
-    const scenario = { ...method.scenarios[0]! };
-    delete scenario.native;
-    const binding = {
-      name: "Methods Python",
-      language: "Python",
-      status: "measured",
-      primaryBinding: true,
-      referenceDelta: { value: 8e-15, metric: "relative RMSE" },
-      score: { value: 1.47, metric: "heldout_rmse" },
-    };
+    const scenario = method.scenarios[0]!;
+    const native = { name: "n4m", language: "C++", status: "measured", symbol: "aom_pop.example" };
     const html = renderToStaticMarkup(
       <MethodComparison methods={[
-        { id: "aom_pop.example", name: "AOM Example", family: "aom_pop", scenarios: [] },
-        { ...method, scenarios: [{ ...scenario, variants: [binding] }] },
+        { id: "aom_pop.example", name: "AOM Example", family: "aom_pop",
+          canonicalReference: { kind: "native", measurement: native },
+          scenarios: [{ ...scenario, native: { ...native, executionRoute: "native_c_abi" },
+            variants: [{ name: "Methods Python", language: "Python", status: "measured",
+              primaryBinding: true, referenceDelta: { value: 8e-15, metric: "relative RMSE" } }],
+          }],
+        },
+        method,
       ]} selection={{ method: "", scenario: "", metric: "delta" }} onSelect={() => {}} />,
     );
-    expect(html).toContain("relative RMSE: 8e-15 · vs sklearn · via Python");
-    expect(html).toContain(">8e-15</span>");
-    expect(html).toContain("<p>heldout_rmse: 1.47 · Methods Python · ");
-    expect(html).not.toContain("n4mc-reference-observation");
+    const aom = html.slice(html.lastIndexOf('data-algo="aom_pop.example"'));
+    expect(aom).toContain("n4m C++ is the reference");
+    expect(aom).not.toContain("n4mc-reference-delta");
+    expect(aom).not.toContain("8e-15");
     expect(html.indexOf('data-category="Regression"')).toBeLessThan(html.indexOf('data-category="aom_pop"'));
-    expect(html.indexOf('data-algo="models.pls"')).toBeLessThan(html.indexOf('data-algo="aom_pop.example"'));
   });
 });

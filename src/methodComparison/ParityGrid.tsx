@@ -1,6 +1,7 @@
 /** Summarize the owner-recorded comparisons by implementation. */
 import { bindingComparison, implementationType, isDefaultBinding, primaryMeasurements } from "./evidence.js";
 import { compactReference, shortName } from "./measurementDisplay.js";
+import { canonicalBaseline, canonicalComparison } from "./canonicalReference.js";
 import type {
   ComparisonCheck,
   ComparisonMeasurement,
@@ -91,6 +92,7 @@ interface BarDraft {
   name: string;
   counts: Counts;
   bases: Set<string>;
+  reviewedFailures: number;
 }
 
 function record(
@@ -105,15 +107,17 @@ function record(
     name: group?.name ?? displayName(row),
     counts: emptyCounts(),
     bases: new Set<string>(),
+    reviewedFailures: 0,
   };
   draft.counts[outcome ?? "unrecorded"] += 1;
+  if (outcome === "fail" && row.reviewedReferenceLimit) draft.reviewedFailures++;
   draft.bases.add(basis);
   drafts.set(key, draft);
 }
 
 function bars(drafts: Map<string, BarDraft>): ParityCell[] {
-  return [...drafts].map(([key, { name, counts, bases }]) => {
-    const status = fold(counts);
+  return [...drafts].map(([key, { name, counts, bases, reviewedFailures }]) => {
+    const status = counts.pass && counts.fail && counts.fail === reviewedFailures ? "partial" : fold(counts);
     return {
       key,
       status,
@@ -124,6 +128,7 @@ function bars(drafts: Map<string, BarDraft>): ParityCell[] {
 
 export function parityChecks(method: ComparisonMethod, sdk = false): ParityChecks {
   const category = method.validation?.category ?? null;
+  const canonical = method.canonicalReference;
   const nonReplayable = category === "nonreplayable_reference";
   const nativeOnly = nonReplayable || category === "original";
   const referenceCounts = emptyCounts();
@@ -137,7 +142,13 @@ export function parityChecks(method: ComparisonMethod, sdk = false): ParityCheck
 
   for (const scenario of method.scenarios) {
     const primary = primaryMeasurements(scenario, sdk);
-    if (scenario.reference) {
+    const baseline = canonical ? canonicalBaseline(scenario, sdk) : undefined;
+    if (canonical?.kind === "external" && baseline) {
+      const { library, method: name } = compactReference(canonical.measurement);
+      referenceNames.add([library, name].filter(Boolean).join(" "));
+      for (const row of primary)
+        referenceCounts[canonicalComparison(scenario, row, sdk).outcome ?? "unrecorded"] += 1;
+    } else if (!canonical && scenario.reference) {
       const { library, method } = compactReference(scenario.reference);
       const name = [library, method].filter(Boolean).join(" ");
       if (sdk && scenario.reference.standaloneControl) {
@@ -156,32 +167,39 @@ export function parityChecks(method: ComparisonMethod, sdk = false): ParityCheck
     for (const row of scenario.variants) {
       if (primary.includes(row)) continue;
       if (implementationType(row) === "build") {
-        if (row.nativeCheck && row.nativeCheck !== "unavailable") record(variants, row, "portable build", row.nativeCheck);
+        const outcome = canonical ? canonicalComparison(scenario, row, sdk).outcome : row.nativeCheck;
+        if (canonical || (outcome && outcome !== "unavailable"))
+          record(variants, row, canonical ? "reference" : "portable build", outcome);
         continue;
       }
       if (!isDefaultBinding(row) && row.bindingRoute !== "rust_dynamic") continue;
-      const check = bindingComparison(scenario, row, nativeOnly, sdk);
-      if (!check?.outcome) continue;
+      const check = canonical ? canonicalComparison(scenario, row, sdk) : bindingComparison(scenario, row, nativeOnly, sdk);
+      if (!canonical && !check?.outcome) continue;
       const rust = row.bindingRoute === "rust_linked" || row.bindingRoute === "rust_dynamic";
       const fallback = nativeBindings.find(([, language]) => language === row.language)?.[0];
       const key = rust ? "rust" : row.bindingRoute ?? fallback ?? identity(row);
-      const target = check.comparator === scenario.reference ? "reference" : sdk ? "portable Methods pipeline" : "C++";
+      const target = canonical || check?.comparator === scenario.reference ? "reference" : sdk ? "portable Methods pipeline" : "C++";
       const basis = rust ? `${target} (${row.bindingRoute === "rust_linked" ? "linked" : "dynamic"})` : target;
-      record(bindings, row, basis, check.outcome, { key, name: rust ? "Rust" : row.language });
+      record(bindings, row, basis, check?.outcome, { key, name: rust ? "Rust" : row.language });
     }
     for (const row of scenario.native && (sdk || scenario.native.primaryBinding) ? [scenario.native] : []) {
       const language = row.language === "JavaScript" ? "WASM" : row.language;
       const route = nativeBindings.find(([, name]) => name === language)?.[0];
-      const check = bindingComparison(scenario, row, nativeOnly, sdk);
-      if (route && check?.outcome) record(bindings, row, "reference", check.outcome, { key: route, name: language });
+      if (row === baseline) continue;
+      const check = canonical ? canonicalComparison(scenario, row, sdk) : bindingComparison(scenario, row, nativeOnly, sdk);
+      if (route && (canonical || check?.outcome)) record(bindings, row, "reference", check?.outcome, { key: route, name: language });
     }
     const againstNative = !scenario.reference || nativeOnly || (sdk && scenario.reference.standaloneControl);
+    if (canonical && scenario.reference && scenario.reference !== baseline && !scenario.reference.standaloneControl
+        && !scenario.reference.analyticalControl && scenario.canonicalReferenceOperand !== "reference") {
+      record(thirdParty, scenario.reference, "reference", undefined);
+    }
     for (const row of scenario.libraries) {
       record(
         thirdParty,
         row,
-        againstNative ? "native" : "reference",
-        againstNative
+        canonical || !againstNative ? "reference" : "native",
+        canonical ? canonicalComparison(scenario, row, sdk).outcome : againstNative
           ? primary.length
             ? row.nativeCheck
             : undefined
@@ -196,11 +214,11 @@ export function parityChecks(method: ComparisonMethod, sdk = false): ParityCheck
   }
 
   let reference: ParityReference;
-  if (category === "original") {
+  if (canonical?.kind === "native" || category === "original") {
     reference = {
       kind: "original",
       status: "pending",
-      summary: "Original method: no external reference to compare against",
+      summary: canonical ? "n4m C++ is the reference" : "Original method: no external reference to compare against",
     };
   } else if (referenceNames.size > 0) {
     const qualification = sdk && referenceCounts.pass > 0

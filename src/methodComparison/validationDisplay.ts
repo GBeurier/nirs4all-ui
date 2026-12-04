@@ -1,11 +1,16 @@
 import { implementationType, type MethodEvidence } from "./evidence.js";
-import type { MethodCategory, ValidationStatus } from "./types.js";
+import type { ComparisonMethod, MethodCategory, ValidationStatus } from "./types.js";
 
 export const methodCategoryLabels: Record<MethodCategory, string> = {
   original: "Original or theory-based method",
   reproducible_reference: "Reproducible reference",
   nonreplayable_reference: "Reference cannot be replayed exactly",
 };
+
+export function methodCategory(method: ComparisonMethod): MethodCategory | null {
+  if (method.canonicalReference?.kind === "native") return "original";
+  return method.validation?.category ?? null;
+}
 
 export const validationLabels: Record<ValidationStatus, string> = {
   validated: "Validated for the tested settings",

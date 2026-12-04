@@ -25,8 +25,10 @@ export function ComparisonSummary({ method, executionMode, initialScenario }: Co
     return options;
   }, [options, filter]);
   const category = method.validation?.category;
-  const html = useMemo(() => renderComparisonSummary(selected, category === "nonreplayable_reference" || category === "original", mode),
-    [selected, category, mode]);
+  const canonical = method.canonicalReference;
+  const html = useMemo(() => renderComparisonSummary(
+    selected, category === "nonreplayable_reference" || category === "original", mode, canonical),
+    [selected, category, mode, canonical]);
   return <section className="n4-comparison-overview" aria-label="Comparison results">
     {(canChooseMode || options.length > 1) && <div className="n4-comparison-controls">
       {canChooseMode && <div className="n4-comparison-modes" role="group" aria-label="Execution mode">
@@ -35,7 +37,7 @@ export function ComparisonSummary({ method, executionMode, initialScenario }: Co
             setPickedMode(item);
             setFilter("");
           }} />
-          <span>{item === "native" ? "Native C++" : "n4a"}</span>
+          <span>{item === "native" ? "CLI" : "n4a"}</span>
         </label>)}
       </div>}
       {options.length > 1 && <label>Scope <select aria-label="Scope" value={filter} onChange={event => setFilter(event.target.value)}>

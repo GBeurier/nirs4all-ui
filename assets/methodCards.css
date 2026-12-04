@@ -163,6 +163,7 @@
   background: var(--surface, #fff);
 }
 .n4mc-reference-frame > .n4mc-card-status { grid-area: 1 / 1; }
+.n4mc-reference-frame:not([data-reference-kind="external"]) { padding-bottom: 6px; }
 .n4mc-reference-name {
   grid-area: 1 / 2;
   min-width: 0;

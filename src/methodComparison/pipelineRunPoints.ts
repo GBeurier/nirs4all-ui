@@ -1,6 +1,7 @@
 import { comparisonRows } from "./documentationTable.js";
+import { canonicalBaseline } from "./canonicalReference.js";
 import { pairedSpeed, shortName } from "./measurementDisplay.js";
-import type { ComparisonMeasurement, ComparisonScenario, MethodCategory } from "./types.js";
+import type { CanonicalReference, ComparisonMeasurement, ComparisonScenario, MethodCategory } from "./types.js";
 
 interface ArchiveLink {
   path: string;
@@ -37,6 +38,7 @@ export interface PipelineRunPoint {
 
 export function projectPipelineRuns(
   cases: readonly PipelineRunCase[], scenarios: readonly ComparisonScenario[], category?: MethodCategory,
+  canonical?: CanonicalReference,
 ): PipelineRunPoint[] {
   const nonReplayable = category === "nonreplayable_reference";
   const byId = new Map(scenarios.map(scenario => [scenario.id, scenario]));
@@ -53,8 +55,8 @@ export function projectPipelineRuns(
     link(scenario.libraries, run.libraryArchives);
     const reference = scenario.reference?.standaloneControl || nonReplayable || category === "original"
       ? undefined : scenario.reference;
-    const baseline = reference ?? scenario.native;
-    return comparisonRows(scenario, nonReplayable || category === "original", true).flatMap(({ row, label, difference, comparator, outcome, role }) => {
+    const baseline = canonical ? canonicalBaseline(scenario, true) : reference ?? scenario.native;
+    return comparisonRows(scenario, nonReplayable || category === "original", true, canonical).flatMap(({ row, label, difference, comparator, outcome, role }) => {
       const archive = archives.get(row);
       if (!archive) return [];
       const local = scenario.hardware?.source === "local";
@@ -70,7 +72,7 @@ export function projectPipelineRuns(
         ...(row.version && { version: row.version }),
         ...(outcome && { outcome: outcome === "informational" && row.externalWarning ? "External warning" : outcome }),
         ...(row === baseline && { baseline: true }),
-        ...(comparator && { comparison: shortName(comparator.name) }),
+        ...(comparator && { comparison: shortName(canonical?.measurement.implementationName ?? comparator.name) }),
         ...(difference && Number.isFinite(difference.value) && {
           metric: difference.metric.replace(/ vs portable(?: SDK)?(?: \(binary32\))?$/, ""),
           reportedMetric: difference.metric,

@@ -10,9 +10,13 @@ export interface ComparisonMeasurement {
   status: string;
   /** Scientific reference measured by a standalone call, outside the pipeline runtime. */
   standaloneControl?: boolean;
+  /** Reconstructs an equation or invariant without an independent implementation of this method. */
+  analyticalControl?: boolean;
   /** Pipeline host when it differs from the implementation language. */
   executionHost?: string;
   referenceCheck?: ComparisonCheck;
+  /** Documented limit reproduced by this exact reference comparison. */
+  reviewedReferenceLimit?: string;
   /** The owner measured an external discrepancy caused by a different scientific protocol. */
   externalWarning?: boolean;
   nativeCheck?: ComparisonCheck;
@@ -42,6 +46,12 @@ export interface ComparisonValue {
   metric: string;
   tolerance?: number;
   acceptance?: "minimum" | "maximum";
+}
+
+/** A method's scientific comparator, shared by CLI and n4a executions. */
+export interface CanonicalReference {
+  kind: "external" | "native";
+  measurement: ComparisonMeasurement;
 }
 
 export interface TimingHardware {
@@ -77,6 +87,8 @@ export interface ComparisonScenario {
   stochastic?: boolean;
   reference?: ComparisonMeasurement;
   native?: ComparisonMeasurement;
+  /** The operand of this run that matches the exact canonical implementation and version. */
+  canonicalReferenceOperand?: "reference" | "native";
   basisNote?: string;
   /** Explanation for a reproduced, reviewed numerical limit. The comparison retains its raw verdict. */
   reviewedLimit?: string;
@@ -110,6 +122,7 @@ export interface ComparisonMethod {
   name: string;
   family: string;
   documentation?: string;
+  canonicalReference?: CanonicalReference;
   scenarios: ComparisonScenario[];
   /** SDK measurements supplied by the host, independent of direct runs. */
   pipelineScenarios?: ComparisonScenario[];
