@@ -1,6 +1,6 @@
-import { comparisonRows } from "./documentationTable.js";
+import { compareImplementationRoles, comparisonRows } from "./documentationTable.js";
 import { canonicalBaseline } from "./canonicalReference.js";
-import { pairedSpeed, shortName } from "./measurementDisplay.js";
+import { compactReference, pairedSpeed, shortName } from "./measurementDisplay.js";
 import type { CanonicalReference, ComparisonMeasurement, ComparisonScenario, MethodCategory } from "./types.js";
 
 interface ArchiveLink {
@@ -42,7 +42,7 @@ export function projectPipelineRuns(
 ): PipelineRunPoint[] {
   const nonReplayable = category === "nonreplayable_reference";
   const byId = new Map(scenarios.map(scenario => [scenario.id, scenario]));
-  return cases.flatMap(run => {
+  const points = cases.flatMap(run => {
     const scenario = byId.get(run.id);
     if (!scenario) return [];
     const archives = new Map<ComparisonMeasurement, string>();
@@ -63,8 +63,11 @@ export function projectPipelineRuns(
       const hasTiming = local && ["reference", "native", "library"].includes(role)
         && !row.primaryBinding && !row.standaloneControl;
       const speed = hasTiming ? pairedSpeed(row, baseline) : undefined;
+      const identity = role === "reference" && canonical ? compactReference(canonical.measurement) : undefined;
+      const implementation = identity ? [identity.library, identity.method].filter(Boolean).join(" · ")
+        : label === "Native C++" ? "n4m" : shortName(row.name);
       const point: PipelineRunPoint = {
-        archive, scenario: run.id, dataset: run.label, implementation: shortName(row.name),
+        archive, scenario: run.id, dataset: run.label, implementation,
         role: row.standaloneControl ? "Standalone control"
           : role === "reference" && category === "original" && !canonical ? "Scientific control"
           : label === "Native" ? "Methods SDK" : label,
@@ -86,4 +89,5 @@ export function projectPipelineRuns(
       return [point];
     });
   });
+  return canonical ? points.sort((left, right) => compareImplementationRoles(left.role, right.role)) : points;
 }

@@ -10,6 +10,8 @@ export interface ComparisonMeasurement {
   status: string;
   /** Scientific reference measured by a standalone call, outside the pipeline runtime. */
   standaloneControl?: boolean;
+  /** This library is the method's reference, but this run used a different baseline. */
+  canonicalImplementation?: boolean;
   /** Reconstructs an equation or invariant without an independent implementation of this method. */
   analyticalControl?: boolean;
   /** Pipeline host when it differs from the implementation language. */

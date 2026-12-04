@@ -137,8 +137,8 @@ describe("MethodComparison", () => {
       expect(html).toContain(label);
     expect(html).toContain('class="n4mc-mode-prompt" aria-hidden="true"><svg');
     expect(html).toContain('class="n4mc-mode-logo" aria-hidden="true"');
-    expect(html.match(/data-mode="Native"[^>]+aria-selected="true"/g)).toHaveLength(60);
-    expect(html.match(/data-mode="nirs4all"[^>]+aria-selected="false"/g)).toHaveLength(60);
+    expect(html.match(/data-mode="CLI"[^>]+aria-selected="true"/g)).toHaveLength(60);
+    expect(html.match(/data-mode="n4a"[^>]+aria-selected="false"/g)).toHaveLength(60);
     expect(html.match(/class="n4mc-mode-panel" role="tabpanel"/g)).toHaveLength(60);
     expect(html).not.toContain("n4mc-card-warn");
   });

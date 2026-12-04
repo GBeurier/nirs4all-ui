@@ -195,6 +195,7 @@ export function parityChecks(method: ComparisonMethod, sdk = false): ParityCheck
       record(thirdParty, scenario.reference, "reference", undefined);
     }
     for (const row of scenario.libraries) {
+      if (row.canonicalImplementation) continue;
       record(
         thirdParty,
         row,
@@ -327,10 +328,11 @@ export function ParityLegend() {
       <details>
         <summary>What is compared?</summary>
         <dl>
-          <div><dt>Reference</dt><dd>The reference frame shows agreement with the external implementation.</dd></div>
-          <div><dt>Bindings</dt><dd>Native bindings appear in this order: Python, R, WASM, Octave, Rust. Rust groups both linkage modes. Check details show the scope of each run.</dd></div>
-          <div><dt>Variants</dt><dd>Compute variants against the portable build of the same execution mode: native C++ or the nirs4all pipeline.</dd></div>
-          <div><dt>Third party</dt><dd>Each alternative library against the reference, or against native Methods when a comparable reference is unavailable.</dd></div>
+          <div><dt>Reference</dt><dd>Each method has one reference in CLI and n4a, identified by its callable and version. For a method without an external implementation, n4m C++ is the reference.</dd></div>
+          <div><dt>C++</dt><dd>The selected mode shows the measured difference and elapsed-time change for n4m C++ against that reference.</dd></div>
+          <div><dt>Bindings</dt><dd>Python, R, WASM, Octave and Rust are compared with the same reference. Rust groups both linkage modes.</dd></div>
+          <div><dt>Variants</dt><dd>Compute backends compared with the same reference in the selected execution mode.</dd></div>
+          <div><dt>Third party</dt><dd>Other implementations of the method compared with the same reference.</dd></div>
           <div><dt>Limited comparison</dt><dd>The protocols differ or the comparison has no compatible acceptance rule.</dd></div>
         </dl>
       </details>

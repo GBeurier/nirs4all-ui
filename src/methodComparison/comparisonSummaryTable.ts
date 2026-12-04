@@ -1,4 +1,4 @@
-import { comparisonRows, compactMeasurement, escapeHtml, implementationIdentity, timingHelp } from "./documentationTable.js";
+import { compareImplementationRoles, comparisonRows, compactMeasurement, escapeHtml, implementationIdentity, timingHelp } from "./documentationTable.js";
 import { pairedSpeed } from "./measurementDisplay.js";
 import { isDefaultBinding, nativeCppRun } from "./evidence.js";
 import { canonicalBaseline } from "./canonicalReference.js";
@@ -21,8 +21,6 @@ interface SummaryRow {
   checked: Record<ComparisonCheck, number>;
   reviewedLimits: string[];
 }
-
-const roles = ["Reference", "Native", "Native C++", "Native C++ · C ABI", "Third-party", "Binding", "Native variant", "Python registry", "Scientific control", "Standalone control"];
 
 function summaryRow(role: string, row: ComparisonMeasurement): SummaryRow {
   return {
@@ -59,14 +57,11 @@ export function summarizeComparisons(
     for (const { role, row, label, difference, comparator, outcome } of comparisonRows(scenario, nonReplayable, sdk, canonical)) {
       if (executionMode === "native" && label === "Binding" && !isDefaultBinding(row)) continue;
       const bindingRoute = label === "Binding" ? row.bindingRoute : undefined;
-      // The SDK host is part of each portable C++ run's provenance.
-      let measurement = row;
-      if (row.executionHost && label === "Native C++ · C ABI") {
-        const { executionHost: _host, note: _note, ...implementation } = row;
-        measurement = implementation;
-      }
-      const key = canonical && role === "reference" ? "reference" : JSON.stringify([label, bindingRoute ?? identity(measurement)]);
-      const group = results.get(key) ?? summaryRow(label, measurement);
+      const key = canonical && role === "reference" ? "reference"
+        : label === "Native C++" ? "native-cpp"
+        : JSON.stringify([label, bindingRoute ?? identity(row)]);
+      const { executionHost: _host, note: _note, ...implementation } = row;
+      const group = results.get(key) ?? summaryRow(label, label === "Native C++" ? implementation : row);
       const recorded = outcome ?? (canonical ? undefined : row.status === "fail" || row.status === "failure" ? "fail"
         : label !== "Binding" && label !== "Python registry" && row.status === "pass" ? "pass" : undefined);
       if (recorded) group.checked[recorded]++;
@@ -78,6 +73,8 @@ export function summarizeComparisons(
       if (row === timingBaseline) {
         group.isBaseline = true;
         if (canonical) group.row.status = row.status;
+      } else if (row.canonicalImplementation && !group.isBaseline) {
+        group.row.status = "Matched comparison pending";
       }
       if (comparator && difference) {
         const operand = canonical?.measurement ?? comparator;
@@ -99,7 +96,7 @@ export function summarizeComparisons(
       results.set(key, group);
     }
   });
-  return [...results.values()].sort((a, b) => roles.indexOf(a.role) - roles.indexOf(b.role) || a.row.name.localeCompare(b.row.name));
+  return [...results.values()].sort((a, b) => compareImplementationRoles(a.role, b.role) || a.row.name.localeCompare(b.row.name));
 }
 
 function largestSeries(groups: Map<string, Series>) {
@@ -119,7 +116,8 @@ function statistics(groups: Map<string, Series>, unit = ""): string {
 }
 
 function status(row: SummaryRow) {
-  if (row.row.status === "Run not recorded") return '<span class="n4-summary-state is-pending">Run not recorded</span>';
+  if (row.row.status === "Run not recorded" || row.row.status === "Matched comparison pending")
+    return `<span class="n4-summary-state is-pending">${row.row.status}</span>`;
   if (row.role === "Reference") return row.row.standaloneControl
     ? '<span class="n4-summary-state">Outside SDK</span>'
     : '<span class="n4-summary-state">Reference</span>';
@@ -160,7 +158,7 @@ export function renderComparisonSummary(
       const timeChange = entry.isBaseline && !entry.timeChange.size && (!canonical || entry.time.size)
         ? '<span title="Timing baseline for this comparison">0%</span>' : statistics(entry.timeChange, "%");
       return `<tr data-implementation="${escapeHtml(name)}" class="${entry.role === "Reference" ? "role-reference" : entry.role.startsWith("Native") && entry.role !== "Native variant" ? "role-native" : ""}">
-      <th scope="row">${implementationIdentity(name, entry.row, entry.role === "Reference")}<small class="n4-summary-role">${entry.row.standaloneControl ? "Standalone control" : executionMode === "n4a" && entry.role === "Native" ? "Methods SDK" : entry.role}</small></th>
+      <th scope="row">${implementationIdentity(entry.role === "Native C++" ? "n4m" : name, entry.row, entry.role === "Reference")}<small class="n4-summary-role">${entry.row.standaloneControl ? "Standalone control" : entry.role}</small></th>
       <td class="n4-ledger-num">${statistics(entry.delta)}</td><td class="n4-ledger-num">${statistics(entry.score)}</td>
       <td class="n4-ledger-num">${statistics(entry.time, " ms")}</td><td class="n4-ledger-num">${timeChange}</td>
       <td>${status(entry)}</td></tr>`;

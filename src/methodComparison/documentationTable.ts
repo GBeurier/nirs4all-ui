@@ -84,6 +84,14 @@ function result(
 
 type TableMode = "documentation" | "detail" | "quick";
 
+const roles = ["Reference", "Native C++", "Third-party", "Binding", "Native variant", "Native",
+  "Python registry", "Scientific control", "Standalone control", "C ABI check"];
+
+export function compareImplementationRoles(left: string, right: string) {
+  const rank = (role: string) => roles.includes(role) ? roles.indexOf(role) : roles.length;
+  return rank(left) - rank(right);
+}
+
 export function timingHelp(scenario: ComparisonScenario, scalingOnly = false): string {
   const hardware = scenario.hardware;
   const scaling = scenario.scaling;
@@ -162,14 +170,14 @@ export function comparisonRows(scenario: ComparisonScenario, nonReplayable = fal
     const direct = row === nativeCppRun(scenario);
     const cppProbe = row.executionRoute === "native_c_abi";
     const label = row.bindingRoute === "registry_pls4all" ? "Python registry"
-      : direct ? "Native C++ · C ABI"
+      : direct ? "Native C++"
       : cppProbe && implementationType(row) === "binding" ? "C ABI check"
       : role === "native" && row.language.toLowerCase() === "c++" ? "Native C++"
       : role === "native" && (row.primaryBinding || (sdk && canonical)) ? "Binding"
       : role === "variant" ? implementationType(row) === "build" ? "Native variant" : "Binding"
       : role === "library" ? "Third-party" : roleTitles[role];
     if (canonical) {
-      if (row === canonicalBaseline(scenario, sdk))
+      if (row === canonicalBaseline(scenario, sdk) || row.canonicalImplementation)
         return { role: "reference" as const, label: "Reference", row, comparator: undefined, outcome: undefined, difference: undefined };
       return {
         role: direct ? "native" as const : role === "reference" ? "library" as const : role,
@@ -221,7 +229,9 @@ export function renderMethodTable(
     const timingBaseline = canonical
       ? canonicalBaseline(scenario)
       : (!nonReplayable && scenario.reference) || nativeCppRun(scenario);
-    const rows = comparisonRows(scenario, nonReplayable, false, canonical).map(({ role, label, row, comparator, outcome, difference }) => {
+    const rows = comparisonRows(scenario, nonReplayable, false, canonical)
+      .sort((left, right) => compareImplementationRoles(left.label, right.label))
+      .map(({ role, label, row, comparator, outcome, difference }) => {
       const isReference = role === "reference";
       const timing = parityTiming(scenario, row, timingBaseline, label);
       return `<tr data-implementation="${escapeHtml(row.name)}" class="role-${role}${outcome === "fail" ? " has-failure" : ""}">
@@ -231,7 +241,8 @@ export function renderMethodTable(
         <td class="n4-ledger-num">${measured(difference)}</td>
         <td class="n4-ledger-num">${measured(row.score, number)}</td>
         ${timing}
-        <td>${result(row, outcome, isReference ? basis?.gate === "diagnosticCheck" ? "diagnostic" : "reference" : undefined, Boolean(canonical))}</td>
+        <td>${result(row, outcome, isReference && !row.canonicalImplementation
+          ? basis?.gate === "diagnosticCheck" ? "diagnostic" : "reference" : undefined, Boolean(canonical))}</td>
       </tr>`;
     });
     const pairRows = (scenario.thirdPartyPairs ?? []).map(({ left, right, difference }) => {
