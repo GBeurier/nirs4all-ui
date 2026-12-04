@@ -236,8 +236,8 @@ export function parityChecks(method: ComparisonMethod, sdk = false): ParityCheck
 type ReferenceMark = ParityStatus | "original" | "missing";
 
 const referenceGlyphs: Record<ReferenceMark, string> = {
-  pass: "✓",
-  fail: "✕",
+  pass: "",
+  fail: "",
   partial: "◐",
   nuance: "≈",
   pending: "·",
@@ -258,7 +258,10 @@ const parityLabels = {
 export function ReferenceSymbol({ mark, title }: { mark: ReferenceMark; title?: string }) {
   return (
     <i className={`n4mc-parity-ref is-${mark}`} title={title}>
-      {referenceGlyphs[mark]}
+      {mark === "pass" || mark === "fail" ? <svg viewBox="0 0 12 12" fill="none" aria-hidden="true">
+        <path d={mark === "pass" ? "M2.5 6.3 4.8 8.6 9.5 3.8" : "m3.3 3.3 5.4 5.4m0-5.4L3.3 8.7"}
+          stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" />
+      </svg> : referenceGlyphs[mark]}
     </i>
   );
 }
@@ -321,17 +324,12 @@ function CheckGroup({
         {items.length > visible.length && (
           <span className="n4mc-parity-more" title="More checks in the comparison table">+{items.length - visible.length}</span>
         )}
-        {items.length === 0 && (
-          <span className="n4mc-parity-none" title={`${description}: none recorded`}>
-            –
-          </span>
-        )}
       </span>
       <span className="n4mc-parity-label" aria-hidden="true">
         {label}
       </span>
       <span className="n4mc-sr">
-        {`${description}: ${items.length ? items.map((bar) => bar.summary).join("; ") : "none recorded"}.`}
+        {`${description}: ${items.map((bar) => bar.summary).join("; ")}.`}
       </span>
     </span>
   );
@@ -344,21 +342,21 @@ export function ParityGrid({ strip }: { strip: ParityChecks }) {
       role="group"
       aria-label="Parity checks"
     >
-      <CheckGroup
+      {strip.bindings.length > 0 && <CheckGroup
         label="Bindings"
         description="Bindings"
         items={strip.bindings}
-      />
+      />}
       {strip.variants.length > 0 && <CheckGroup
         label="Variants"
         description="Native compute variants"
         items={strip.variants}
       />}
-      <CheckGroup
+      {strip.thirdParty.length > 0 && <CheckGroup
         label="Third party"
         description="Third-party implementations"
         items={strip.thirdParty}
-      />
+      />}
     </span>
   );
 }

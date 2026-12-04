@@ -216,13 +216,26 @@ describe("ParityGrid", () => {
     );
     for (const text of [
       ">Bindings</span>",
-      ">Third party</span>",
       "n4mc-parity-ref is-pass",
-      "Third-party implementations: none recorded.",
+      "Python vs native: passed",
     ])
       expect(html).toContain(text);
     expect(html).not.toContain(" ms");
     expect(html).not.toContain(">Variants</span>");
+    expect(html).not.toContain(">Third party</span>");
     expect(html).not.toContain(">Ref</span>");
+  });
+
+  it("only renders populated groups when switching to SDK evidence", () => {
+    const report = method([{
+      native: row("n4m SDK", "Python"),
+      reference: row("sklearn", "Python"),
+      variants: [row("BLAS", "Python", { implementationType: "build", nativeCheck: "pass" })],
+      libraries: [row("R pls", "R", { referenceCheck: "pass" })],
+    }]);
+    const html = renderToStaticMarkup(<ParityGrid strip={parityChecks(report, true)} />);
+    expect(html).toContain(">Third party</span>");
+    expect(html).toContain(">Variants</span>");
+    expect(html).not.toContain(">Bindings</span>");
   });
 });
