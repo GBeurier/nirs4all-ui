@@ -24,7 +24,8 @@ interface SummaryRow {
 const roles = ["Reference", "Native", "Native C++", "Native C++ · C ABI", "Third-party", "Binding", "Native variant", "Python registry"];
 
 function identity(row: ComparisonMeasurement) {
-  return [row.implementationName ?? row.name, row.language, row.version, row.symbol];
+  return [row.implementationName ?? row.name, row.language, row.version, row.symbol,
+    row.executionHost, row.standaloneControl];
 }
 
 function record(groups: Map<string, Series>, scope: unknown[], label: string, value: number, hardware?: ComparisonScenario) {

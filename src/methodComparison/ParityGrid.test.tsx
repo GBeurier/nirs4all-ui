@@ -136,6 +136,15 @@ describe("parityChecks", () => {
     ]);
   });
 
+  it("keeps the SDK reference check pending when only a direct scientific control was compared", () => {
+    const strip = parityChecks(method([{
+      reference: row("NumPy", "Python", { standaloneControl: true }),
+      native: row("WASM SDK", "JavaScript", { referenceCheck: "pass" }),
+    }]), true);
+    expect(strip.reference.status).toBe("pending");
+    expect(strip.reference.summary).toContain("tested against standalone control");
+  });
+
   it("keeps binding comparisons from deciding the native reference verdict", () => {
     const strip = parityChecks(method([{
       reference: row("ref", "Python"),

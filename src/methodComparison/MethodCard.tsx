@@ -35,13 +35,15 @@ function qualifiedSpeed(scenario: ComparisonScenario, row: ComparisonMeasurement
 function referenceProfile(scenarios: ComparisonScenario[], sdk: boolean) {
   const primary = scenarios.flatMap(scenario => scenario.reference
     ? primaryMeasurements(scenario, sdk).map(row => ({ scenario, row, reference: scenario.reference! })) : []);
-  const directMeasurements = primary.filter(({ row }) => row.referenceDelta);
+  const pipelineMeasurements = sdk ? primary.filter(({ reference }) => !reference.standaloneControl) : [];
+  const scoped = pipelineMeasurements.length > 0 ? pipelineMeasurements : primary;
+  const directMeasurements = scoped.filter(({ row }) => row.referenceDelta);
   const bindingMeasurements = !sdk && !directMeasurements.length ? scenarios.flatMap(scenario => scenario.reference
     ? [scenario.native, ...scenario.variants]
       .filter((row): row is ComparisonMeasurement => Boolean(row?.primaryBinding && !row.executionRoute && row.referenceDelta))
       .map(row => ({ scenario, row, reference: scenario.reference! }))
     : []) : [];
-  const observations = directMeasurements.length ? directMeasurements : bindingMeasurements.length ? bindingMeasurements : primary;
+  const observations = directMeasurements.length ? directMeasurements : bindingMeasurements.length ? bindingMeasurements : scoped;
   const featured = observations.find(({ row }) => row.referenceCheck === "fail")
     ?? observations.find(({ scenario, row }) => row.referenceDelta && qualifiedSpeed(scenario, row) !== undefined)
     ?? observations.find(({ row }) => row.referenceDelta)
@@ -55,6 +57,8 @@ function referenceProfile(scenarios: ComparisonScenario[], sdk: boolean) {
     other.scenario.comparisonProtocol === scenario.comparisonProtocol
     && other.reference.name === reference.name && other.reference.language === reference.language
     && other.reference.version === reference.version && other.reference.symbol === reference.symbol
+    && other.reference.executionHost === reference.executionHost
+    && other.reference.standaloneControl === reference.standaloneControl
     && other.row.name === row.name
     && other.row.language === row.language && other.row.version === row.version
     && other.row.referenceDelta?.metric === row.referenceDelta?.metric

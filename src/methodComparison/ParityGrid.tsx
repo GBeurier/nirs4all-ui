@@ -128,6 +128,7 @@ export function parityChecks(method: ComparisonMethod, sdk = false): ParityCheck
   const referenceCounts = emptyCounts();
   const referenceNames = new Set<string>();
   const unmatchedReferences = new Set<string>();
+  const standaloneControls = new Set<string>();
   let unmatchedScenarios = 0;
   const bindings = new Map<string, BarDraft>();
   const variants = new Map<string, BarDraft>();
@@ -137,16 +138,19 @@ export function parityChecks(method: ComparisonMethod, sdk = false): ParityCheck
     const primary = primaryMeasurements(scenario, sdk);
     if (scenario.reference) {
       const { library, method } = compactReference(scenario.reference);
-      const name = [library, method, scenario.reference.standaloneControl && "(standalone control)"].filter(Boolean).join(" ");
-      if (primary.length || sdk) {
+      const name = [library, method].filter(Boolean).join(" ");
+      if (sdk && scenario.reference.standaloneControl) {
+        standaloneControls.add(name);
+      } else if (primary.length || sdk) {
         referenceNames.add(name);
         if (!primary.length) referenceCounts.unrecorded += 1;
       } else {
         unmatchedReferences.add(name);
         unmatchedScenarios += 1;
       }
-      for (const row of primary)
-        referenceCounts[row.referenceCheck ?? "unrecorded"] += 1;
+      if (!sdk || !scenario.reference.standaloneControl) {
+        for (const row of primary) referenceCounts[row.referenceCheck ?? "unrecorded"] += 1;
+      }
     }
     for (const row of scenario.variants) {
       if (primary.includes(row)) continue;
@@ -223,6 +227,12 @@ export function parityChecks(method: ComparisonMethod, sdk = false): ParityCheck
       status: "nuance",
       summary:
         "The reference cannot be replayed exactly; no reference measurement recorded",
+    };
+  } else if (standaloneControls.size) {
+    reference = {
+      kind: "reference",
+      status: "pending",
+      summary: `SDK reference run missing · tested against standalone control ${[...standaloneControls].join(", ")}`,
     };
   } else {
     reference = {
