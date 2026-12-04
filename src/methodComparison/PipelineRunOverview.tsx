@@ -85,10 +85,10 @@ export function PipelineRunOverview({ runs, onSelect, selected, details, status 
         <option value="">All runs</option>
         {[...datasets].map(([id, label]) => <option key={id} value={id}>{label}</option>)}
       </select></label>}
-      {metrics.length > 1 && <label>Difference metric <select value={metric} onChange={event => setPickedMetric(event.target.value)}>
+      {metrics.length > 1 && <label>Difference metric <select aria-label="Difference metric" value={metric} onChange={event => setPickedMetric(event.target.value)}>
         {metrics.map(option => <option key={option}>{option}</option>)}
       </select></label>}
-      {hasRelativeTime && hasElapsedTime && <label>Timing <select value={pickedTiming} onChange={event => setPickedTiming(event.target.value)}>
+      {hasRelativeTime && hasElapsedTime && <label>Timing <select aria-label="Timing" value={pickedTiming} onChange={event => setPickedTiming(event.target.value)}>
         <option value="relative">Change from reference (%)</option>
         <option value="elapsed">Recorded elapsed time (ms)</option>
       </select></label>}

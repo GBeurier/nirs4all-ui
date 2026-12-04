@@ -649,7 +649,13 @@
 .n4-replay-results .n4q-table-wrap { overflow: auto; max-height: 360px; }
 .n4-replay-archives { margin: 12px 0; }
 .n4-run-overview { color: #173549; font: 13px/1.45 system-ui, sans-serif; margin: 14px 0; }
-.n4-run-overview > header { padding: 8px 0; }
+.n4-run-overview > header {
+  position: sticky;
+  inset-block-start: var(--n4-sticky-offset, 0px);
+  z-index: 2;
+  padding-block: 8px;
+  background: var(--surface, #fff);
+}
 .n4-run-overview select { max-width: min(360px, 75vw); }
 .n4-run-overview figure { margin: 0; }
 .n4-run-plot-scroll { overflow: auto; border: 1px solid #d5e0e5; border-radius: 9px; }
