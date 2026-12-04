@@ -94,7 +94,10 @@ function status(row: SummaryRow) {
   if (row.row.status === "Run not recorded") return '<span class="n4-summary-state is-pending">Run not recorded</span>';
   const { pass, fail, informational, unavailable } = row.checked;
   const externalWarning = informational > 0 && row.row.externalWarning;
-  const note = [pass && `${pass} passed`, fail && `${fail} outside tolerance`, informational && `${informational} ${externalWarning ? "external warnings" : "limited comparisons"}`, unavailable && `${unavailable} unavailable`].filter(Boolean).join(" · ");
+  const limited = externalWarning ? "external warning" : "limited comparison";
+  const note = [pass && `${pass} passed`, fail && `${fail} outside tolerance`,
+    informational && `${informational} ${limited}${informational === 1 ? "" : "s"}`,
+    unavailable && `${unavailable} unavailable`].filter(Boolean).join(" · ");
   if (row.isBaseline && !note) return '<span class="n4-summary-state">Reference</span>';
   const partial = pass > 0 && fail > 0 && fail === row.reviewedLimits.length;
   const word = partial ? "Partial" : fail ? "Failed" : unavailable ? "Incomplete" : pass ? "Passed" : informational ? "Limited" : "Pending";
