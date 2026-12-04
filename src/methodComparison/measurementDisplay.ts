@@ -55,6 +55,9 @@ export function compactReference(row: ComparisonMeasurement) {
   const libraryName = (name: string) => Object.hasOwn(referenceLibraries, name.toLowerCase())
     ? referenceLibraries[name.toLowerCase()]! : name;
   const source = row.symbol || row.name;
+  if (row.name === "n4m" && row.language === "C++") {
+    return { library: "n4m", method: row.symbol?.split(".").at(-1) };
+  }
   const qualified = [...source.matchAll(/\b([\w-]+(?: toolbox)?)(?:::|\.)(?:[A-Za-z_]\w*\.)*([A-Za-z_]\w*)/gi)]
     .filter(call => call[0] === source || source.includes(" + ") || /::|\..+\./.test(call[0])
       || (call.index === 0 && /^[A-Z]/.test(call[2]!)));
