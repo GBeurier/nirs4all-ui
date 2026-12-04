@@ -565,12 +565,16 @@
 }
 
 .n4-comparison-controls {
+  position: sticky;
+  inset-block-start: var(--n4-sticky-offset, 0px);
+  z-index: 2;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 6px 12px;
-  padding-top: 6px;
+  padding-block: 6px;
+  background: var(--surface, #fff);
   color: #475569;
   font: 12px/1.35 system-ui, sans-serif;
 }

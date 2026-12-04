@@ -377,144 +377,146 @@ export function MethodComparison({
             : []),
         ]} />
       </div>
-      <div className="n4mc-tools controls">
-        <label className="n4mc-search search-wrap">
-          Search
-          <input
-            ref={searchRef}
-            type="search"
-            className="search"
-            data-dashboard="search"
-            value={query}
-            placeholder={`Search ${methods.length} methods — press /`}
-            onChange={(event) => {
-              setQuery(event.target.value);
-            }}
-          />
-        </label>
-        <label>
-          Validation
-          <select
-            aria-label="Validation filter"
-            data-dashboard="filterParity"
-            value={filter}
-            onChange={(event) => {
-              setFilter(event.target.value);
-            }}
-          >
-            {evidenceFilters.map((entry) => (
-              <option key={entry.id} value={entry.id}>
-                {entry.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Method type
-          <select
-            aria-label="Method type"
-            value={methodType}
-            onChange={(event) => {
-              setMethodType(event.target.value);
-            }}
-          >
-            <option value="">All method types</option>
-            {Object.entries(methodCategoryLabels).map(([id, label]) => (
-              <option key={id} value={id}>
-                {label}
-              </option>
-            ))}
-            <option value="unclassified">Awaiting classification</option>
-          </select>
-        </label>
-        <label>
-          Implementation
-          <select
-            aria-label="Implementation"
-            value={implementation}
-            onChange={(event) => {
-              setImplementation(event.target.value);
-            }}
-          >
-            <option value="">All implementations</option>
-            <option value="build">Native variants measured</option>
-            <option value="binding">Language bindings measured</option>
-            <option value="library">Additional libraries measured</option>
-          </select>
-        </label>
-        <label>
-          Sort by
-          <select
-            aria-label="Sort by"
-            data-dashboard="sort"
-            value={sort}
-            onChange={(event) => {
-              setSort(event.target.value);
-            }}
-          >
-            {sortOptions.map((entry) => (
-              <option key={entry.id} value={entry.id}>
-                {entry.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Metric
-          <select
-            aria-label="Highlighted metric"
-            data-dashboard="metric"
-            value={selection.metric}
-            onChange={(event) =>
-              onSelect({
-                ...selection,
-                metric: event.target.value as ComparisonMetric,
-              })
-            }
-          >
-            {Object.entries(metricTitles).map(([id, name]) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      <ParityLegend />
-      <nav
-        className="n4mc-cats"
-        aria-label="Method categories"
-        data-dashboard="filterCategory"
-      >
-        <button
-          type="button"
-          className="n4mc-cat"
-          aria-pressed={family === ""}
-          data-category=""
-          onClick={() => {
-            setFamily("");
-          }}
+      <div className="n4mc-filter-bar">
+        <div className="n4mc-tools controls">
+          <label className="n4mc-search search-wrap">
+            Search
+            <input
+              ref={searchRef}
+              type="search"
+              className="search"
+              data-dashboard="search"
+              value={query}
+              placeholder={`Search ${methods.length} methods — press /`}
+              onChange={(event) => {
+                setQuery(event.target.value);
+              }}
+            />
+          </label>
+          <label>
+            Validation
+            <select
+              aria-label="Validation filter"
+              data-dashboard="filterParity"
+              value={filter}
+              onChange={(event) => {
+                setFilter(event.target.value);
+              }}
+            >
+              {evidenceFilters.map((entry) => (
+                <option key={entry.id} value={entry.id}>
+                  {entry.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Method type
+            <select
+              aria-label="Method type"
+              value={methodType}
+              onChange={(event) => {
+                setMethodType(event.target.value);
+              }}
+            >
+              <option value="">All method types</option>
+              {Object.entries(methodCategoryLabels).map(([id, label]) => (
+                <option key={id} value={id}>
+                  {label}
+                </option>
+              ))}
+              <option value="unclassified">Awaiting classification</option>
+            </select>
+          </label>
+          <label>
+            Implementation
+            <select
+              aria-label="Implementation"
+              value={implementation}
+              onChange={(event) => {
+                setImplementation(event.target.value);
+              }}
+            >
+              <option value="">All implementations</option>
+              <option value="build">Native variants measured</option>
+              <option value="binding">Language bindings measured</option>
+              <option value="library">Additional libraries measured</option>
+            </select>
+          </label>
+          <label>
+            Sort by
+            <select
+              aria-label="Sort by"
+              data-dashboard="sort"
+              value={sort}
+              onChange={(event) => {
+                setSort(event.target.value);
+              }}
+            >
+              {sortOptions.map((entry) => (
+                <option key={entry.id} value={entry.id}>
+                  {entry.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Metric
+            <select
+              aria-label="Highlighted metric"
+              data-dashboard="metric"
+              value={selection.metric}
+              onChange={(event) =>
+                onSelect({
+                  ...selection,
+                  metric: event.target.value as ComparisonMetric,
+                })
+              }
+            >
+              {Object.entries(metricTitles).map(([id, name]) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <nav
+          className="n4mc-cats"
+          aria-label="Method categories"
+          data-dashboard="filterCategory"
         >
-          All <span className="n4mc-cat-count">{methods.length}</span>
-        </button>
-        {families.map((entry) => (
           <button
-            key={entry.name}
             type="button"
             className="n4mc-cat"
-            aria-pressed={family === entry.name}
-            data-category={entry.name}
-            style={{ "--n4mc-accent": entry.accent } as CSSProperties}
+            aria-pressed={family === ""}
+            data-category=""
             onClick={() => {
-              setFamily(family === entry.name ? "" : entry.name);
+              setFamily("");
             }}
           >
-            <i className="n4mc-cat-dot" aria-hidden="true" />
-            {entry.name}
-            <span className="n4mc-cat-count">{entry.count}</span>
+            All <span className="n4mc-cat-count">{methods.length}</span>
           </button>
-        ))}
-      </nav>
+          {families.map((entry) => (
+            <button
+              key={entry.name}
+              type="button"
+              className="n4mc-cat"
+              aria-pressed={family === entry.name}
+              data-category={entry.name}
+              style={{ "--n4mc-accent": entry.accent } as CSSProperties}
+              onClick={() => {
+                setFamily(family === entry.name ? "" : entry.name);
+              }}
+            >
+              <i className="n4mc-cat-dot" aria-hidden="true" />
+              {entry.name}
+              <span className="n4mc-cat-count">{entry.count}</span>
+            </button>
+          ))}
+        </nav>
+      </div>
+      <ParityLegend />
       <p
         className="n4mc-result result-count"
         aria-live="polite"

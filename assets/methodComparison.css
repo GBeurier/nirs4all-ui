@@ -135,6 +135,16 @@
 }
 
 /* ===================== toolbar ===================== */
+.n4mc-filter-bar {
+  position: sticky;
+  inset-block-start: var(--n4-sticky-offset, 0px);
+  z-index: 6;
+  padding: 8px 10px;
+  background: var(--surface, #fff);
+  border: 1px solid var(--border, #d3dee0);
+  border-radius: 9px;
+  box-shadow: 0 3px 6px -5px rgb(15 23 42 / 35%);
+}
 .n4mc-tools {
   display: grid;
   grid-template-columns: minmax(170px, 1.55fr) repeat(5, minmax(115px, 1fr));
@@ -446,6 +456,15 @@
   .n4mc-tools {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .n4mc-filter-bar .n4mc-cats {
+    margin-block-start: 7px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 3px;
+  }
+  .n4mc-filter-bar .n4mc-cat {
+    flex: none;
+  }
   .n4mc-section-pass {
     margin-left: 0;
     flex-basis: 100%;
@@ -453,7 +472,7 @@
 }
 @media (max-width: 560px) {
   .n4mc-tools {
-    grid-template-columns: minmax(0, 1fr);
+    gap: 5px 8px;
   }
   .n4mc-meters {
     grid-template-columns: 1fr;
