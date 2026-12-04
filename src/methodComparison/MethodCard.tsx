@@ -129,7 +129,6 @@ export function MethodCard({ evidence, accent, onOpen, onPreview }: MethodCardPr
   const differenceBasis = measuredCheck?.comparator?.name ?? externalReference?.name;
   const differenceSource = viaBinding ? `via ${row?.language}` : measuredCheck ? measuredCheck.label : undefined;
   const score = row?.score && scenario ? { score: row.score, row, scenario } : firstMeasuredScore(scenarios);
-  const scoreLabel = score && (/rmse/i.test(score.score.metric) ? "RMSE" : "Score");
   const methodType = method.validation?.category && methodCategoryLabels[method.validation.category];
   const runValidation = native ? method.validation : method.pipelineValidation;
   const badgeLabel = [strip.reference.summary, runValidation && validationLabels[runValidation.status], runValidation?.reason]
@@ -224,12 +223,8 @@ export function MethodCard({ evidence, accent, onOpen, onPreview }: MethodCardPr
               </span>
               {timeLabel && <span className="n4mc-reference-time" title={timeTitle}>
                 <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" aria-label="Elapsed time" role="img"><circle cx="8" cy="9" r="5" /><path d="M6 1.5h4M8 4V1.5m0 4.5v3l2 1m1.5-6 1 1" /></svg>
-                {timeLabel}
+                <span>{timeLabel}</span>
               </span>}
-              <span className="n4mc-reference-observation">
-                {differenceSource && <small title={differenceSource}>{viaBinding ? row?.language : measuredCheck?.label}</small>}
-                {score && <span className="n4mc-reference-score" title={`${score.score.metric}: ${score.score.value} · ${score.row.name}`}>{scoreLabel} {compactNumber(score.score.value)}</span>}
-              </span>
             </div>
           </div>
           <div className="n4mc-card-results">

@@ -208,7 +208,7 @@ describe("MethodComparison", () => {
     expect(html).toContain(`<strong>R · ${note}</strong>`);
   });
 
-  it("shows a real binding difference and score and moves AOM to the end of both lists", () => {
+  it("shows a binding difference, keeps the score in the details, and places AOM last", () => {
     const method = methods[0]!;
     const scenario = { ...method.scenarios[0]! };
     delete scenario.native;
@@ -228,7 +228,8 @@ describe("MethodComparison", () => {
     );
     expect(html).toContain("relative RMSE: 8e-15 · vs sklearn · via Python");
     expect(html).toContain(">8e-15</span>");
-    expect(html).toContain(">RMSE 1.47</span>");
+    expect(html).toContain("<p>heldout_rmse: 1.47 · Methods Python · ");
+    expect(html).not.toContain("n4mc-reference-observation");
     expect(html.indexOf('data-category="Regression"')).toBeLessThan(html.indexOf('data-category="aom_pop"'));
     expect(html.indexOf('data-algo="models.pls"')).toBeLessThan(html.indexOf('data-algo="aom_pop.example"'));
   });
