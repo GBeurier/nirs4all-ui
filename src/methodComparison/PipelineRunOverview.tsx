@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { compactNumber } from "./measurementDisplay.js";
 import type { PipelineRunPoint } from "./pipelineRunPoints.js";
 
@@ -39,6 +39,7 @@ function position(value: number, domain: ReturnType<typeof extremes>, zero: numb
 
 export function PipelineRunOverview({ runs, onSelect, selected, details, status }: PipelineRunOverviewProps) {
   const heading = useId();
+  const inspection = useRef<HTMLElement>(null);
   const [pickedDataset, setPickedDataset] = useState("");
   const [pickedMetric, setPickedMetric] = useState("");
   const [pickedTiming, setPickedTiming] = useState("relative");
@@ -64,6 +65,9 @@ export function PipelineRunOverview({ runs, onSelect, selected, details, status 
   const speeds = extremes(scoped.flatMap(run => timeFor(run) === undefined ? [] : [timeFor(run)!]));
   const zero = differences.low < 0 || speeds.low < 0 ? 151 : bottom;
   const inspected = runs.find(run => run.archive === selected);
+  useEffect(() => {
+    if (selected) inspection.current?.scrollIntoView?.({ block: "nearest" });
+  }, [selected]);
 
   function ticks(domain: ReturnType<typeof extremes>, x: number, description: string, right: boolean) {
     return <g>
@@ -130,6 +134,15 @@ export function PipelineRunOverview({ runs, onSelect, selected, details, status 
           : hasElapsedTime ? "Timing boundaries can vary between runs. See the measurement details." : "Timing is unavailable for these runs."}</span>
       </figcaption>
     </figure>
+    {inspected && <section ref={inspection} className="n4-run-inspection" aria-label="Selected pipeline run">
+      <h3>{inspected.implementation}</h3>
+      <p>{inspected.dataset} · {inspected.role}</p>
+      {status && <p role="status">{status}</p>}
+      {details?.archive === inspected.archive && <>
+        <p>{details.runtime} · <a href={details.href} download>Download the results archive</a></p>
+        <details open><summary>Pipeline parameters</summary><pre>{JSON.stringify(details.recipe, null, 2)}</pre></details>
+      </>}
+    </section>}
     <details className="n4-run-data">
       <summary>Chart data and run details</summary>
       <div className="n4-ledger-scroll" role="region" aria-label="Archived run measurements" tabIndex={0}>
@@ -146,14 +159,5 @@ export function PipelineRunOverview({ runs, onSelect, selected, details, status 
         </table>
       </div>
     </details>
-    {inspected && <section className="n4-run-inspection" aria-label="Selected pipeline run">
-      <h3>{inspected.implementation}</h3>
-      <p>{inspected.dataset} · {inspected.role}</p>
-      {status && <p role="status">{status}</p>}
-      {details?.archive === inspected.archive && <>
-        <p>{details.runtime} · <a href={details.href} download>Download the results archive</a></p>
-        <details open><summary>Pipeline parameters</summary><pre>{JSON.stringify(details.recipe, null, 2)}</pre></details>
-      </>}
-    </section>}
   </section>;
 }
