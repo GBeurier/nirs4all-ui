@@ -197,7 +197,7 @@ export function MethodCard({ evidence, accent, onOpen, onPreview }: MethodCardPr
                   {language ? <i className="n4mc-lang" data-lang={language} role="img" aria-label={reference.language} />
                     : <span className="n4mc-reference-language">{reference.language}</span>}
                   <span className="n4mc-reference-identity" title={referenceDetails}><span>{ref.library}</span>{ref.method && <b>{ref.method}</b>}</span>
-                </> : native ? isOriginal ? "Original method" : "Reference pending" : scenarios.length ? "Reference pending" : "n4a run pending"}
+                </> : isOriginal ? "Original method" : native || scenarios.length ? "Reference pending" : "n4a run pending"}
               </strong>
               {(reference || difference !== undefined || score) && <details className="n4mc-reference-help">
                 <summary aria-label="How this reference was tested" title="How this reference was tested">
