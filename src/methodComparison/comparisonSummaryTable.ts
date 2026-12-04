@@ -36,13 +36,15 @@ function record(groups: Map<string, Series>, scope: unknown[], label: string, va
   groups.set(key, series);
 }
 
-export function summarizeComparisons(scenarios: readonly ComparisonScenario[], nonReplayable = false) {
+export function summarizeComparisons(
+  scenarios: readonly ComparisonScenario[], nonReplayable = false, executionMode: "native" | "n4a" = "native",
+) {
   const results = new Map<string, SummaryRow>();
   scenarios.forEach((scenario, index) => {
     const protocol = scenario.comparisonProtocol ?? index;
     const timingBaseline = (!nonReplayable && scenario.reference) || nativeCppRun(scenario);
     for (const { role, row, label, difference, comparator, outcome } of comparisonRows(scenario, nonReplayable)) {
-      if (label === "Binding" && !isDefaultBinding(row)) continue;
+      if (executionMode === "native" && label === "Binding" && !isDefaultBinding(row)) continue;
       const bindingRoute = label === "Binding" ? row.bindingRoute : undefined;
       const key = JSON.stringify([label, bindingRoute ?? identity(row)]);
       const group: SummaryRow = results.get(key) ?? {
@@ -111,7 +113,7 @@ function status(row: SummaryRow) {
 }
 
 export function renderComparisonSummary(scenarios: readonly ComparisonScenario[], nonReplayable = false, executionMode: "native" | "n4a" = "native"): string {
-  const rows = summarizeComparisons(scenarios, nonReplayable);
+  const rows = summarizeComparisons(scenarios, nonReplayable, executionMode);
   if (!rows.length) return '<p>No comparison results were recorded for this selection.</p>';
   if (executionMode === "native" && !rows.some(entry => entry.role.startsWith("Native C++"))) {
     rows.splice(rows.filter(entry => entry.role === "Reference").length, 0, {

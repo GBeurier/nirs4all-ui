@@ -70,6 +70,29 @@ describe("MethodComparison", () => {
     expect(sdk).toContain("Outside SDK");
   });
 
+  it("includes a measured dynamic Rust pipeline binding in the SDK table", () => {
+    const example = methods[0]!;
+    const scenario = example.scenarios[0]!;
+    const method: ComparisonMethod = { ...example, pipelineScenarios: [{
+      ...scenario, variants: [{ name: "Core Rust", language: "Rust", status: "measured",
+        bindingRoute: "rust_dynamic", nativeCheck: "pass", nativeDelta: { value: 0, metric: "RMSE" } }],
+    }] };
+    const sdk = renderToStaticMarkup(<ComparisonSummary method={method} executionMode="n4a" />);
+    expect(sdk).toContain('data-implementation="Core Rust"');
+    expect(sdk).toContain("Passed");
+  });
+
+  it("opens a linked pipeline scenario as the table scope", () => {
+    const example = methods[0]!;
+    const scenario = example.scenarios[0]!;
+    const method = { ...example, pipelineScenarios: [scenario,
+      { ...scenario, id: "linked", native: { ...scenario.native!, name: "Linked SDK run" } },
+    ] };
+    const sdk = renderToStaticMarkup(<ComparisonSummary method={method} executionMode="n4a" initialScenario="linked" />);
+    expect(sdk).toContain('data-implementation="Linked SDK run"');
+    expect(sdk).not.toContain('data-implementation="Scalar"');
+  });
+
   it("displays all comparison groups, including exact zeros and absent measurements", () => {
     const html = renderToStaticMarkup(
       <MethodComparison
