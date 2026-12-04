@@ -41,4 +41,11 @@ describe("archived pipeline run chart data", () => {
     expect(points[1]).toMatchObject({ milliseconds: 5, hardware: "Lab CPU", timingScope: "fit" });
     expect(points[1]).not.toHaveProperty("timeChange");
   });
+
+  it("uses Methods as the baseline for an original method checked by a scientific control", () => {
+    const points = projectPipelineRuns(runs, [scenario], "original");
+    expect(points[0]).toMatchObject({ role: "Scientific control" });
+    expect(points[0]).not.toHaveProperty("baseline");
+    expect(points[1]).toMatchObject({ baseline: true, difference: 1e-14 });
+  });
 });

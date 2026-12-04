@@ -1,6 +1,6 @@
 import { comparisonRows } from "./documentationTable.js";
 import { pairedSpeed, shortName } from "./measurementDisplay.js";
-import type { ComparisonMeasurement, ComparisonScenario } from "./types.js";
+import type { ComparisonMeasurement, ComparisonScenario, MethodCategory } from "./types.js";
 
 interface ArchiveLink {
   path: string;
@@ -36,8 +36,9 @@ export interface PipelineRunPoint {
 }
 
 export function projectPipelineRuns(
-  cases: readonly PipelineRunCase[], scenarios: readonly ComparisonScenario[], nonReplayable = false,
+  cases: readonly PipelineRunCase[], scenarios: readonly ComparisonScenario[], category?: MethodCategory,
 ): PipelineRunPoint[] {
+  const nonReplayable = category === "nonreplayable_reference";
   const byId = new Map(scenarios.map(scenario => [scenario.id, scenario]));
   return cases.flatMap(run => {
     const scenario = byId.get(run.id);
@@ -50,7 +51,8 @@ export function projectPipelineRuns(
     }
     link(scenario.variants, run.variantArchives);
     link(scenario.libraries, run.libraryArchives);
-    const reference = scenario.reference?.standaloneControl || nonReplayable ? undefined : scenario.reference;
+    const reference = scenario.reference?.standaloneControl || nonReplayable || category === "original"
+      ? undefined : scenario.reference;
     const baseline = reference ?? scenario.native;
     return comparisonRows(scenario, nonReplayable).flatMap(({ row, label, difference, comparator, outcome, role }) => {
       const archive = archives.get(row);
@@ -61,7 +63,9 @@ export function projectPipelineRuns(
       const speed = hasTiming ? pairedSpeed(row, baseline) : undefined;
       const point: PipelineRunPoint = {
         archive, scenario: run.id, dataset: run.label, implementation: shortName(row.name),
-        role: row.standaloneControl ? "Standalone control" : label === "Native" ? "Methods SDK" : label,
+        role: row.standaloneControl ? "Standalone control"
+          : role === "reference" && category === "original" ? "Scientific control"
+          : label === "Native" ? "Methods SDK" : label,
         language: row.language,
         ...(row.version && { version: row.version }),
         ...(outcome && { outcome: outcome === "informational" && row.externalWarning ? "External warning" : outcome }),

@@ -110,7 +110,7 @@ export function PipelineRunOverview({ runs, onSelect, selected, details, status 
           </svg>
           {[...implementations.values()].flatMap((group, i) => group.flatMap((run, j) => {
             const x = gutter + spacing * (i + 0.5 + (j / Math.max(1, group.length - 1) - (group.length > 1 ? 0.5 : 0)) * 0.68);
-            const delta = run.metric === metric && run.difference !== undefined ? run.difference : run.baseline ? 0 : undefined;
+            const delta = run.baseline ? 0 : run.metric === metric ? run.difference : undefined;
             const marks = [
               { type: "delta", value: delta, domain: differences, label: run.baseline ? "Baseline" : `Difference ${format(delta)}` },
               { type: "time", value: timeFor(run), domain: speeds, label: relativeTime
@@ -120,7 +120,7 @@ export function PipelineRunOverview({ runs, onSelect, selected, details, status 
               style={{ left: x + (mark.type === "time" ? 5 : -5), top: position(mark.value!, mark.domain, zero) }}
               aria-pressed={selected === run.archive}
               title={[run.implementation, run.dataset, mark.label, mark.type === "time" ? run.timingScope
-                : run.comparison && `vs ${run.comparison}`].filter(Boolean).join(" · ")}
+                : !run.baseline && run.comparison && `vs ${run.comparison}`].filter(Boolean).join(" · ")}
               aria-label={`Inspect ${run.implementation}, ${run.dataset}, ${mark.label}`}
               onClick={() => onSelect(run)}><span aria-hidden="true" /></button>);
           }))}
@@ -151,7 +151,8 @@ export function PipelineRunOverview({ runs, onSelect, selected, details, status 
             <th scope="col">Difference</th><th scope="col">Time change</th><th scope="col">Local time</th></tr></thead>
           <tbody>{scoped.map(run => <tr key={run.archive}>
             <th scope="row"><button type="button" onClick={() => onSelect(run)}>{run.implementation}</button><small>{run.role} · {run.language} {run.version}</small></th>
-            <td>{run.dataset}</td><td>{run.baseline ? "Baseline" : run.comparison ?? "—"}{run.outcome && <small>{run.outcome}</small>}</td>
+            <td>{run.dataset}</td><td>{run.baseline ? "Baseline" : run.comparison ?? "—"}
+              {run.baseline && run.comparison && <small>Checked against {run.comparison}</small>}{run.outcome && <small>{run.outcome}</small>}</td>
             <td title={run.difference?.toString()}>{format(run.difference)}{run.reportedMetric && <small>{run.reportedMetric}</small>}</td>
             <td>{run.timeChange === undefined ? "—" : `${format(run.timeChange)}%`}</td>
             <td title={run.timingScope}>{run.milliseconds === undefined ? "—" : `${format(run.milliseconds)} ms`}{run.hardware && <small>{run.hardware}</small>}</td>
