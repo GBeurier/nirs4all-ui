@@ -42,8 +42,9 @@ export function summarizeComparisons(
   const results = new Map<string, SummaryRow>();
   scenarios.forEach((scenario, index) => {
     const protocol = scenario.comparisonProtocol ?? index;
-    const timingBaseline = (!nonReplayable && scenario.reference) || nativeCppRun(scenario);
-    for (const { role, row, label, difference, comparator, outcome } of comparisonRows(scenario, nonReplayable)) {
+    const reference = nonReplayable || scenario.reference?.standaloneControl ? undefined : scenario.reference;
+    const timingBaseline = reference ?? (executionMode === "n4a" ? scenario.native : nativeCppRun(scenario));
+    for (const { role, row, label, difference, comparator, outcome } of comparisonRows(scenario, nonReplayable, executionMode === "n4a")) {
       if (executionMode === "native" && label === "Binding" && !isDefaultBinding(row)) continue;
       const bindingRoute = label === "Binding" ? row.bindingRoute : undefined;
       const key = JSON.stringify([label, bindingRoute ?? identity(row)]);
@@ -51,7 +52,8 @@ export function summarizeComparisons(
         role: label, row, delta: new Map(), score: new Map(), time: new Map(), timeChange: new Map(), isBaseline: false,
         checked: { pass: 0, fail: 0, informational: 0, unavailable: 0 }, reviewedLimits: [],
       };
-      const recorded = outcome ?? (row.status === "pass" ? "pass" : row.status === "fail" || row.status === "failure" ? "fail" : undefined);
+      const recorded = outcome ?? (row.status === "fail" || row.status === "failure" ? "fail"
+        : label !== "Binding" && label !== "Python registry" && row.status === "pass" ? "pass" : undefined);
       if (recorded) group.checked[recorded]++;
       if (role === "native" && recorded === "fail" && scenario.reviewedLimit) group.reviewedLimits.push(scenario.reviewedLimit);
       if (row === timingBaseline) group.isBaseline = true;

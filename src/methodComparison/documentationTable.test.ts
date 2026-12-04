@@ -130,6 +130,15 @@ describe("renderComparisonSummary", () => {
     expect(withoutNative).not.toContain('title="Timing baseline for this comparison">0%</span>');
   });
 
+  it("bases SDK timing on the portable run when a reference was executed outside the SDK", () => {
+    const work = scenario("tall", 0);
+    work.reference!.standaloneControl = true;
+    const html = renderComparisonSummary([work], false, "n4a");
+    const portable = html.split('data-implementation="Portable"')[1]!.split("</tr>")[0];
+    expect(portable).toContain('title="Timing baseline for this comparison">0%</span>');
+    expect(html.match(/Timing baseline for this comparison/g)).toHaveLength(1);
+  });
+
   it("shows CPU build names when the C ABI symbol is shared", () => {
     const work = scenario("tall", 0);
     work.variants = ["BLAS libn4m", "OpenMP libn4m"].map(name => ({

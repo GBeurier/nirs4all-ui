@@ -54,7 +54,7 @@ export function projectPipelineRuns(
     const reference = scenario.reference?.standaloneControl || nonReplayable || category === "original"
       ? undefined : scenario.reference;
     const baseline = reference ?? scenario.native;
-    return comparisonRows(scenario, nonReplayable).flatMap(({ row, label, difference, comparator, outcome, role }) => {
+    return comparisonRows(scenario, nonReplayable || category === "original", true).flatMap(({ row, label, difference, comparator, outcome, role }) => {
       const archive = archives.get(row);
       if (!archive) return [];
       const local = scenario.hardware?.source === "local";

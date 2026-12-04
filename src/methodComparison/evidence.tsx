@@ -175,6 +175,19 @@ export function nativeCppRun(scenario: ComparisonScenario) {
     : scenario.variants.find(row => row.executionRoute === "native_c_abi");
 }
 
+/** Use a measured comparator for the binding in this execution mode. */
+export function bindingComparison(
+  scenario: ComparisonScenario, row: ComparisonMeasurement, useNativeOnly: boolean, sdk: boolean,
+) {
+  const native = sdk ? scenario.native : nativeCppRun(scenario);
+  const reference = useNativeOnly || (sdk && scenario.reference?.standaloneControl) ? undefined : scenario.reference;
+  const candidates = [
+    { comparator: native === row ? undefined : native, outcome: row.nativeCheck, difference: row.nativeDelta },
+    { comparator: reference, outcome: row.referenceCheck, difference: row.referenceDelta },
+  ].filter(check => check.comparator && check.outcome && check.outcome !== "unavailable");
+  return candidates.find(check => check.outcome === "pass") ?? candidates.find(check => check.outcome === "fail") ?? candidates[0];
+}
+
 export function comparisonBasis(scenario: ComparisonScenario) {
   if (scenario.reference)
     return {

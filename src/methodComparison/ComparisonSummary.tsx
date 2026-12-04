@@ -24,8 +24,9 @@ export function ComparisonSummary({ method, executionMode, initialScenario }: Co
     if (filter.startsWith("case:")) return options.slice(Number(filter.slice(5)), Number(filter.slice(5)) + 1);
     return options;
   }, [options, filter]);
-  const html = useMemo(() => renderComparisonSummary(selected, method.validation?.category === "nonreplayable_reference", mode),
-    [selected, method.validation?.category, mode]);
+  const category = method.validation?.category;
+  const html = useMemo(() => renderComparisonSummary(selected, category === "nonreplayable_reference" || category === "original", mode),
+    [selected, category, mode]);
   return <section className="n4-comparison-overview" aria-label="Comparison results">
     {(canChooseMode || options.length > 1) && <div className="n4-comparison-controls">
       {canChooseMode && <div className="n4-comparison-modes" role="group" aria-label="Execution mode">

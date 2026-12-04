@@ -1,5 +1,5 @@
 /** Summarize the owner-recorded comparisons by implementation. */
-import { implementationType, isDefaultBinding, primaryMeasurements } from "./evidence.js";
+import { bindingComparison, implementationType, isDefaultBinding, primaryMeasurements } from "./evidence.js";
 import { compactReference, shortName } from "./measurementDisplay.js";
 import type {
   ComparisonCheck,
@@ -125,6 +125,7 @@ function bars(drafts: Map<string, BarDraft>): ParityCell[] {
 export function parityChecks(method: ComparisonMethod, sdk = false): ParityChecks {
   const category = method.validation?.category ?? null;
   const nonReplayable = category === "nonreplayable_reference";
+  const nativeOnly = nonReplayable || category === "original";
   const referenceCounts = emptyCounts();
   const referenceNames = new Set<string>();
   const unmatchedReferences = new Set<string>();
@@ -159,25 +160,22 @@ export function parityChecks(method: ComparisonMethod, sdk = false): ParityCheck
         continue;
       }
       if (!isDefaultBinding(row) && row.bindingRoute !== "rust_dynamic") continue;
-      const check = primary.length && row.nativeCheck && row.nativeCheck !== "unavailable"
-        ? { basis: "native", outcome: row.nativeCheck }
-        : row.bindingConformance;
-      if (!check || check.outcome === "unavailable") continue;
+      const check = bindingComparison(scenario, row, nativeOnly, sdk);
+      if (!check?.outcome) continue;
       const rust = row.bindingRoute === "rust_linked" || row.bindingRoute === "rust_dynamic";
       const fallback = nativeBindings.find(([, language]) => language === row.language)?.[0];
       const key = rust ? "rust" : row.bindingRoute ?? fallback ?? identity(row);
-      const basis = rust ? `${check.basis} (${row.bindingRoute === "rust_linked" ? "linked" : "dynamic"})` : check.basis;
+      const target = check.comparator === scenario.reference ? "reference" : sdk ? "portable Methods pipeline" : "C++";
+      const basis = rust ? `${target} (${row.bindingRoute === "rust_linked" ? "linked" : "dynamic"})` : target;
       record(bindings, row, basis, check.outcome, { key, name: rust ? "Rust" : row.language });
     }
-    for (const row of sdk ? primary : []) {
-      if (implementationType(row) !== "binding") continue;
+    for (const row of scenario.native && (sdk || scenario.native.primaryBinding) ? [scenario.native] : []) {
       const language = row.language === "JavaScript" ? "WASM" : row.language;
       const route = nativeBindings.find(([, name]) => name === language)?.[0];
-      const check = row.bindingConformance?.outcome ?? row.nativeCheck;
-      if (route && check) record(bindings, row, row.bindingConformance?.basis ?? "portable Methods pipeline",
-        check, { key: route, name: language });
+      const check = bindingComparison(scenario, row, nativeOnly, sdk);
+      if (route && check?.outcome) record(bindings, row, "reference", check.outcome, { key: route, name: language });
     }
-    const againstNative = !scenario.reference || nonReplayable;
+    const againstNative = !scenario.reference || nativeOnly || (sdk && scenario.reference.standaloneControl);
     for (const row of scenario.libraries) {
       record(
         thirdParty,

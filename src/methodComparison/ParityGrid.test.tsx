@@ -123,7 +123,7 @@ describe("parityChecks", () => {
     expect(strip.reference.summary).toContain("1 informational");
   });
 
-  it("distinguishes SDK reference agreement from conformance of the pipeline binding", () => {
+  it("qualifies each SDK binding that agrees with the independent reference", () => {
     const reference = row("ref", "Python");
     const strip = parityChecks(method([
       { reference, native: row("Python SDK", "Python", { referenceCheck: "pass" }) },
@@ -132,7 +132,7 @@ describe("parityChecks", () => {
     ]), true);
     expect(strip.reference.status).toBe("pass");
     expect(strip.bindings.map(bar => [bar.key, bar.status])).toEqual([
-      ["python", "pending"], ["r", "pending"], ["js_wasm", "pass"], ["octave", "pending"], ["rust", "pending"],
+      ["python", "pass"], ["r", "pending"], ["js_wasm", "pass"], ["octave", "pending"], ["rust", "pending"],
     ]);
   });
 
@@ -155,7 +155,7 @@ describe("parityChecks", () => {
     }]));
     expect(strip.reference.status).toBe("pending");
     expect(strip.reference.summary).toContain("1 not recorded");
-    expect(strip.bindings.every(bar => bar.status === "pending")).toBe(true);
+    expect(strip.bindings.find(bar => bar.key === "python")?.status).toBe("fail");
   });
 
   it("keeps the native reference verdict scoped to scenarios on the C++ route", () => {
@@ -168,13 +168,13 @@ describe("parityChecks", () => {
     expect(strip.reference.summary).not.toContain("registry");
   });
 
-  it("groups host operations under the default binding and keeps CPU builds separate", () => {
+  it("keeps conformance-only tests pending and groups measured comparisons by binding", () => {
     const conformance = { basis: "portable n4m via Python", outcome: "pass" as const };
     const strip = parityChecks(method([{
       native: row("Scalar", "C++"),
       variants: [
         row("Methods R · Fit", "R", { bindingRoute: "r", bindingConformance: conformance }),
-        row("Methods R · Replay", "R", { bindingRoute: "r", bindingConformance: conformance }),
+        row("Methods R · Replay", "R", { bindingRoute: "r", nativeCheck: "pass" }),
         row("Methods Rust · linked", "Rust", { bindingRoute: "rust_linked", bindingConformance: conformance }),
         row("Methods Rust · dynamic", "Rust", { bindingRoute: "rust_dynamic", nativeCheck: "pass" }),
         row("Methods Octave", "Octave", { bindingRoute: "octave", nativeCheck: "unavailable" }),
@@ -182,8 +182,8 @@ describe("parityChecks", () => {
       ],
     }]));
     expect(strip.bindings.map(bar => bar.key)).toEqual(["python", "r", "js_wasm", "octave", "rust"]);
-    expect(strip.bindings[1]?.summary).toContain("portable n4m via Python: passed (2 passed)");
-    expect(strip.bindings[4]?.summary).toMatch(/linked.*dynamic.*2 passed/);
+    expect(strip.bindings[1]?.summary).toContain("R vs C++: passed (1 passed)");
+    expect(strip.bindings[4]?.summary).toContain("Rust vs C++ (dynamic): passed (1 passed)");
     expect(strip.variants).toHaveLength(1);
     const html = renderToStaticMarkup(<ParityGrid strip={strip} />);
     expect(html).toContain("Octave: check pending");
@@ -239,7 +239,7 @@ describe("ParityGrid", () => {
     for (const text of [
       ">Bindings</span>",
       "n4mc-parity-ref is-pass",
-      "Python vs native: passed",
+      "Python vs C++: passed",
     ])
       expect(html).toContain(text);
     expect(html).not.toContain(" ms");

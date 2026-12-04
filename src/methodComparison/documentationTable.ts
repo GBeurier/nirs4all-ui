@@ -1,6 +1,7 @@
 import { compactReference, languageIcons, pairedSpeed, referenceName, shortName } from "./measurementDisplay.js";
 /** Static scientific table for documentation hosts. All measures and checks come from the owner. */
 import {
+  bindingComparison,
   comparatorRows,
   comparisonBasis,
   implementationType,
@@ -152,7 +153,7 @@ function parityTiming(
   return `<td class="n4-ledger-num">${elapsed}${time}</td>`;
 }
 
-export function comparisonRows(scenario: ComparisonScenario, nonReplayable = false) {
+export function comparisonRows(scenario: ComparisonScenario, nonReplayable = false, sdk = false) {
   const basis = comparisonBasis(scenario);
   return comparatorRows(scenario).map(({ role, measurement: row }) => {
     const direct = row.executionRoute === "native_c_abi";
@@ -162,6 +163,12 @@ export function comparisonRows(scenario: ComparisonScenario, nonReplayable = fal
       : role === "native" && row.primaryBinding ? "Binding"
       : role === "variant" ? implementationType(row) === "build" ? "Native variant" : "Binding"
       : role === "library" ? "Third-party" : roleTitles[role];
+    if (label === "Binding" || label === "Python registry") {
+      const compared = bindingComparison(scenario, row, nonReplayable, sdk);
+      const conformance = !compared && scenario.native && scenario.native !== row && row.nativeDelta;
+      return { role, row, label, comparator: compared?.comparator ?? (conformance ? scenario.native : undefined),
+        outcome: compared?.outcome, difference: compared?.difference ?? (conformance || undefined) };
+    }
     const againstNative = (role === "variant" && !row.primaryBinding && !direct
       && (scenario.native || !row.referenceCheck)) || (role === "library" && nonReplayable);
     let gate = againstNative ? scenario.native && "nativeCheck" : basis?.gate;
