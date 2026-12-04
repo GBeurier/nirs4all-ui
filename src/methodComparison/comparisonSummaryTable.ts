@@ -18,6 +18,7 @@ interface SummaryRow {
   timeChange: Map<string, Series>;
   isBaseline: boolean;
   checked: Record<ComparisonCheck, number>;
+  reviewedLimits: string[];
 }
 
 const roles = ["Reference", "Native", "Native C++", "Native C++ · C ABI", "Third-party", "Binding", "Native variant", "Python registry"];
@@ -43,12 +44,13 @@ export function summarizeComparisons(scenarios: readonly ComparisonScenario[], n
       if (label === "Binding" && !isDefaultBinding(row)) continue;
       const bindingRoute = label === "Binding" ? row.bindingRoute : undefined;
       const key = JSON.stringify([label, bindingRoute ?? identity(row)]);
-      const group = results.get(key) ?? {
+      const group: SummaryRow = results.get(key) ?? {
         role: label, row, delta: new Map(), score: new Map(), time: new Map(), timeChange: new Map(), isBaseline: false,
-        checked: { pass: 0, fail: 0, informational: 0, unavailable: 0 },
+        checked: { pass: 0, fail: 0, informational: 0, unavailable: 0 }, reviewedLimits: [],
       };
       const recorded = outcome ?? (row.status === "pass" ? "pass" : row.status === "fail" || row.status === "failure" ? "fail" : undefined);
       if (recorded) group.checked[recorded]++;
+      if (role === "native" && recorded === "fail" && scenario.reviewedLimit) group.reviewedLimits.push(scenario.reviewedLimit);
       if (row === timingBaseline) group.isBaseline = true;
       if (comparator && difference) {
         const name = comparator.implementationName ?? comparator.name;
@@ -87,17 +89,18 @@ function statistics(groups: Map<string, Series>, unit = ""): string {
     + (unit === " ms" ? "" : `<small>${escapeHtml(series.label)}</small>`);
 }
 
-function status(row: SummaryRow, executionMode: "native" | "n4a") {
+function status(row: SummaryRow) {
   if (row.role === "Reference") return '<span class="n4-summary-state">Reference</span>';
   if (row.row.status === "Run not recorded") return '<span class="n4-summary-state is-pending">Run not recorded</span>';
   const { pass, fail, informational, unavailable } = row.checked;
   const externalWarning = informational > 0 && row.row.externalWarning;
-  const note = [pass && `${pass} passed`, fail && `${fail} failed`, informational && `${informational} ${externalWarning ? "external comparisons" : "with caveats"}`, unavailable && `${unavailable} unavailable`].filter(Boolean).join(" · ");
+  const note = [pass && `${pass} passed`, fail && `${fail} outside tolerance`, informational && `${informational} ${externalWarning ? "external warnings" : "limited comparisons"}`, unavailable && `${unavailable} unavailable`].filter(Boolean).join(" · ");
   if (row.isBaseline && !note) return '<span class="n4-summary-state">Reference</span>';
-  const caveat = informational > 0 && (executionMode === "native" || pass === 0);
-  const word = fail ? "Failed" : caveat ? "Caveat" : unavailable ? "Incomplete" : pass ? "Passed" : "Pending";
-  const caption = word === "Caveat" && externalWarning ? "External warning" : word;
-  return `<span class="n4-summary-state is-${word.toLowerCase()}" title="${escapeHtml((externalWarning && row.row.note) || note || caption)}">${caption}</span>`
+  const partial = pass > 0 && fail > 0 && fail === row.reviewedLimits.length;
+  const word = partial ? "Partial" : fail ? "Failed" : unavailable ? "Incomplete" : pass ? "Passed" : informational ? "Limited" : "Pending";
+  const caption = partial ? "Partially validated" : word === "Limited" && externalWarning ? "External warning" : word;
+  const explanation = [...new Set(row.reviewedLimits), row.row.note, note].filter(Boolean).join(" · ");
+  return `<span class="n4-summary-state is-${word.toLowerCase()}" title="${escapeHtml(explanation || caption)}">${caption}</span>`
     + (note ? `<small>${note}</small>` : "");
 }
 
@@ -108,7 +111,7 @@ export function renderComparisonSummary(scenarios: readonly ComparisonScenario[]
     rows.splice(rows.filter(entry => entry.role === "Reference").length, 0, {
       role: "Native C++", row: { name: "n4m", language: "C++", status: "Run not recorded" },
       delta: new Map(), score: new Map(), time: new Map(), timeChange: new Map(), isBaseline: false,
-      checked: { pass: 0, fail: 0, informational: 0, unavailable: 0 },
+      checked: { pass: 0, fail: 0, informational: 0, unavailable: 0 }, reviewedLimits: [],
     });
   }
   const hardware = rows.flatMap(row => [...row.time.values()].map(series => series.hardware!));
@@ -125,6 +128,6 @@ export function renderComparisonSummary(scenarios: readonly ComparisonScenario[]
       <th scope="row">${implementationIdentity(name, entry.row, entry.role === "Reference")}<small class="n4-summary-role">${executionMode === "n4a" && entry.role === "Native" ? "Methods SDK" : entry.role}</small></th>
       <td class="n4-ledger-num">${statistics(entry.delta)}</td><td class="n4-ledger-num">${statistics(entry.score)}</td>
       <td class="n4-ledger-num">${statistics(entry.time, " ms")}</td><td class="n4-ledger-num">${timeChange}</td>
-      <td>${status(entry, executionMode)}</td></tr>`;
+      <td>${status(entry)}</td></tr>`;
     }).join("")}</tbody></table></div></div>`;
 }

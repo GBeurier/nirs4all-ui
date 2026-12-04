@@ -17,7 +17,7 @@ import type {
 const outcomes = {
   pass: ["✓", "Pass"],
   fail: ["×", "Fail"],
-  informational: ["≈", "Info"],
+  informational: ["≈", "Limited"],
   unavailable: ["–", "Unavailable"],
 } as const;
 
@@ -162,8 +162,8 @@ export function comparisonRows(scenario: ComparisonScenario, nonReplayable = fal
       : role === "native" && row.primaryBinding ? "Binding"
       : role === "variant" ? implementationType(row) === "build" ? "Native variant" : "Binding"
       : role === "library" ? "Third-party" : roleTitles[role];
-    const againstNative = (role === "variant" && !row.primaryBinding && !direct)
-      || (role === "library" && nonReplayable);
+    const againstNative = (role === "variant" && !row.primaryBinding && !direct
+      && (scenario.native || !row.referenceCheck)) || (role === "library" && nonReplayable);
     let gate = againstNative ? scenario.native && "nativeCheck" : basis?.gate;
     let comparator = againstNative ? scenario.native : basis?.row;
     if (row.diagnosticDelta && !row.referenceDelta && !row.nativeDelta) {
@@ -218,6 +218,7 @@ export function renderMethodTable(
         <td class="n4-ledger-num">${measured(difference)}</td><td>—</td><td>—</td><td>Exploratory</td></tr>`;
     });
     const notes = [
+      scenario.reviewedLimit,
       scenario.seed != null ? `Dataset seed ${scenario.seed}` : "",
       scenario.algorithmSeed != null ? `Algorithm seed ${scenario.algorithmSeed}${scenario.seedPolicy === "fixed" ? " (fixed)" : ""}` : "",
       scenario.basisNote,

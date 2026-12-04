@@ -593,7 +593,7 @@
 .n4-summary-state { font-size: 11px; font-weight: 650; }
 .n4-summary-state.is-passed, .n4-replay .is-pass { color: #006858; }
 .n4-summary-state.is-failed, .n4-replay .is-fail { color: #a22d3d; }
-.n4-summary-state.is-caveat { color: #83530a; }
+.n4-summary-state.is-limited, .n4-summary-state.is-partial { color: #83530a; }
 .n4-summary-state.is-incomplete, .n4-summary-state.is-pending { color: #526977; }
 .n4mc-quick .n4-comparison-overview .n4-ledger-scroll { max-height: min(52vh, 480px); }
 .n4-comparison-summary thead { position: sticky; top: 0; z-index: 1; }

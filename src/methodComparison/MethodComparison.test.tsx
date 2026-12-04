@@ -78,7 +78,7 @@ describe("MethodComparison", () => {
     expect(html.match(/data-algo=/g)).toHaveLength(60);
     expect(html).not.toContain("Catalog pages");
     expect(html).toContain('aria-label="Parity icon legend"');
-    for (const label of ["Agrees within tolerance", "Diverges", "Scientific caveat", "Check pending", "Original method", "Reference missing"])
+    for (const label of ["Agrees within tolerance", "Diverges", "Limited comparison", "Check pending", "Original method", "Reference missing"])
       expect(html).toContain(label);
     expect(html).toContain('class="n4mc-mode-prompt" aria-hidden="true"><svg');
     expect(html).toContain('class="n4mc-mode-logo" aria-hidden="true"');

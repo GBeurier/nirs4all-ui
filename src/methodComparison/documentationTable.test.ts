@@ -113,7 +113,7 @@ describe("renderComparisonSummary", () => {
     second.native!.referenceCheck = "fail";
     const native = renderComparisonSummary([first, second]).split('data-implementation="Portable"')[1]!.split("</tr>")[0];
     expect(native).toContain("n = 1 · 1 other group");
-    expect(native).toContain("1 passed · 1 failed");
+    expect(native).toContain("1 passed · 1 outside tolerance");
     expect(native).not.toContain("Sample variance");
   });
 

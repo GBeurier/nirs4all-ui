@@ -132,7 +132,7 @@ export function MethodCard({ evidence, accent, onOpen, onPreview }: MethodCardPr
   const checkSummary = checks.length ? [
     `${checks.filter(check => check.status === "pass").length} passed`,
     `${checks.filter(check => check.status === "fail").length} failed`,
-    `${checks.filter(check => check.status === "nuance").length} with caveats`,
+    `${checks.filter(check => check.status === "nuance").length} limited comparisons`,
     `${checks.filter(check => check.status === "pending").length} pending`,
   ].join(", ") : "No additional comparisons recorded.";
 
@@ -250,7 +250,7 @@ export function MethodCard({ evidence, accent, onOpen, onPreview }: MethodCardPr
         </p>
       )}
       {sdkCaveats > 0 && <p className="n4mc-card-warn" title="These SDK comparisons explored a different scientific protocol.">
-        <span aria-hidden="true">⚠ </span>{countText(sdkCaveats, "scientific caveat")}
+        <span aria-hidden="true">⚠ </span>{countText(sdkCaveats, "limited comparison")}
       </p>}
     </article>
   );

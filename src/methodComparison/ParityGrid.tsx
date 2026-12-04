@@ -249,7 +249,7 @@ const parityLabels = {
   pass: "Agrees within tolerance",
   fail: "Diverges",
   partial: "Partially validated",
-  nuance: "Scientific caveat",
+  nuance: "Limited comparison",
   pending: "Check pending",
   original: "Original method",
   missing: "Reference missing",
@@ -294,7 +294,7 @@ export function ParityLegend() {
           <div><dt>Bindings</dt><dd>Native bindings appear in this order: Python, R, WASM, Octave, Rust. Rust groups both linkage modes. Check details show the scope of each run.</dd></div>
           <div><dt>Variants</dt><dd>Compute variants against the portable native build.</dd></div>
           <div><dt>Third party</dt><dd>Each alternative library against the reference, or against native Methods when a comparable reference is unavailable.</dd></div>
-          <div><dt>Scientific caveat</dt><dd>An explicitly limited comparison, such as a reference with an inaccessible random state.</dd></div>
+          <div><dt>Limited comparison</dt><dd>The protocols differ or the comparison has no compatible acceptance rule.</dd></div>
         </dl>
       </details>
     </div>
