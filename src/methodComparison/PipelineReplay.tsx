@@ -16,6 +16,7 @@ export interface ReplayObservation {
 
 export interface ReplayResult {
   label: string;
+  executionLabel?: string;
   observations: ReplayObservation[];
   rmse?: number;
   referenceRmse?: number;
@@ -40,7 +41,7 @@ export interface PipelineReplayProps {
 
 const views = {
   prediction: "Predicted vs observed",
-  residual: "WASM residuals",
+  residual: "Tested run residuals",
   reference: "Reference residuals",
   difference: "Difference in residuals",
 } as const;
@@ -49,6 +50,8 @@ const fmt = (value: number | undefined) => value === undefined ? "—" : compact
 
 function ReplayDiagnostics({ result }: { result: ReplayResult }) {
   const [picked, setPicked] = useState<keyof typeof views>("residual");
+  const execution = result.executionLabel ?? "Tested run";
+  const chartLabels = { ...views, residual: `${execution} residuals` };
   const data = result.observations;
   const observed = data.some(row => row.observed !== undefined);
   const compared = data.some(row => row.reference !== undefined);
@@ -64,11 +67,11 @@ function ReplayDiagnostics({ result }: { result: ReplayResult }) {
       <div><h2>{result.label}</h2><small>{data.length} evaluation {data.length === 1 ? "sample" : "samples"}</small></div>
       {available.length > 0 && <label>Chart <select aria-label="Diagnostic chart" value={view}
         onChange={event => setPicked(event.target.value as keyof typeof views)}>
-        {available.map(key => <option key={key} value={key}>{views[key as keyof typeof views]}</option>)}
+        {available.map(key => <option key={key} value={key}>{chartLabels[key as keyof typeof views]}</option>)}
       </select></label>}
     </header>
     {(result.rmse !== undefined || result.comparisons?.length) && <dl className="n4-replay-metrics">
-      {result.rmse !== undefined && <div><dt>WASM RMSE</dt><dd>{fmt(result.rmse)}</dd></div>}
+      {result.rmse !== undefined && <div><dt>{execution} RMSE</dt><dd>{fmt(result.rmse)}</dd></div>}
       {result.referenceRmse !== undefined && <div><dt>Reference RMSE</dt><dd>{fmt(result.referenceRmse)}</dd></div>}
       {result.rmseDifference !== undefined && <div><dt>Δ RMSE</dt><dd>{fmt(result.rmseDifference)}</dd></div>}
       {result.comparisons?.map(item => <div key={item.label} title={item.passed ? "Within tolerance" : "Outside tolerance"}>
@@ -78,18 +81,18 @@ function ReplayDiagnostics({ result }: { result: ReplayResult }) {
     </dl>}
     {observed && <figure className="n4-replay-chart">
       {view === "prediction" ? <PredictionScatter width={600} height={280} points={data.flatMap(row => row.observed === undefined ? [] : [{ actual: row.observed, predicted: row.prediction }])} />
-        : <ResidualPlot width={600} height={260} sigmaBand={view !== "difference"} title={views[view]}
-          xLabel={view === "reference" ? "Reference prediction" : "WASM prediction"}
+        : <ResidualPlot width={600} height={260} sigmaBand={view !== "difference"} title={chartLabels[view]}
+          xLabel={view === "reference" ? "Reference prediction" : `${execution} prediction`}
           yLabel={view === "difference" ? `Δ residual${exponent === 0 ? "" : ` (×10^${exponent})`}` : "Observed − predicted"}
           points={data.flatMap(row => {
             const residual = view === "difference" ? row.residualDifference : view === "reference" ? row.referenceResidual : row.residual;
             return residual === undefined ? [] : [{ predicted: view === "reference" ? row.reference ?? NaN : row.prediction,
               residual: view === "difference" ? residual / differenceScale : residual }];
           })} />}
-      <figcaption>{view === "difference" ? "A positive value means the WASM residual is larger than the reference residual." : views[view]}</figcaption>
+      <figcaption>{view === "difference" ? `A positive value means the ${execution} residual is larger than the reference residual.` : chartLabels[view]}</figcaption>
     </figure>}
     <ChartDataTable locale="en" caption="Predictions and residuals by sample"
-      columns={["Sample", "Observed", "WASM prediction", "Reference prediction", "WASM residual", "Reference residual", "Δ residual"]}
+      columns={["Sample", "Observed", `${execution} prediction`, "Reference prediction", `${execution} residual`, "Reference residual", "Δ residual"]}
       rows={values} open={!observed} />
   </section>;
 }
