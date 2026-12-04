@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { ComparisonSummary } from "./ComparisonSummary.js";
 import { MethodComparison } from "./MethodComparison.js";
 import type { ComparisonMethod, ComparisonScenario } from "./types.js";
 
@@ -39,6 +40,19 @@ const methods: ComparisonMethod[] = [
   },
 ];
 describe("MethodComparison", () => {
+  it("offers both measured modes with a single results table on the method page", () => {
+    const method = { ...methods[0]!, pipelineScenarios: [{
+      ...methods[0]!.scenarios[0]!,
+      native: { name: "SDK run", language: "Python", status: "Qualified" },
+    }] };
+    const html = renderToStaticMarkup(<ComparisonSummary method={method} />);
+    expect(html.match(/type="radio"/g)).toHaveLength(2);
+    expect(html.match(/<table/g)).toHaveLength(1);
+    const sdk = renderToStaticMarkup(<ComparisonSummary method={method} executionMode="n4a" />);
+    expect(sdk).toContain("SDK run");
+    expect(sdk).not.toContain('data-implementation="Scalar"');
+  });
+
   it("displays all comparison groups, including exact zeros and absent measurements", () => {
     const html = renderToStaticMarkup(
       <MethodComparison

@@ -150,7 +150,7 @@ export function QuickView({
           ×
         </button>
       </div>
-      <ComparisonSummary key={method.id} method={method} />
+      <ComparisonSummary key={method.id} method={method} executionMode="native" />
     </dialog>
   );
 }

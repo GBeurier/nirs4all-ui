@@ -575,6 +575,23 @@
   font: 12px/1.35 system-ui, sans-serif;
 }
 .n4-comparison-controls label { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.n4-comparison-modes {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid #d5e0e5;
+  border-radius: 7px;
+  background: #f3f6f7;
+}
+.n4-comparison-modes label { position: relative; cursor: pointer; }
+.n4-comparison-modes input { position: absolute; opacity: 0; }
+.n4-comparison-modes span { padding: 4px 8px; border-radius: 4px; white-space: nowrap; }
+.n4-comparison-modes input:checked + span {
+  background: #fff;
+  color: #09574e;
+  box-shadow: 0 0 0 1px #b7d4cb;
+  font-weight: 700;
+}
+.n4-comparison-modes input:focus-visible + span { outline: 2px solid #08786d; outline-offset: 1px; }
 .n4-comparison-controls select { max-width: min(440px, 70vw); }
 .n4-comparison-controls select, .n4-replay select, .n4-replay button, .n4-replay-import {
   border: 1px solid #d5e0e5;
