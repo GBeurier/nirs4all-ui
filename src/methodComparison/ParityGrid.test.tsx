@@ -260,6 +260,8 @@ describe("ParityGrid", () => {
     expect(html).toContain(">Variants</span>");
     expect(html).toContain(">Bindings</span>");
     expect(html).toContain("Python: pipeline comparison not recorded");
+    expect(html).toContain("BLAS (Python) vs portable build: passed");
+    expect(html.indexOf(">Variants</span>")).toBeLessThan(html.indexOf("BLAS (Python) vs portable build"));
     const bindingOnly = renderToStaticMarkup(<ParityGrid strip={parityChecks(method([{}]), true)} />);
     expect(bindingOnly).not.toContain(">Third party</span>");
     expect(bindingOnly).not.toContain(">Variants</span>");

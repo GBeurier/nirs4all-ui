@@ -203,9 +203,13 @@ describe("MethodComparison", () => {
       <MethodComparison methods={[{ ...method, scenarios: [{ ...scenario, reference }] }]}
         selection={{ method: "", scenario: "", metric: "delta" }} onSelect={() => {}} />,
     );
-    expect(html).toContain('><span>multiblock</span><b>mbpls</b></span>');
+    expect(html).toContain('><span>multiblock</span></span><b>mbpls</b></span>');
     expect(html).toContain('data-lang="r" role="img" aria-label="R"');
     expect(html).toContain(`<strong>R · ${note}</strong>`);
+    // The difference is measured inside the reference frame, labelled for assistive technology only.
+    const frame = html.slice(html.indexOf('class="n4mc-reference-frame"'), html.indexOf('class="n4mc-card-results"'));
+    expect(frame).toContain('<span class="n4mc-sr">Difference </span>0</span>');
+    expect(frame).toContain('class="n4mc-reference-help"');
   });
 
   it("shows a binding difference, keeps the score in the details, and places AOM last", () => {

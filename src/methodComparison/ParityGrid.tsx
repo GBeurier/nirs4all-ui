@@ -155,7 +155,7 @@ export function parityChecks(method: ComparisonMethod, sdk = false): ParityCheck
     for (const row of scenario.variants) {
       if (primary.includes(row)) continue;
       if (implementationType(row) === "build") {
-        if (row.nativeCheck && row.nativeCheck !== "unavailable") record(variants, row, "native", row.nativeCheck);
+        if (row.nativeCheck && row.nativeCheck !== "unavailable") record(variants, row, "portable build", row.nativeCheck);
         continue;
       }
       if (!isDefaultBinding(row) && row.bindingRoute !== "rust_dynamic") continue;
@@ -313,7 +313,7 @@ export function ParityLegend() {
         <dl>
           <div><dt>Reference</dt><dd>The reference frame shows agreement with the external implementation.</dd></div>
           <div><dt>Bindings</dt><dd>Native bindings appear in this order: Python, R, WASM, Octave, Rust. Rust groups both linkage modes. Check details show the scope of each run.</dd></div>
-          <div><dt>Variants</dt><dd>Compute variants against the portable native build.</dd></div>
+          <div><dt>Variants</dt><dd>Compute variants against the portable build of the same execution mode: native C++ or the nirs4all pipeline.</dd></div>
           <div><dt>Third party</dt><dd>Each alternative library against the reference, or against native Methods when a comparable reference is unavailable.</dd></div>
           <div><dt>Limited comparison</dt><dd>The protocols differ or the comparison has no compatible acceptance rule.</dd></div>
         </dl>
@@ -337,14 +337,14 @@ function CheckGroup({
     : items;
   return (
     <span className="n4mc-parity-group" data-check-group={label}>
+      <span className="n4mc-parity-label" aria-hidden="true">
+        {label}
+      </span>
       <span className="n4mc-parity-track" aria-hidden="true">
         {visible.map((bar) => <ReferenceSymbol key={bar.key} mark={bar.status} title={bar.summary} />)}
         {items.length > visible.length && (
           <span className="n4mc-parity-more" title="More checks in the comparison table">+{items.length - visible.length}</span>
         )}
-      </span>
-      <span className="n4mc-parity-label" aria-hidden="true">
-        {label}
       </span>
       <span className="n4mc-sr">
         {`${description}: ${items.map((bar) => bar.summary).join("; ")}.`}
@@ -367,7 +367,7 @@ export function ParityGrid({ strip }: { strip: ParityChecks }) {
       />}
       {strip.variants.length > 0 && <CheckGroup
         label="Variants"
-        description="Native compute variants"
+        description="Compute variants"
         items={strip.variants}
       />}
       {strip.thirdParty.length > 0 && <CheckGroup
