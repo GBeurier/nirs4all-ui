@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { renderMethodTable } from "./documentationTable.js";
 import { renderComparisonSummary } from "./comparisonSummaryTable.js";
-import type { ComparisonMeasurement, ComparisonScenario } from "./types.js";
+import type { CanonicalReference, ComparisonMeasurement, ComparisonScenario } from "./types.js";
 
 const reference: ComparisonMeasurement = {
   name: "R::pls",
@@ -134,13 +134,20 @@ describe("renderComparisonSummary", () => {
     expect(portable).not.toContain("pipeline host");
   });
 
-  it("uses the measured native C++ row at 0% when there is no reference", () => {
+  it("uses the measured native C++ row at 0% when another row was timed against it", () => {
     const work = scenario("tall", 0);
     delete work.reference;
+    work.libraries = [{ name: "ikpls", language: "Python", status: "measured", milliseconds: 4,
+      timingScope: "loaded fit and predict", statistic: "median" }];
     const html = renderComparisonSummary([work]);
     expect(html).toContain("Native C++");
     expect(html).toContain('title="Timing baseline for this comparison">0%</span>');
     expect(html).not.toContain("Run not recorded");
+    // A baseline that nothing was timed against has no change to report.
+    delete work.libraries[0]!.milliseconds;
+    const alone = renderComparisonSummary([work]);
+    expect(alone).not.toContain('title="Timing baseline for this comparison"');
+    expect(renderMethodTable([work])).not.toContain(">0%<");
     delete work.native;
     const withoutNative = renderComparisonSummary([work]);
     expect(withoutNative).toContain("Run not recorded");
@@ -197,5 +204,129 @@ describe("renderComparisonSummary", () => {
     expect(html).toContain(">Python registry</small>");
     expect(html).toContain(">3.0e-9</span>");
     expect(html).toContain("Run not recorded");
+  });
+});
+
+describe("measured comparators when the canonical reference was not run", () => {
+  const astropy: ComparisonMeasurement = {
+    name: "astropy.units.spectral", implementationName: "astropy", language: "Python",
+    symbol: "astropy.units.spectral", version: "8.0.3", status: "Reference",
+  };
+  const canonical: CanonicalReference = { kind: "external", measurement: astropy };
+  const control: ComparisonMeasurement = {
+    name: "astropy.units.spectral + spectral_density", language: "Python",
+    symbol: "astropy.units.spectral + spectral_density", version: "8.0.3", status: "measured",
+    analyticalControl: true, milliseconds: 0.3, statistic: "median",
+  };
+  const cpp: ComparisonMeasurement = {
+    name: "n4m", language: "C++", symbol: "n4m_estimator_fit + n4m_estimator_transform", version: "1.6.0+abi.2.26.0",
+    status: "pass", executionRoute: "native_c_abi", referenceCheck: "pass",
+    referenceDelta: { value: 2.5e-13, metric: "max. absolute error" },
+    milliseconds: 0.05, timingScope: "Native fit and transform", statistic: "median",
+  };
+  const axis: ComparisonMeasurement = {
+    name: "n4m · axis", language: "C++", symbol: cpp.symbol!, version: cpp.version!, status: "pass",
+    executionRoute: "native_c_abi", referenceCheck: "pass",
+    referenceDelta: { value: 4e-16, metric: "max. absolute error" },
+  };
+  const binding: ComparisonMeasurement = {
+    name: "Methods Python · output", implementationName: "Methods Python", language: "Python", version: "1.6.0+abi.2.26.0",
+    status: "pass", implementationType: "binding", bindingRoute: "python", nativeCheck: "pass",
+    nativeDelta: { value: 0, metric: "max. absolute error" },
+  };
+  const direct: ComparisonScenario = {
+    id: "density-true", label: "density-True", hardware: { source: "local", cpu: "Lab CPU" },
+    reference: control, native: cpp, variants: [axis, binding], libraries: [],
+  };
+  const cell = (html: string, name: string) => html.split(`data-implementation="${name}"`)[1]!.split("</tr>")[0]!;
+
+  it("shows the control, binding and output checks that were recorded without a canonical operand", () => {
+    const html = renderMethodTable([direct], "detail", "delta", false, canonical);
+    expect(html).not.toContain("Native variant");
+    expect(html).toContain(">Native C++ output<");
+    expect(html).not.toContain("Comparison not recorded");
+    const run = cell(html, "n4m");
+    expect(run).toContain("<b>astropy · spectral + spectral_density</b>");
+    expect(run).toContain('title="2.5e-13 max. absolute error"');
+    expect(run).toContain('aria-label="Pass"');
+    expect(cell(html, "n4m · axis")).toContain('title="4e-16 max. absolute error"');
+    const python = cell(html, "Methods Python · output");
+    expect(python).toContain("<b>n4m</b><small>C++ · 1.6.0</small>");
+    expect(python).toContain('title="0 max. absolute error">0<');
+    expect(python).toContain('aria-label="Pass"');
+    const independent = cell(html, "astropy.units.spectral + spectral_density");
+    expect(independent).toContain(">Scientific control<");
+    expect(independent).toContain('aria-label="Control"');
+  });
+
+  it("names the actual comparator of a recorded check in the summary and keeps the card for canonical edges", () => {
+    const html = renderComparisonSummary([direct], false, "native", canonical);
+    expect(cell(html, "n4m")).toContain("max. absolute error · vs astropy · spectral + spectral_density");
+    expect(cell(html, "n4m")).not.toContain("· vs astropy<");
+    expect(cell(html, "n4m")).toContain("Checked 1 vs astropy · spectral + spectral_density");
+    expect(cell(html, "Methods Python")).toContain("max. absolute error · vs n4m C++");
+    expect(cell(html, "Methods Python")).toContain(">0</span>");
+    expect(html).not.toContain(">0.0<");
+    expect(cell(html, "astropy.units.spectral + spectral_density")).toContain(">Control</span>");
+    expect(cell(html, "astropy.units.spectral + spectral_density")).not.toContain(">Pending<");
+  });
+
+  it("preserves the canonical baseline and its edges when the operand was run", () => {
+    const run: ComparisonScenario = { ...direct, id: "density-false", canonicalReferenceOperand: "reference",
+      reference: { ...astropy, canonicalImplementation: true, status: "measured", milliseconds: 0.01, statistic: "median" } };
+    const detail = renderMethodTable([run], "detail", "delta", false, canonical);
+    expect(cell(detail, "astropy.units.spectral")).toContain("role-reference");
+    expect(cell(detail, "astropy.units.spectral")).toContain('aria-label="Reference"');
+    const summary = renderComparisonSummary([run], false, "native", canonical);
+    expect(cell(summary, "n4m")).toContain("max. absolute error · vs astropy<");
+    // A binding with only a native check keeps its own comparator.
+    expect(cell(summary, "Methods Python")).toContain("· vs n4m C++");
+    // Nothing was timed against the reference, so it has no 0% change.
+    expect(summary).not.toContain("Timing baseline for this comparison");
+  });
+
+  it("does not promote an unrelated third-party reference to a measured comparator", () => {
+    const alternative: ComparisonMeasurement = { name: "pls", language: "R", symbol: "pls::plsr", version: "2.8", status: "measured" };
+    const html = renderMethodTable([{ ...direct, reference: alternative }], "detail", "delta", false, canonical);
+    expect(cell(html, "n4m")).toContain("Comparison not recorded");
+    expect(cell(html, "n4m")).not.toContain("2.5e-13");
+    // The binding is still compared with the C++ run it was measured against.
+    expect(cell(html, "Methods Python · output")).toContain('aria-label="Pass"');
+  });
+
+  it("keeps the product name of a binding and the callable symbol in its tooltip", () => {
+    const octave: ComparisonMeasurement = {
+      name: "Octave MEX via DAG-ML", language: "Octave", version: "1.6.0+abi.2.26.0", status: "measured",
+      symbol: "preprocessing.resampling.axis_unit_conversion → models.regularized.ridge",
+      implementationType: "binding", bindingRoute: "octave", nativeCheck: "pass",
+      nativeDelta: { value: 0, metric: "Max absolute spectral difference" },
+    };
+    const html = renderComparisonSummary([{ ...direct, variants: [octave] }], false, "n4a", canonical);
+    expect(html).toContain("<b>Octave MEX via DAG-ML</b>");
+    expect(html).toContain("→ models.regularized.ridge · Octave");
+    expect(html).not.toContain("<b>preprocessing");
+  });
+
+  it("shows a binding's diagnostic check against the independent witness it was recorded with", () => {
+    const witness: ComparisonMeasurement = { name: "SciPy distances with independent maximin folds", language: "Python",
+      version: "NumPy 1.26.4, scipy 1.11.4", status: "Executed witness" };
+    const mismatches: ComparisonMeasurement = {
+      name: "Methods Python · test index mismatches", implementationName: "Methods Python", language: "Python",
+      status: "pass", implementationType: "binding", bindingRoute: "python", primaryBinding: true,
+      diagnosticCheck: "informational", diagnosticDelta: { value: 0, metric: "test index mismatches", tolerance: 0, acceptance: "maximum" },
+    };
+    const work: ComparisonScenario = { id: "fold-1", label: "Fold 1", diagnosticReferenceName: witness.name,
+      variants: [mismatches], libraries: [witness] };
+    const original: CanonicalReference = { kind: "native", measurement: { name: "n4m", language: "C++", status: "Reference" } };
+    const html = renderMethodTable([work], "detail", "delta", true, original);
+    const python = cell(html, mismatches.name);
+    expect(python).toContain("<b>SciPy distances with independent maximin folds</b>");
+    expect(python).toContain('title="0 test index mismatches · threshold ≤ 0"');
+    expect(python).toContain('aria-label="Limited"');
+    expect(cell(html, witness.name)).toContain('aria-label="Exploratory"');
+    const summary = renderComparisonSummary([work], true, "native", original);
+    expect(cell(summary, "Methods Python")).toContain("test index mismatches · vs SciPy");
+    expect(cell(summary, "Methods Python")).toContain("1 limited comparison");
+    expect(cell(summary, witness.name)).toContain(">Exploratory</span>");
   });
 });

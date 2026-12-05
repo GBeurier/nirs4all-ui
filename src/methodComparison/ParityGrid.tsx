@@ -60,10 +60,11 @@ function emptyCounts(): Counts {
   return { fail: 0, informational: 0, pass: 0, unavailable: 0, unrecorded: 0 };
 }
 
-function countsText(counts: Counts): string {
+/** Without a canonical reference, an unrecorded check was not reported by the owner. With one, it was not compared with it. */
+function countsText(counts: Counts, unrecorded = outcomeWords.unrecorded): string {
   return outcomeOrder
     .filter((outcome) => counts[outcome] > 0)
-    .map((outcome) => `${counts[outcome]} ${outcomeWords[outcome]}`)
+    .map((outcome) => `${counts[outcome]} ${outcome === "unrecorded" ? unrecorded : outcomeWords[outcome]}`)
     .join(", ");
 }
 
@@ -115,13 +116,13 @@ function record(
   drafts.set(key, draft);
 }
 
-function bars(drafts: Map<string, BarDraft>): ParityCell[] {
+function bars(drafts: Map<string, BarDraft>, unrecorded?: string): ParityCell[] {
   return [...drafts].map(([key, { name, counts, bases, reviewedFailures }]) => {
     const status = counts.pass && counts.fail && counts.fail === reviewedFailures ? "partial" : fold(counts);
     return {
       key,
       status,
-      summary: `${name} vs ${[...bases].join(" or ")}: ${statusWords[status]} (${countsText(counts)})`,
+      summary: `${name} vs ${[...bases].join(" or ")}: ${statusWords[status]} (${countsText(counts, unrecorded)})`,
     };
   });
 }
@@ -260,13 +261,14 @@ export function parityChecks(method: ComparisonMethod, sdk = false): ParityCheck
       summary: "No reference recorded",
     };
   }
-  const bindingCells = bars(bindings);
+  const notCompared = canonical ? "not compared with the reference" : undefined;
+  const bindingCells = bars(bindings, notCompared);
   return {
     reference,
     bindings: !sdk || method.scenarios.length ? nativeBindings.map(([key, name]) =>
       bindingCells.find(cell => cell.key === key) ?? { key, status: "pending", summary: `${name}: ${sdk ? "pipeline comparison not recorded" : "check pending"}` }) : [],
-    variants: bars(variants),
-    thirdParty: bars(thirdParty),
+    variants: bars(variants, notCompared),
+    thirdParty: bars(thirdParty, notCompared),
   };
 }
 

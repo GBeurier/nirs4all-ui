@@ -1,6 +1,6 @@
 import { compareImplementationRoles, comparisonRows } from "./documentationTable.js";
 import { canonicalBaseline } from "./canonicalReference.js";
-import { compactReference, pairedSpeed, shortName } from "./measurementDisplay.js";
+import { compactReference, comparatorLabel, pairedSpeed, shortName } from "./measurementDisplay.js";
 import type { CanonicalReference, ComparisonMeasurement, ComparisonScenario, MethodCategory } from "./types.js";
 
 interface ArchiveLink {
@@ -56,7 +56,7 @@ export function projectPipelineRuns(
     const reference = scenario.reference?.standaloneControl || nonReplayable || category === "original"
       ? undefined : scenario.reference;
     const baseline = canonical ? canonicalBaseline(scenario, true) : reference ?? scenario.native;
-    return comparisonRows(scenario, nonReplayable || category === "original", true, canonical).flatMap(({ row, label, difference, comparator, outcome, role }) => {
+    return comparisonRows(scenario, nonReplayable || category === "original", true, canonical).flatMap(({ row, label, difference, comparator, outcome, role, canonicalEdge }) => {
       const archive = archives.get(row);
       if (!archive) return [];
       const local = scenario.hardware?.source === "local";
@@ -75,7 +75,9 @@ export function projectPipelineRuns(
         ...(row.version && { version: row.version }),
         ...(outcome && { outcome: outcome === "informational" && row.externalWarning ? "External warning" : outcome }),
         ...(row === baseline && { baseline: true }),
-        ...(comparator && { comparison: shortName(canonical?.measurement.implementationName ?? comparator.name) }),
+        // The canonical reference names its own edges. A recorded check names the comparator it was measured against.
+        ...(comparator && { comparison: canonical && !canonicalEdge ? comparatorLabel(comparator)
+          : shortName(canonical?.measurement.implementationName ?? comparator.name) }),
         ...(difference && Number.isFinite(difference.value) && {
           metric: difference.metric.replace(/ vs portable(?: SDK)?(?: \(binary32\))?$/, ""),
           reportedMetric: difference.metric,

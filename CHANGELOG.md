@@ -1,0 +1,26 @@
+# Changelog
+
+Versions are `X.Y.Z`. A patch release only contains fixes and purely additive, backward-compatible features.
+
+## 0.3.4
+
+Patch release for the Methods comparison UI. Every change is additive or a display fix: no existing export, prop, wire format or CSS class is removed or renamed.
+
+### Added (public API)
+
+- `nirs4all-ui/methodComparison`: `PipelineRunOverview`, `projectPipelineRuns` and their types (`PipelineRunDetails`, `PipelineRunOverviewProps`, `PipelineRunCase`, `PipelineRunPoint`). `PipelineRunOverview` takes an optional `mode` prop (default `n4a pipeline`).
+- `nirs4all-ui/browser`: `mountPipelineRunOverview` and `projectPipelineRuns`.
+- Optional evidence fields on `ComparisonMeasurement`, `ComparisonScenario` and `ComparisonMethod`: `canonicalReference` (`CanonicalReference`), `canonicalReferenceOperand`, `standaloneControl`, `canonicalImplementation`, `referenceOtherVersion`, `analyticalControl`, `executionHost` and `reviewedReferenceLimit`.
+
+### Fixed
+
+- A check that the owner recorded against an independent comparator of the run (the native C++ run, an analytical or standalone control, or the diagnostic library) is now shown with that comparator and its difference, instead of "Comparison not recorded", when the canonical reference was not run in that scenario. The canonical baseline and its edges are unchanged, and the card, parity marks and C++ score still count canonical results only. An unrelated third-party reference is not promoted to a comparator.
+- The delta of a recorded check names its actual comparator (for example `vs n4m C++`) rather than the canonical reference, in the summary, the run chart and the data table. The tooltip gives the complete identity.
+- The canonical reference row is marked as the reference in the full details table. An analytical control used as a comparator is marked "Control", and a diagnostic witness is marked "Exploratory", instead of "Pending" or "Comparison not recorded".
+- A baseline no longer shows a lone "0%" elapsed-time change when no other implementation was timed against it.
+- The fitted-axis output of the native C++ run is labelled "Native C++ output" instead of "Native variant".
+- Bindings keep their product name (for example `Core WASM SDK`) instead of a verbose callable symbol. The symbol stays in the tooltip.
+- A composite control keeps both operands in its compact label (`astropy · spectral + spectral_density`), so it is no longer shown as the canonical reference.
+- An exact zero is displayed as `0` instead of `0.0`.
+- Parity marks say "not compared with the reference" instead of "not recorded" when a method has a canonical reference and the check has no canonical comparison.
+- The run chart states its conclusion in words, names the execution mode in the data table caption and explains the rounding and missing-value conventions.

@@ -176,6 +176,13 @@ export function nativeCppRun(scenario: ComparisonScenario) {
   return [scenario.native, ...scenario.variants].find(isNativeCppRun);
 }
 
+/** Another output of the native C++ run, such as the fitted axis. It is not a compute variant. */
+export function isNativeCppOutput(scenario: ComparisonScenario, row: ComparisonMeasurement) {
+  const run = nativeCppRun(scenario);
+  return run !== undefined && row !== run && isNativeCppRun(row)
+    && row.symbol !== undefined && row.symbol === run.symbol && row.version === run.version;
+}
+
 /** Use a measured comparator for the binding in this execution mode. */
 export function bindingComparison(
   scenario: ComparisonScenario, row: ComparisonMeasurement, useNativeOnly: boolean, sdk: boolean,

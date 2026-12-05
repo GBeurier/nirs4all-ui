@@ -1,5 +1,5 @@
 import { compareImplementationRoles, comparisonRows, compactMeasurement, escapeHtml, implementationIdentity, timingHelp } from "./documentationTable.js";
-import { pairedSpeed } from "./measurementDisplay.js";
+import { comparatorLabel, fullIdentity, pairedSpeed } from "./measurementDisplay.js";
 import { isDefaultBinding, nativeCppRun } from "./evidence.js";
 import { canonicalBaseline } from "./canonicalReference.js";
 import type { CanonicalReference, ComparisonCheck, ComparisonMeasurement, ComparisonScenario } from "./types.js";
@@ -8,6 +8,8 @@ interface Series {
   label: string;
   values: number[];
   hardware?: ComparisonScenario;
+  /** Complete identity of the comparator, for the tooltip. */
+  detail?: string;
 }
 
 interface SummaryRow {
@@ -19,13 +21,19 @@ interface SummaryRow {
   timeChange: Map<string, Series>;
   isBaseline: boolean;
   checked: Record<ComparisonCheck, number>;
+  /** Recorded checks by the comparator they were measured against. */
+  against: Map<string, number>;
+  /** Times this row was the measured comparator of another row, outside the canonical reference. */
+  compared: number;
+  /** The comparator is a diagnostic witness rather than a scientific control. */
+  witness: boolean;
   reviewedLimits: string[];
 }
 
 function summaryRow(role: string, row: ComparisonMeasurement): SummaryRow {
   return {
     role, row, delta: new Map(), score: new Map(), time: new Map(), timeChange: new Map(), isBaseline: false,
-    checked: { pass: 0, fail: 0, informational: 0, unavailable: 0 }, reviewedLimits: [],
+    checked: { pass: 0, fail: 0, informational: 0, unavailable: 0 }, against: new Map(), compared: 0, witness: false, reviewedLimits: [],
   };
 }
 
@@ -34,10 +42,12 @@ function identity(row: ComparisonMeasurement) {
     row.executionHost, row.standaloneControl];
 }
 
-function record(groups: Map<string, Series>, scope: unknown[], label: string, value: number, hardware?: ComparisonScenario) {
+function record(
+  groups: Map<string, Series>, scope: unknown[], label: string, value: number, hardware?: ComparisonScenario, detail?: string,
+) {
   if (!Number.isFinite(value)) return;
   const key = JSON.stringify(scope);
-  const series: Series = groups.get(key) ?? { label, values: [], ...(hardware && { hardware }) };
+  const series: Series = groups.get(key) ?? { label, values: [], ...(hardware && { hardware }), ...(detail && { detail }) };
   series.values.push(value);
   groups.set(key, series);
 }
@@ -54,7 +64,9 @@ export function summarizeComparisons(
     const reference = nonReplayable || scenario.reference?.standaloneControl ? undefined : scenario.reference;
     const timingBaseline = canonical
       ? canonicalBaseline(scenario, sdk) : reference ?? (sdk ? scenario.native : nativeCppRun(scenario));
-    for (const { role, row, label, difference, comparator, outcome } of comparisonRows(scenario, nonReplayable, sdk, canonical)) {
+    const rows = comparisonRows(scenario, nonReplayable, sdk, canonical);
+    const comparators = new Set(rows.flatMap(item => !item.canonicalEdge && item.comparator ? [item.comparator] : []));
+    for (const { role, row, label, difference, comparator, outcome, canonicalEdge } of rows) {
       if (executionMode === "native" && label === "Binding" && !isDefaultBinding(row)) continue;
       const bindingRoute = label === "Binding" ? row.bindingRoute : undefined;
       const key = canonical && role === "reference" ? "reference"
@@ -64,7 +76,18 @@ export function summarizeComparisons(
       const group = results.get(key) ?? summaryRow(label, label === "Native C++" ? implementation : row);
       const recorded = outcome ?? (canonical ? undefined : row.status === "fail" || row.status === "failure" ? "fail"
         : label !== "Binding" && label !== "Python registry" && row.status === "pass" ? "pass" : undefined);
-      if (recorded) group.checked[recorded]++;
+      if (recorded) {
+        group.checked[recorded]++;
+        const operand = canonical && canonicalEdge ? canonical.measurement : comparator;
+        if (operand) {
+          const against = canonical && canonicalEdge ? operand.implementationName ?? operand.name : comparatorLabel(operand);
+          group.against.set(against, (group.against.get(against) ?? 0) + 1);
+        }
+      }
+      if (comparators.has(row) && (row.analyticalControl || row.name === scenario.diagnosticReferenceName)) {
+        group.compared++;
+        group.witness ||= !row.analyticalControl;
+      }
       if (recorded === "fail") {
         const limit = row.reviewedReferenceLimit ?? ((role === "native" || (sdk && row === scenario.native))
           ? scenario.reviewedLimit : undefined);
@@ -77,10 +100,11 @@ export function summarizeComparisons(
         group.row.status = "Matched comparison pending";
       }
       if (comparator && difference) {
-        const operand = canonical?.measurement ?? comparator;
-        const name = operand.implementationName ?? operand.name;
+        // The canonical reference names its own edges. A recorded check names the comparator it was measured against.
+        const operand = canonical && canonicalEdge ? canonical.measurement : comparator;
+        const name = canonical && canonicalEdge ? operand.implementationName ?? operand.name : comparatorLabel(operand);
         record(group.delta, [protocol, identity(operand), difference.metric],
-          `${difference.metric} · vs ${name}`, difference.value);
+          `${difference.metric} · vs ${name}`, difference.value, undefined, fullIdentity(operand.implementationName ?? operand.name, operand));
       }
       if (row.score) record(group.score, [protocol, row.score.metric], row.score.metric, row.score.value);
       if (scenario.hardware?.source === "local" && ["reference", "native", "library"].includes(role) && label !== "Binding" && label !== "Python registry"
@@ -110,7 +134,7 @@ function statistics(groups: Map<string, Series>, unit = ""): string {
   const mean = series.values.reduce((total, x) => total + x / n, 0);
   const variance = n < 2 ? undefined : series.values.reduce((total, x) => total + (x - mean) ** 2 / (n - 1), 0);
   const scope = groups.size > 1 ? ` · ${groups.size - 1} other ${groups.size === 2 ? "group" : "groups"}` : "";
-  return `<span title="${escapeHtml(`Mean ${mean}${unit}${variance === undefined ? "" : ` · Sample variance ${variance}${unit ? unit + "²" : ""}`} · ${series.label}`)}">${compactMeasurement(mean)}${unit}</span>`
+  return `<span title="${escapeHtml(`Mean ${mean}${unit}${variance === undefined ? "" : ` · Sample variance ${variance}${unit ? unit + "²" : ""}`} · ${series.label}${series.detail ? ` (${series.detail})` : ""}`)}">${compactMeasurement(mean)}${unit}</span>`
     + `<small>${variance === undefined ? "" : `Var ${compactMeasurement(variance)}${unit ? unit + "²" : ""} · `}n = ${n}${scope}</small>`
     + (unit === " ms" ? "" : `<small>${escapeHtml(series.label)}</small>`);
 }
@@ -124,6 +148,8 @@ function status(row: SummaryRow) {
     ? '<span class="n4-summary-state">Outside SDK</span>'
     : '<span class="n4-summary-state">Reference</span>';
   const { pass, fail, informational, unavailable } = row.checked;
+  if (row.compared && !pass && !fail && !informational && !unavailable)
+    return `<span class="n4-summary-state" title="${row.witness ? "Independent diagnostic witness" : "Independent control"}. ${row.compared} recorded ${row.compared === 1 ? "check was" : "checks were"} measured against it.">${row.witness ? "Exploratory" : "Control"}</span>`;
   const externalWarning = informational > 0 && row.row.externalWarning;
   const limited = externalWarning ? "external warning" : "limited comparison";
   const note = [pass && `${pass} passed`, fail && `${fail} outside tolerance`,
@@ -134,7 +160,8 @@ function status(row: SummaryRow) {
   const word = reviewed ? "Partial" : fail ? "Failed" : unavailable ? "Incomplete" : pass ? "Passed" : informational ? "Limited" : "Pending";
   const caption = reviewed ? pass ? "Partially validated" : "Documented divergence"
     : word === "Limited" && externalWarning ? "External warning" : word;
-  const explanation = [...new Set(row.reviewedLimits), row.row.note, note].filter(Boolean).join(" · ");
+  const against = [...row.against].map(([name, count]) => `${count} vs ${name}`).join(", ");
+  const explanation = [...new Set(row.reviewedLimits), row.row.note, note, against && `Checked ${against}`].filter(Boolean).join(" · ");
   return `<span class="n4-summary-state is-${word.toLowerCase()}" title="${escapeHtml(explanation || caption)}">${caption}</span>`
     + (note ? `<small>${note}</small>` : "");
 }
@@ -145,7 +172,7 @@ export function renderComparisonSummary(
 ): string {
   const rows = summarizeComparisons(scenarios, nonReplayable, executionMode, canonical);
   if (!rows.length) return '<p>No comparison results were recorded for this selection.</p>';
-  if ((executionMode === "native" || canonical) && canonical?.kind !== "native" && !rows.some(entry => entry.role.startsWith("Native C++"))) {
+  if ((executionMode === "native" || canonical) && canonical?.kind !== "native" && !rows.some(entry => entry.role === "Native C++")) {
     rows.splice(rows.filter(entry => entry.role === "Reference").length, 0,
       summaryRow("Native C++", { name: "n4m", language: "C++", status: "Run not recorded" }));
   }
@@ -153,14 +180,17 @@ export function renderComparisonSummary(
   const hardwareDescriptions = new Map(hardware.map(scenario => [JSON.stringify(scenario.hardware), scenario]));
   const timing = [...hardwareDescriptions.values()].map(scenario => timingHelp(scenario)).join("");
   return `<div class="n4-ledger n4-comparison-summary"><div class="n4-ledger-scroll" role="region" aria-label="Comparison summary" tabindex="0">
-    <table aria-label="Comparison summary"><thead><tr><th scope="col">Implementation</th><th scope="col">Difference${canonical ? " vs reference" : ""}</th>
+    <table aria-label="Comparison summary"><thead><tr><th scope="col">Implementation</th><th scope="col">Difference${canonical ? " vs comparator" : ""}</th>
     <th scope="col">Score</th><th scope="col">Local time ${timing}</th><th scope="col" title="Change in elapsed time relative to the reference. Positive means slower.">Δ time</th><th scope="col">Result</th></tr></thead>
     <tbody>${rows.map((entry) => {
       const name = entry.row.implementationName ?? entry.row.name;
+      // A baseline is 0% only when another implementation was timed against it.
       const timeChange = entry.isBaseline && !entry.timeChange.size && (!canonical || entry.time.size)
+          && rows.some(other => other !== entry && other.timeChange.size)
         ? '<span title="Timing baseline for this comparison">0%</span>' : statistics(entry.timeChange, "%");
-      return `<tr data-implementation="${escapeHtml(name)}" class="${entry.role === "Reference" ? "role-reference" : entry.role.startsWith("Native") && entry.role !== "Native variant" ? "role-native" : ""}">
-      <th scope="row">${implementationIdentity(entry.role === "Native C++" ? "n4m" : name, entry.row, entry.role === "Reference")}<small class="n4-summary-role">${entry.row.standaloneControl ? "Standalone control" : entry.role}</small></th>
+      return `<tr data-implementation="${escapeHtml(name)}" class="${entry.role === "Reference" ? "role-reference" : entry.role.startsWith("Native") && !["Native variant", "Native C++ output"].includes(entry.role) ? "role-native" : ""}">
+      <th scope="row">${implementationIdentity(entry.role === "Native C++" ? "n4m" : name, entry.row, entry.role === "Reference",
+        entry.role === "Binding" || entry.role === "Python registry")}<small class="n4-summary-role">${entry.row.standaloneControl ? "Standalone control" : entry.role}</small></th>
       <td class="n4-ledger-num">${statistics(entry.delta)}</td><td class="n4-ledger-num">${statistics(entry.score)}</td>
       <td class="n4-ledger-num">${statistics(entry.time, " ms")}</td><td class="n4-ledger-num">${timeChange}</td>
       <td>${status(entry)}</td></tr>`;

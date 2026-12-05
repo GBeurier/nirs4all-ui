@@ -15,6 +15,8 @@ export interface PipelineRunOverviewProps {
   selected?: string;
   details?: PipelineRunDetails;
   status?: string;
+  /** Execution mode named in the chart summary and table caption. Defaults to the n4a pipeline mode. */
+  mode?: string;
 }
 
 function implementationKey(run: PipelineRunPoint) {
@@ -22,6 +24,19 @@ function implementationKey(run: PipelineRunPoint) {
 }
 
 const format = (value: number | undefined) => value === undefined ? "—" : compactNumber(value);
+
+/** The conclusion of the chart in words, for readers who cannot see the marks. */
+function summarize(runs: readonly PipelineRunPoint[], metric: string | undefined, mode: string) {
+  const checked = runs.filter(run => run.outcome);
+  const archived = `${runs.length} archived ${mode} run${runs.length === 1 ? "" : "s"}`;
+  if (!checked.length) return `${archived}. No run has a recorded comparison.`;
+  const count = (outcome: string) => checked.filter(run => run.outcome === outcome).length;
+  const other = checked.length - count("pass") - count("fail");
+  const differences = checked.flatMap(run => run.metric === metric && run.difference !== undefined ? [Math.abs(run.difference)] : []);
+  return [`${checked.length} of ${archived} ${checked.length === 1 ? "was" : "were"} compared with a recorded comparator: ${count("pass")} pass`,
+    `${count("fail")} fail`, other ? `${other} limited or unavailable` : undefined].filter(Boolean).join(", ") + "."
+    + (differences.length && metric ? ` Largest difference ${format(Math.max(...differences))} (${metric}).` : "");
+}
 const top = 27;
 const bottom = 226;
 const gutter = 86;
@@ -37,7 +52,7 @@ function position(value: number, domain: ReturnType<typeof extremes>, zero: numb
     : zero + (bottom - zero) * value / (domain.low || -1);
 }
 
-export function PipelineRunOverview({ runs, onSelect, selected, details, status }: PipelineRunOverviewProps) {
+export function PipelineRunOverview({ runs, onSelect, selected, details, status, mode = "n4a pipeline" }: PipelineRunOverviewProps) {
   const heading = useId();
   const inspection = useRef<HTMLElement>(null);
   const [pickedDataset, setPickedDataset] = useState("");
@@ -127,6 +142,7 @@ export function PipelineRunOverview({ runs, onSelect, selected, details, status 
         </div>
       </div>
       <figcaption className="n4-run-legend">
+        <span className="n4-run-summary">{summarize(scoped, metric, mode)}</span>
         <span><i className="n4-run-symbol is-delta" aria-hidden="true" /> Difference vs recorded comparator</span>
         {(hasRelativeTime || hasElapsedTime) && <span><i className="n4-run-symbol is-time" aria-hidden="true" /> {relativeTime
           ? "Elapsed-time change vs reference" : "Recorded local elapsed time"}</span>}
@@ -145,8 +161,13 @@ export function PipelineRunOverview({ runs, onSelect, selected, details, status 
     </section>}
     <details className="n4-run-data">
       <summary>Chart data and run details</summary>
+      <p className="n4-run-note">
+        Values are rounded to three significant digits; the exact value is in the tooltip. A dash means not recorded.
+        A positive time change means slower than the baseline.
+      </p>
       <div className="n4-ledger-scroll" role="region" aria-label="Archived run measurements" tabIndex={0}>
         <table aria-label="Archived run measurements">
+          <caption>{`Archived ${mode} runs`}</caption>
           <thead><tr><th scope="col">Implementation</th><th scope="col">Dataset</th><th scope="col">Comparison</th>
             <th scope="col">Difference</th><th scope="col">Time change</th><th scope="col">Local time</th></tr></thead>
           <tbody>{scoped.map(run => <tr key={run.archive}>

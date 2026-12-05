@@ -218,6 +218,29 @@ describe("parityChecks", () => {
   });
 });
 
+describe("parityChecks with a canonical reference", () => {
+  it("says a binding was not compared with the reference when only its C++ check was recorded", () => {
+    const astropy = row("astropy", "Python", { symbol: "astropy.units.spectral" });
+    const report: ComparisonMethod = {
+      ...method([{
+        reference: row("astropy.units.spectral + spectral_density", "Python", { analyticalControl: true }),
+        native: row("Scalar", "C++", { referenceCheck: "pass" }),
+        variants: [row("py", "Python", { implementationType: "binding", bindingRoute: "python", nativeCheck: "pass" })],
+      }]),
+      canonicalReference: { kind: "external", measurement: astropy },
+    };
+    const strip = parityChecks(report);
+    const python = strip.bindings.find(cell => cell.key === "python");
+    expect(python?.status).toBe("pending");
+    expect(python?.summary).toContain("1 not compared with the reference");
+    expect(python?.summary).not.toContain("not recorded");
+    // Without a canonical reference an unreported check keeps the owner's wording.
+    expect(parityChecks(method([{ native: row("Scalar", "C++"), reference: astropy,
+      variants: [row("py", "Python", { implementationType: "binding", bindingRoute: "python" })] }]))
+      .bindings.find(cell => cell.key === "python")?.summary).toContain("check pending");
+  });
+});
+
 describe("ParityGrid", () => {
   it("renders labelled groups with a text alternative and no timing", () => {
     const html = renderToStaticMarkup(

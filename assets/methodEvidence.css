@@ -674,6 +674,9 @@
 .n4-run-data summary, .n4-run-inspection summary { cursor: pointer; font-weight: 650; }
 .n4-run-data .n4-ledger-scroll { max-height: 360px; }
 .n4-run-data small { display: block; color: #526977; }
+.n4-run-summary { flex-basis: 100%; color: #173549; font-weight: 600; }
+.n4-run-note { margin: 6px 0; color: #526977; }
+.n4-run-data caption { padding: 6px 8px; text-align: left; font-weight: 650; }
 .n4-run-data button { padding: 0; border: 0; background: transparent; font: inherit; text-decoration: underline; cursor: pointer; color: #11695c; }
 .n4-run-inspection { margin-top: 10px; padding: 12px; border: 1px solid #d5e0e5; border-radius: 9px; }
 .n4-run-inspection h3, .n4-run-inspection p { margin: 0 0 6px; }

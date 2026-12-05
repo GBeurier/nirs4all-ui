@@ -56,4 +56,17 @@ describe("archived pipeline run chart data", () => {
     expect(points[0]).toMatchObject({ archive: "ref.n4a", role: "Reference", language: "C++", baseline: true });
     expect(points[1]).toMatchObject({ role: "Binding", difference: 1e-14, comparison: "n4m" });
   });
+
+  it("names the recorded comparator, not the canonical reference, for a check against the C++ run", () => {
+    const astropy: ComparisonMeasurement = { name: "astropy.units.spectral", implementationName: "astropy", language: "Python",
+      symbol: "astropy.units.spectral", status: "Reference" };
+    const cpp: ComparisonMeasurement = { name: "n4m", language: "C++", status: "measured", executionRoute: "native_c_abi",
+      symbol: "n4m_estimator_fit", referenceCheck: "pass", referenceDelta: { metric: "Max absolute spectral difference", value: 0 } };
+    const control: ComparisonMeasurement = { ...astropy, name: "astropy.units.spectral + spectral_density",
+      symbol: "astropy.units.spectral + spectral_density", analyticalControl: true, status: "measured" };
+    const points = projectPipelineRuns(runs, [{ ...scenario, reference: control, native: cpp }], undefined,
+      { kind: "external", measurement: astropy });
+    expect(points.find(point => point.archive === "native.n4a")).toMatchObject({ comparison: "astropy · spectral + spectral_density", outcome: "pass" });
+    expect(points.find(point => point.archive === "wasm.n4a")).toMatchObject({ comparison: "n4m C++", outcome: "pass", difference: 0 });
+  });
 });

@@ -63,9 +63,14 @@ export function compactReference(row: ComparisonMeasurement) {
       || (call.index === 0 && /^[A-Z]/.test(call[2]!)));
   if (qualified.length) {
     const calls = qualified.slice(0, 2);
+    // A composite control such as `astropy.units.spectral + spectral_density` keeps its second operand,
+    // so that it is not mistaken for the reference it reconstructs.
+    const [only] = calls;
+    const operand = row.analyticalControl && calls.length === 1 && only?.index === 0
+      ? /^\s*\+\s*([A-Za-z_]\w*)\s*$/.exec(source.slice(only[0].length))?.[1] : undefined;
     return {
       library: [...new Set(calls.map(call => libraryName(call[1]!)))].join(" + "),
-      method: calls.map(call => call[2]!).join(" + "),
+      method: [...calls.map(call => call[2]!), ...operand ? [operand] : []].join(" + "),
     };
   }
   const octave = /^GNU Octave ([A-Za-z_]\w*)$/i.exec(source);
@@ -79,6 +84,19 @@ export function compactReference(row: ComparisonMeasurement) {
   const prefix = `${library} `;
   const method = symbol?.toLowerCase().startsWith(prefix.toLowerCase()) ? symbol.slice(prefix.length) : symbol;
   return { library, method: method && method !== library ? method : undefined };
+}
+
+/** Compact comparator name for table cells. The complete identity belongs in the tooltip. */
+export function comparatorLabel(row: ComparisonMeasurement): string {
+  if (row.executionRoute === "native_c_abi" && row.language.toLowerCase() === "c++") return "n4m C++";
+  const { library, method } = compactReference(row);
+  return [library, method].filter(Boolean).join(" · ");
+}
+
+/** Every identifying field, for a tooltip. */
+export function fullIdentity(name: string, row?: ComparisonMeasurement): string {
+  return [name, row?.symbol, row?.language, row?.version, row?.executionHost && `${row.executionHost} pipeline host`]
+    .filter(Boolean).join(" · ");
 }
 
 export function pairedSpeed(row: ComparisonMeasurement, baseline?: ComparisonMeasurement) {
