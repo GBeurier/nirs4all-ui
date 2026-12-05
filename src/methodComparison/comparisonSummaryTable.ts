@@ -1,7 +1,7 @@
 import { compareImplementationRoles, comparisonRows, compactMeasurement, escapeHtml, implementationIdentity, timingHelp } from "./documentationTable.js";
 import { comparatorLabel, fullIdentity, pairedSpeed } from "./measurementDisplay.js";
 import { isDefaultBinding, nativeCppRun } from "./evidence.js";
-import { canonicalBaseline } from "./canonicalReference.js";
+import { canonicalBaseline, isExactAgreement, type NativeAgreement } from "./canonicalReference.js";
 import type { CanonicalReference, ComparisonCheck, ComparisonMeasurement, ComparisonScenario } from "./types.js";
 
 interface Series {
@@ -28,12 +28,19 @@ interface SummaryRow {
   /** The comparator is a diagnostic witness rather than a scientific control. */
   witness: boolean;
   reviewedLimits: string[];
+  /** Informational checks whose own row carries an external warning. */
+  externalWarnings: number;
+  /** Distinct owner notes of the grouped rows. A single note describes the group only when they agree. */
+  notes: Set<string>;
+  /** Checks against the C++ run, measured separately from the verdict against the canonical reference. */
+  native: NativeAgreement[];
 }
 
 function summaryRow(role: string, row: ComparisonMeasurement): SummaryRow {
   return {
     role, row, delta: new Map(), score: new Map(), time: new Map(), timeChange: new Map(), isBaseline: false,
     checked: { pass: 0, fail: 0, informational: 0, unavailable: 0 }, against: new Map(), compared: 0, witness: false, reviewedLimits: [],
+    externalWarnings: 0, notes: new Set(), native: [],
   };
 }
 
@@ -66,7 +73,7 @@ export function summarizeComparisons(
       ? canonicalBaseline(scenario, sdk) : reference ?? (sdk ? scenario.native : nativeCppRun(scenario));
     const rows = comparisonRows(scenario, nonReplayable, sdk, canonical);
     const comparators = new Set(rows.flatMap(item => !item.canonicalEdge && item.comparator ? [item.comparator] : []));
-    for (const { role, row, label, difference, comparator, outcome, canonicalEdge } of rows) {
+    for (const { role, row, label, difference, comparator, outcome, canonicalEdge, native } of rows) {
       if (executionMode === "native" && label === "Binding" && !isDefaultBinding(row)) continue;
       const bindingRoute = label === "Binding" ? row.bindingRoute : undefined;
       const key = canonical && role === "reference" ? "reference"
@@ -76,8 +83,11 @@ export function summarizeComparisons(
       const group = results.get(key) ?? summaryRow(label, label === "Native C++" ? implementation : row);
       const recorded = outcome ?? (canonical ? undefined : row.status === "fail" || row.status === "failure" ? "fail"
         : label !== "Binding" && label !== "Python registry" && row.status === "pass" ? "pass" : undefined);
+      group.notes.add(row.note ?? "");
+      if (native) group.native.push(native);
       if (recorded) {
         group.checked[recorded]++;
+        if (recorded === "informational" && row.externalWarning) group.externalWarnings++;
         const operand = canonical && canonicalEdge ? canonical.measurement : comparator;
         if (operand) {
           const against = canonical && canonicalEdge ? operand.implementationName ?? operand.name : comparatorLabel(operand);
@@ -150,20 +160,51 @@ function status(row: SummaryRow) {
   const { pass, fail, informational, unavailable } = row.checked;
   if (row.compared && !pass && !fail && !informational && !unavailable)
     return `<span class="n4-summary-state" title="${row.witness ? "Independent diagnostic witness" : "Independent control"}. ${row.compared} recorded ${row.compared === 1 ? "check was" : "checks were"} measured against it.">${row.witness ? "Exploratory" : "Control"}</span>`;
-  const externalWarning = informational > 0 && row.row.externalWarning;
-  const limited = externalWarning ? "external warning" : "limited comparison";
+  // Each informational check is read from its own row. An external warning is not a limit of the comparison.
+  const warned = Math.min(row.externalWarnings, informational);
+  const limited = informational - warned;
   const note = [pass && `${pass} passed`, fail && `${fail} outside tolerance`,
-    informational && `${informational} ${limited}${informational === 1 ? "" : "s"}`,
+    warned && `${warned} external warning${warned === 1 ? "" : "s"}`,
+    limited && `${limited} limited comparison${limited === 1 ? "" : "s"}`,
     unavailable && `${unavailable} unavailable`].filter(Boolean).join(" · ");
   if (row.isBaseline && !note) return '<span class="n4-summary-state">Reference</span>';
   const reviewed = fail > 0 && fail === row.reviewedLimits.length;
   const word = reviewed ? "Partial" : fail ? "Failed" : unavailable ? "Incomplete" : pass ? "Passed" : informational ? "Limited" : "Pending";
   const caption = reviewed ? pass ? "Partially validated" : "Documented divergence"
-    : word === "Limited" && externalWarning ? "External warning" : word;
+    : word === "Limited" && warned > 0 && !limited ? "External warning" : word;
   const against = [...row.against].map(([name, count]) => `${count} vs ${name}`).join(", ");
-  const explanation = [...new Set(row.reviewedLimits), row.row.note, note, against && `Checked ${against}`].filter(Boolean).join(" · ");
+  // The note of the first grouped scenario states that scenario's bit identity. It cannot describe a group whose notes differ.
+  const scenarioNote = row.native.length && row.notes.size > 1 ? undefined : row.row.note;
+  const explanation = [...new Set(row.reviewedLimits), scenarioNote, note, against && `Checked ${against}`]
+    .filter(Boolean).join(" · ");
   return `<span class="n4-summary-state is-${word.toLowerCase()}" title="${escapeHtml(explanation || caption)}">${caption}</span>`
-    + (note ? `<small>${note}</small>` : "");
+    + (note ? `<small>${note}</small>` : "") + nativeDisclosure(row.native);
+}
+
+/** The check against the C++ run is its own fact. It is disclosed beside, never instead of, the verdict against the reference. */
+function nativeDisclosure(agreements: readonly NativeAgreement[]): string {
+  if (!agreements.length) return "";
+  const count = (outcome: ComparisonCheck) => agreements.filter(item => item.outcome === outcome).length;
+  const [pass, fail, informational, unavailable] = (["pass", "fail", "informational", "unavailable"] as const).map(count) as [number, number, number, number];
+  const total = agreements.length;
+  const exact = agreements.every(isExactAgreement);
+  const label = fail ? `${exact ? "Not bit-identical" : "Outside tolerance"} · ${fail} of ${total}`
+    : pass ? `${exact && pass === total ? "Bit-identical" : "Within tolerance"} · ${pass} of ${total}`
+    : `Limited comparison · ${total} of ${total}`;
+  const names = [...new Set(agreements.map(item => comparatorLabel(item.comparator)))].join(", ");
+  const unrecorded = total - pass - fail - informational - unavailable;
+  const counts = [pass && `${pass} ${exact ? "bit-identical" : "within tolerance"}`, fail && `${fail} ${exact ? "not bit-identical" : "outside tolerance"}`,
+    informational && `${informational} limited`, unavailable && `${unavailable} unavailable`, unrecorded && `${unrecorded} without a verdict`]
+    .filter(Boolean).join(" · ");
+  const values = agreements.flatMap(item => item.difference && Number.isFinite(item.difference.value) ? [item.difference] : []);
+  // Differences in another metric are not comparable, so the largest one is stated only for a single metric.
+  const largest = new Set(values.map(value => value.metric)).size === 1
+    ? values.reduce((most, value) => value.value > most.value ? value : most) : undefined;
+  const detail = [`Against ${names}, measured separately from the verdict against the reference${exact ? " (tolerance 0)" : ""}`, counts,
+    largest && `largest difference ${largest.value} ${largest.metric}`].filter(Boolean).join(" · ");
+  const glyph = fail ? "≠" : pass ? "=" : "≈";
+  return `<details class="n4-ledger-result n4-summary-native"><summary class="n4-ledger-badge is-neutral" title="${escapeHtml(detail)}">`
+    + `<span aria-hidden="true">${glyph}</span> <span class="n4-ledger-outcome-label">${escapeHtml(label)}</span></summary><div>${escapeHtml(detail)}</div></details>`;
 }
 
 export function renderComparisonSummary(

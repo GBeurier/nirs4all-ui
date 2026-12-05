@@ -1,6 +1,6 @@
 import { nativeCppRun } from "./evidence.js";
-import { pairedSpeed } from "./measurementDisplay.js";
-import type { ComparisonMeasurement, ComparisonMethod, ComparisonScenario, ComparisonValue } from "./types.js";
+import { comparatorLabel, pairedSpeed } from "./measurementDisplay.js";
+import type { ComparisonCheck, ComparisonMeasurement, ComparisonMethod, ComparisonScenario, ComparisonValue } from "./types.js";
 
 /** Resolve the measured operand, which can be absent even when its identity is known. */
 export function canonicalBaseline(scenario: ComparisonScenario, sdk = false) {
@@ -20,6 +20,44 @@ export function canonicalComparison(scenario: ComparisonScenario, row: Compariso
     difference: external ? row.referenceDelta : row.nativeDelta,
     outcome: external ? row.referenceCheck : row.nativeCheck,
   };
+}
+
+/**
+ * A binding's agreement with the C++ run it was measured against. It is a separate fact from the verdict
+ * against the canonical reference and never replaces it.
+ */
+export interface NativeAgreement {
+  comparator: ComparisonMeasurement;
+  outcome?: ComparisonCheck | undefined;
+  difference?: ComparisonValue | undefined;
+}
+
+/** Only an external canonical operand leaves the native check as an independent fact beside the reference verdict. */
+export function nativeAgreement(scenario: ComparisonScenario, row: ComparisonMeasurement, sdk = false): NativeAgreement | undefined {
+  if (scenario.canonicalReferenceOperand !== "reference") return undefined;
+  const comparator = sdk ? scenario.native : nativeCppRun(scenario);
+  if (!comparator || comparator === row || (!row.nativeCheck && !row.nativeDelta)) return undefined;
+  return { comparator, outcome: row.nativeCheck, difference: row.nativeDelta };
+}
+
+/** Exact comparison rules are stated by the owner as a zero tolerance. A missing tolerance is never assumed to be exact. */
+export function isExactAgreement(agreement: NativeAgreement) {
+  return agreement.difference?.tolerance === 0;
+}
+
+/** Sentence for a tooltip or a disclosure. The exact recorded difference is kept in full. */
+export function nativeAgreementText(agreement: NativeAgreement): string {
+  const { comparator, outcome, difference } = agreement;
+  const exact = isExactAgreement(agreement);
+  const name = comparatorLabel(comparator);
+  const verdict = outcome === "pass" ? exact ? `Bit-identical to ${name}` : `Within tolerance of ${name}`
+    : outcome === "fail" ? exact ? `Not bit-identical to ${name}` : `Outside tolerance of ${name}`
+    : outcome === "informational" ? `Limited comparison with ${name}`
+    : outcome === "unavailable" ? `Comparison with ${name} unavailable`
+    : `Compared with ${name}`;
+  return [`${verdict}, measured separately from the reference verdict`,
+    difference && `${difference.value} ${difference.metric}${difference.tolerance === undefined ? "" : ` at tolerance ${difference.tolerance}`}`]
+    .filter(Boolean).join(" · ");
 }
 
 /** The card describes the C++ implementation. Pipeline bindings have their own results. */

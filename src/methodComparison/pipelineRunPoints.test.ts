@@ -69,4 +69,23 @@ describe("archived pipeline run chart data", () => {
     expect(points.find(point => point.archive === "native.n4a")).toMatchObject({ comparison: "astropy · spectral + spectral_density", outcome: "pass" });
     expect(points.find(point => point.archive === "wasm.n4a")).toMatchObject({ comparison: "n4m C++", outcome: "pass", difference: 0 });
   });
+
+  it("takes the reference verdict and delta of a binding that is not bit-identical to the C++ run", () => {
+    const mdatools: ComparisonMeasurement = { name: "mdatools::prep.ref2km", implementationName: "mdatools", language: "R",
+      symbol: "mdatools::prep.ref2km", version: "0.15.0", status: "Reference", canonicalImplementation: true };
+    const cpp: ComparisonMeasurement = { name: "n4m", language: "C++", status: "measured", executionRoute: "native_c_abi",
+      symbol: "n4m_estimator_fit", referenceCheck: "pass", referenceDelta: { metric: "max. absolute error", value: 4.547473508864641e-13 } };
+    const dual = (identical: boolean, referenceCheck: "pass" | "fail" | undefined): ComparisonMeasurement => ({
+      name: "Methods npm / WASM · output", language: "JavaScript", status: "measured", implementationType: "binding", bindingRoute: "js_wasm",
+      nativeCheck: identical ? "pass" : "fail", nativeDelta: { metric: "max. absolute error", value: identical ? 0 : 1.1368683772161603e-13, tolerance: 0 },
+      ...(referenceCheck && { referenceCheck, referenceDelta: { metric: "max. absolute error", value: 4.547473508864641e-13 } }),
+    });
+    const point = (binding: ComparisonMeasurement) => projectPipelineRuns(runs, [{ ...scenario, reference: mdatools, native: cpp,
+      canonicalReferenceOperand: "reference", variants: [binding] }], undefined, { kind: "external", measurement: mdatools })
+      .find(item => item.archive === "wasm.n4a");
+    expect(point(dual(false, "pass"))).toMatchObject({ outcome: "pass", difference: 4.547473508864641e-13, comparison: "mdatools" });
+    expect(point(dual(true, "fail"))).toMatchObject({ outcome: "fail", comparison: "mdatools" });
+    // Without a recorded reference check the C++ check is used, with its own comparator and delta.
+    expect(point(dual(false, undefined))).toMatchObject({ outcome: "fail", difference: 1.1368683772161603e-13, comparison: "n4m C++" });
+  });
 });

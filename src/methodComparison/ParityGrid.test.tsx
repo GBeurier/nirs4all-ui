@@ -241,6 +241,45 @@ describe("parityChecks with a canonical reference", () => {
   });
 });
 
+describe("parityChecks with a binding measured against the canonical reference and the C++ run", () => {
+  const mdatools = row("mdatools", "R", { symbol: "mdatools::prep.ref2km", canonicalImplementation: true });
+  const wasm = (checks: Partial<ComparisonMeasurement>) => row("Methods npm / WASM · output", "JavaScript",
+    { implementationType: "binding", bindingRoute: "js_wasm", ...checks });
+  const scenario = (binding: ComparisonMeasurement) => ({
+    reference: mdatools, canonicalReferenceOperand: "reference" as const,
+    native: row("Scalar", "C++", { referenceCheck: "pass" }), variants: [binding],
+  });
+  const { canonicalImplementation: _canonical, ...canonicalMeasurement } = mdatools;
+  const report = (scenarios: Partial<ComparisonScenario>[]): ComparisonMethod => ({
+    ...method(scenarios), canonicalReference: { kind: "external", measurement: canonicalMeasurement },
+  });
+  const wasmCell = (report: ComparisonMethod) => parityChecks(report).bindings.find(cell => cell.key === "js_wasm")!;
+
+  it("counts the reference verdict of a binding that is not bit-identical to C++", () => {
+    // kubelka_munk gaussian/fraction: nativeCheck fails at tolerance 0 (1.1368683772161603e-13) and the reference check passes.
+    const dual = wasm({ nativeCheck: "fail", referenceCheck: "pass" });
+    const cell = wasmCell(report([scenario(dual), scenario(dual)]));
+    expect(cell.status).toBe("pass");
+    expect(cell.summary).toBe("JavaScript vs reference: passed (2 passed)");
+  });
+
+  it("keeps a failed reference check, and its reviewed limit, whatever the C++ run shares", () => {
+    const shared = wasm({ nativeCheck: "pass", referenceCheck: "fail" });
+    const limited = { ...shared, reviewedReferenceLimit: "The authored solver amplifies rounding on uniform spectra." };
+    const passes = wasm({ nativeCheck: "pass", referenceCheck: "pass" });
+    expect(wasmCell(report([scenario(passes), scenario(shared)])).status).toBe("fail");
+    const partial = wasmCell(report([scenario(passes), scenario(limited)]));
+    expect(partial.status).toBe("partial");
+    expect(partial.summary).toContain("1 failed, 1 passed");
+  });
+
+  it("does not turn a failed C++ check into a reference verdict when no reference check was recorded", () => {
+    const cell = wasmCell(report([scenario(wasm({ nativeCheck: "fail" }))]));
+    expect(cell.status).toBe("pending");
+    expect(cell.summary).toContain("1 not compared with the reference");
+  });
+});
+
 describe("ParityGrid", () => {
   it("renders labelled groups with a text alternative and no timing", () => {
     const html = renderToStaticMarkup(

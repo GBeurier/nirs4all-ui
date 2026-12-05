@@ -330,3 +330,158 @@ describe("measured comparators when the canonical reference was not run", () => 
     expect(cell(summary, witness.name)).toContain(">Exploratory</span>");
   });
 });
+
+/** Values recorded by the matched-direct spectral cohort (candidate e1168a37): kubelka_munk, mdatools::prep.ref2km. */
+describe("a binding measured against the canonical reference and, separately, the C++ run", () => {
+  const metric = "max. absolute error";
+  const mdatools: ComparisonMeasurement = {
+    name: "mdatools::prep.ref2km", implementationName: "mdatools", language: "R", symbol: "mdatools::prep.ref2km",
+    version: "0.15.0", status: "measured", canonicalImplementation: true,
+  };
+  const canonical: CanonicalReference = { kind: "external", measurement: { ...mdatools, status: "Reference" } };
+  const cpp: ComparisonMeasurement = {
+    name: "n4m", language: "C++", status: "pass", version: "1.6.0+abi.2.26.0", symbol: "n4m_estimator_fit + n4m_estimator_transform",
+    executionRoute: "native_c_abi", referenceCheck: "pass", referenceDelta: { value: 4.547473508864641e-13, metric },
+    note: "Elementwise allclose · rtol 1e-10 · atol 1e-11",
+  };
+  const wasm = (identical: boolean, overrides: Partial<ComparisonMeasurement> = {}): ComparisonMeasurement => ({
+    name: "Methods npm / WASM · output", implementationName: "Methods npm / WASM", language: "JavaScript", version: "1.6.0",
+    implementationType: "binding", bindingRoute: "js_wasm", status: "measured",
+    nativeCheck: identical ? "pass" : "fail",
+    nativeDelta: { value: identical ? 0 : 1.1368683772161603e-13, metric, tolerance: 0 },
+    referenceCheck: "pass", referenceDelta: { value: 4.547473508864641e-13, metric },
+    note: identical ? "npm package over WASM · Output bit-identical to the C++ output"
+      : "npm package over WASM · Output 196 of 384 entries differ from the C++ output, by up to 4 ulp",
+    ...overrides,
+  });
+  /** The Python route records the same dual facts without a stated tolerance. */
+  const python = (overrides: Partial<ComparisonMeasurement> = {}): ComparisonMeasurement => ({
+    name: "Methods Python · output", implementationName: "Methods Python", language: "Python", version: "1.6.0+abi.2.26.0",
+    implementationType: "binding", bindingRoute: "python", status: "pass", nativeCheck: "pass",
+    nativeDelta: { value: 0, metric }, referenceCheck: "pass", referenceDelta: { value: 4.547473508864641e-13, metric },
+    note: "Elementwise allclose · rtol 0 · atol 0 · Against the reference: elementwise allclose · rtol 1e-10 · atol 1e-11",
+    ...overrides,
+  });
+  const live = (id: string, variants: ComparisonMeasurement[], extra: Partial<ComparisonScenario> = {}): ComparisonScenario => ({
+    id: `live-spectral/preprocessing.signal_conversion.kubelka_munk/${id}`, label: id,
+    comparisonProtocol: "live_spectral_v1/preprocessing.signal_conversion.kubelka_munk",
+    reference: mdatools, native: cpp, canonicalReferenceOperand: "reference", variants, libraries: [], ...extra,
+  });
+  /** Bit-identical first, so that the owner note of the first scenario would read "bit-identical" for the whole group. */
+  const cases = [
+    live("gaussian/percent", [python(), wasm(true)]),
+    live("gaussian/fraction", [python(), wasm(false)]),
+    live("laplace/fraction", [python(), wasm(false)]),
+  ];
+  const cell = (html: string, name: string) => html.split(`data-implementation="${name}"`)[1]!.split("</tr>")[0]!;
+
+  it("states the verdict and delta against the reference and keeps the C++ bit identity in its own disclosure", () => {
+    const html = renderComparisonSummary(cases, false, "native", canonical);
+    const row = cell(html, "Methods npm / WASM");
+    // Two of the three cases are not bit-identical to C++, and all three pass the reference.
+    expect(row).toContain('<span class="n4-summary-state is-passed"');
+    expect(row).toContain(">Passed</span><small>3 passed</small>");
+    for (const text of ["Failed", "outside tolerance", "Partially validated"]) expect(row).not.toContain(text);
+    expect(row).toContain("4.5e-13");
+    expect(row).toContain("max. absolute error · vs mdatools");
+    expect(row).toContain("Checked 3 vs mdatools");
+    // The native delta is not promoted into the Difference column.
+    expect(row).not.toContain("1.1e-13");
+    const disclosure = row.split('<details class="n4-ledger-result n4-summary-native">')[1]!.split("</details>")[0]!;
+    expect(disclosure).toContain(">Not bit-identical · 2 of 3</span>");
+    expect(disclosure).toContain("measured separately from the verdict against the reference (tolerance 0)");
+    expect(disclosure).toContain("1 bit-identical · 2 not bit-identical");
+    expect(disclosure).toContain("largest difference 1.1368683772161603e-13 max. absolute error");
+    expect(disclosure).toContain('<span aria-hidden="true">≠</span>');
+    // The owner note of the first case would claim bit identity for the whole group.
+    expect(row).not.toContain("Output bit-identical");
+  });
+
+  it("does not assert bit identity when the owner stated no zero tolerance", () => {
+    const row = cell(renderComparisonSummary(cases, false, "native", canonical), "Methods Python");
+    expect(row).toContain(">Passed</span><small>3 passed</small>");
+    expect(row).toContain(">Within tolerance · 3 of 3</span>");
+    expect(row).not.toMatch(/bit-identical/i);
+    expect(row).not.toContain("(tolerance 0)");
+    // Every case carries the same note, so it still describes the group.
+    expect(row).toContain("Elementwise allclose · rtol 0 · atol 0");
+  });
+
+  it("shows the reference verdict, its exact delta and the separate C++ check in the case details", () => {
+    const html = renderMethodTable(cases, "detail", "delta", false, canonical);
+    const body = (id: string) => html.split(`data-scenario="live-spectral/preprocessing.signal_conversion.kubelka_munk/${id}"`)[1]!.split("</tbody>")[0]!;
+    const differs = cell(body("gaussian/fraction"), "Methods npm / WASM · output");
+    expect(differs).toContain('aria-label="Pass"');
+    expect(differs).toContain('title="4.547473508864641e-13 max. absolute error"');
+    expect(differs).toContain("mdatools");
+    expect(differs).toContain("Not bit-identical to n4m C++, measured separately from the reference verdict · 1.1368683772161603e-13 max. absolute error at tolerance 0");
+    expect(cell(body("gaussian/percent"), "Methods npm / WASM · output")).toContain("Bit-identical to n4m C++, measured separately");
+    const exact = cell(body("gaussian/fraction"), "Methods Python · output");
+    expect(exact).toContain("Within tolerance of n4m C++, measured separately from the reference verdict · 0 max. absolute error<");
+    expect(exact).not.toContain("at tolerance");
+  });
+
+  it("keeps a reference failure that the C++ run shares, with its reviewed limit when the owner recorded one", () => {
+    const uniform = (limit?: string) => live("uniform/beads", [wasm(true, {
+      referenceCheck: "fail", referenceDelta: { value: 0.001314889202831182, metric },
+      ...(limit && { reviewedReferenceLimit: limit }),
+    })], { native: { ...cpp, referenceCheck: "fail" } });
+    const limit = "The authored Octave solver amplifies rounding on uniform spectra.";
+    const reviewed = cell(renderComparisonSummary([cases[0]!, uniform(limit)], false, "native", canonical), "Methods npm / WASM");
+    expect(reviewed).toContain(">Partially validated</span><small>1 passed · 1 outside tolerance</small>");
+    expect(reviewed).toContain(limit);
+    // Bit identity with C++ does not turn the reference failure into a pass.
+    expect(reviewed).toContain(">Bit-identical · 2 of 2</span>");
+    expect(reviewed).not.toContain(">Passed<");
+    const unreviewed = cell(renderComparisonSummary([cases[0]!, uniform()], false, "native", canonical), "Methods npm / WASM");
+    expect(unreviewed).toContain(">Failed</span><small>1 passed · 1 outside tolerance</small>");
+    // The Difference column averages the two cases, the failing one included: (4.5e-13 + 1.3149e-3) / 2.
+    expect(unreviewed).toContain("6.6e-4");
+  });
+
+  it("falls back to the proven C++ check, with its own comparator and delta, when no reference check was recorded", () => {
+    const { referenceCheck: _check, referenceDelta: _delta, ...onlyNative } = wasm(false);
+    const missing = live("uniform/percent", [onlyNative]);
+    const row = cell(renderComparisonSummary([missing], false, "native", canonical), "Methods npm / WASM");
+    expect(row).toContain(">Failed</span><small>1 outside tolerance</small>");
+    expect(row).toContain("1.1e-13");
+    expect(row).toContain("max. absolute error · vs n4m C++");
+    expect(row).toContain("Checked 1 vs n4m C++");
+    // No reference value is invented, and the check already used as the verdict is not repeated as a separate fact.
+    expect(row).not.toContain("mdatools");
+    expect(row).not.toContain("4.5e-13");
+    expect(row).not.toContain("n4-summary-native");
+  });
+
+  it("does not take a reference verdict when the canonical operand is the C++ run itself", () => {
+    const original: CanonicalReference = { kind: "native", measurement: { name: "n4m", language: "C++", status: "Reference" } };
+    const { reference: _reference, ...scenario } = live("gaussian/fraction", [wasm(false)], { canonicalReferenceOperand: "native" });
+    const row = cell(renderComparisonSummary([scenario], true, "native", original), "Methods npm / WASM");
+    expect(row).toContain(">Failed</span><small>1 outside tolerance</small>");
+    expect(row).toContain("1.1e-13");
+    expect(row).not.toContain("4.5e-13");
+    expect(row).not.toContain("n4-summary-native");
+  });
+
+  it("reads an external warning from the check that carries it", () => {
+    const beads: ComparisonMeasurement = { ...mdatools, name: "BEADS toolbox.beads", implementationName: "BEADS toolbox", symbol: "BEADS toolbox.beads" };
+    const pybaselines = (check: "pass" | "informational", warning = false): ComparisonMeasurement => ({
+      name: "pybaselines", implementationName: "pybaselines", language: "Python", version: "1.2.1", status: "measured",
+      referenceCheck: check, referenceDelta: { value: check === "pass" ? 4.471881922540888e-07 : 0.001631533025886256, metric },
+      ...(warning && { externalWarning: true }),
+    });
+    const scenario = (check: "pass" | "informational", warning = false) => live(`case/${check}${warning}`, [],
+      { reference: beads, libraries: [pybaselines(check, warning)] });
+    const warned = cell(renderComparisonSummary([scenario("pass"), scenario("pass"), scenario("informational", true)], false, "native",
+      { kind: "external", measurement: beads }), "pybaselines");
+    // Only the last case carries the warning. It is neither dropped nor relabelled as a limit of the comparison.
+    expect(warned).toContain("<small>2 passed · 1 external warning</small>");
+    expect(warned).not.toContain("limited comparison");
+    const mixed = cell(renderComparisonSummary([scenario("informational", true), scenario("informational")], false, "native",
+      { kind: "external", measurement: beads }), "pybaselines");
+    expect(mixed).toContain("<small>1 external warning · 1 limited comparison</small>");
+    expect(mixed).toContain(">Limited</span>");
+    expect(cell(renderComparisonSummary([scenario("informational", true)], false, "native", { kind: "external", measurement: beads }), "pybaselines"))
+      .toContain(">External warning</span>");
+  });
+});

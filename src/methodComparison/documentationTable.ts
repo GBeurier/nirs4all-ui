@@ -1,5 +1,5 @@
 import { compactReference, fullIdentity, languageIcons, pairedSpeed, referenceName, shortName } from "./measurementDisplay.js";
-import { canonicalBaseline, canonicalComparison } from "./canonicalReference.js";
+import { canonicalBaseline, canonicalComparison, nativeAgreement, nativeAgreementText, type NativeAgreement } from "./canonicalReference.js";
 /** Static scientific table for documentation hosts. All measures and checks come from the owner. */
 import {
   bindingComparison,
@@ -74,6 +74,7 @@ function result(
   outcome: ComparisonMeasurement["referenceCheck"],
   baseline: "reference" | "diagnostic" | "control" | undefined,
   missingComparison = false,
+  native?: NativeAgreement,
 ): string {
   const [glyph, caption] = baseline
     ? ["◆", baseline === "diagnostic" ? "Exploratory" : baseline === "control" ? "Control" : "Reference"]
@@ -83,7 +84,7 @@ function result(
       ? outcomes[outcome]
       : ["·", missingComparison ? "Comparison not recorded" : row.status.split(" · ")[0] || "Unrecorded"];
   const description = [baseline === "control" && "Independent control · comparator for the recorded checks in this case",
-    row.status, row.note].filter(Boolean).join(" · ");
+    row.status, row.note, native && nativeAgreementText(native)].filter(Boolean).join(" · ");
   return `<details class="n4-ledger-result"><summary aria-label="${escapeHtml(caption)}" title="${escapeHtml(description)}" class="n4-ledger-badge is-${outcome ?? "neutral"}"><span aria-hidden="true">${glyph}</span> <span class="n4-ledger-outcome-label">${escapeHtml(caption)}</span></summary><div>${escapeHtml(description)}</div></details>`;
 }
 
@@ -192,6 +193,8 @@ export interface ComparisonRow {
   difference?: ComparisonValue | undefined;
   /** False when the comparator is the measured comparator of this run, not the method's canonical reference. */
   canonicalEdge: boolean;
+  /** The binding's own check against the C++ run, kept beside a verdict that was taken from the canonical reference. */
+  native?: NativeAgreement | undefined;
 }
 
 type Comparison = Pick<ComparisonRow, "comparator" | "outcome" | "difference">;
@@ -257,6 +260,10 @@ export function comparisonRows(
         ? { comparator: witness, outcome: row.diagnosticCheck, difference: row.diagnosticDelta } : undefined;
       const actual = measured?.comparator && independent(measured.comparator) && (measured.outcome || measured.difference)
         ? measured : witnessed;
+      const canonicalEdge = !actual && Boolean(edge.comparator);
+      // The reference verdict is the binding's result. Its separately measured check against the C++ run stays visible.
+      const native = canonicalEdge && label === "Binding" && (edge.outcome || edge.difference)
+        ? nativeAgreement(scenario, row, sdk) : undefined;
       return {
         role: direct ? "native" : role === "reference" ? "library" : role,
         label: row.referenceOtherVersion ? "Other version"
@@ -264,7 +271,8 @@ export function comparisonRows(
             : row.analyticalControl ? "Scientific control" : "Third-party" : label,
         row,
         ...(actual ?? edge),
-        canonicalEdge: !actual && Boolean(edge.comparator),
+        canonicalEdge,
+        ...(native && { native }),
       };
     }
     return { role: direct && label !== "Binding" && label !== "Python registry" ? "native" : role,
@@ -292,7 +300,7 @@ export function renderMethodTable(
     const compared = new Set(items.flatMap(item => !item.canonicalEdge && item.comparator ? [item.comparator] : []));
     const rows = items
       .sort((left, right) => compareImplementationRoles(left.label, right.label))
-      .map(({ role, label, row, comparator, outcome, difference }) => {
+      .map(({ role, label, row, comparator, outcome, difference, native }) => {
       const isReference = role === "reference";
       const control = !isReference && row.analyticalControl && compared.has(row);
       const witness = !isReference && row.name === scenario.diagnosticReferenceName && compared.has(row);
@@ -308,7 +316,7 @@ export function renderMethodTable(
         <td>${result(row, outcome, isReference && !row.canonicalImplementation
           ? basis?.gate === "diagnosticCheck" ? "diagnostic" : "reference"
           : canonical && row === timingBaseline ? "reference" : control ? "control" : witness ? "diagnostic" : undefined,
-          Boolean(canonical))}</td>
+          Boolean(canonical), native)}</td>
       </tr>`;
     });
     const pairRows = (scenario.thirdPartyPairs ?? []).map(({ left, right, difference }) => {
