@@ -51,7 +51,7 @@ export function MethodCard({ evidence, accent, onOpen, onPreview }: MethodCardPr
   const runValidation = native ? method.validation : method.pipelineValidation;
   const referenceMark = selfReference ? "original" : !reference ? "missing" : referenceChecks?.fail
     ? runValidation?.status === "partial" && referenceChecks.pass ? "partial" : "fail"
-    : referenceChecks?.pass ? "pass" : referenceChecks?.informational ? "nuance" : "pending";
+    : referenceChecks?.pass && !referenceChecks.missing ? "pass" : referenceChecks?.informational ? "nuance" : "pending";
   const noDelta = referenceMark === "pass" ? "Agreement recorded"
     : referenceMark === "partial" ? "Partially validated"
     : referenceMark === "fail" ? "Outside tolerance"
@@ -62,6 +62,7 @@ export function MethodCard({ evidence, accent, onOpen, onPreview }: MethodCardPr
   const badgeLabel = selfReference ? "n4m C++ is the reference"
     : !reference ? "Reference pending"
       : referenceChecks ? `n4m C++ vs reference · ${referenceChecks.pass} passed · ${referenceChecks.fail} failed · ${referenceChecks.informational} informational`
+        + (referenceChecks.missing ? ` · ${referenceChecks.missing} not recorded` : "")
         : "C++ comparison pending";
   const sdkCaveats = native ? 0 : scenarios.filter(item => item.canonicalReferenceOperand === "reference"
     && !item.reference?.standaloneControl && nativeCppRun(item)?.referenceCheck === "informational").length;

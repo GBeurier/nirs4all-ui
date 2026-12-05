@@ -388,7 +388,8 @@ describe("a binding measured against the canonical reference and, separately, th
     // The native delta is not promoted into the Difference column.
     expect(row).not.toContain("1.1e-13");
     const disclosure = row.split('<details class="n4-ledger-result n4-summary-native">')[1]!.split("</details>")[0]!;
-    expect(disclosure).toContain(">Not bit-identical · 2 of 3</span>");
+    // The visible label names its comparator, so it cannot be read as a result against mdatools.
+    expect(disclosure).toContain(">Not bit-identical to n4m C++ · 2 of 3</span>");
     expect(disclosure).toContain("measured separately from the verdict against the reference (tolerance 0)");
     expect(disclosure).toContain("1 bit-identical · 2 not bit-identical");
     expect(disclosure).toContain("largest difference 1.1368683772161603e-13 max. absolute error");
@@ -400,7 +401,7 @@ describe("a binding measured against the canonical reference and, separately, th
   it("does not assert bit identity when the owner stated no zero tolerance", () => {
     const row = cell(renderComparisonSummary(cases, false, "native", canonical), "Methods Python");
     expect(row).toContain(">Passed</span><small>3 passed</small>");
-    expect(row).toContain(">Within tolerance · 3 of 3</span>");
+    expect(row).toContain(">Within tolerance of n4m C++ · 3 of 3</span>");
     expect(row).not.toMatch(/bit-identical/i);
     expect(row).not.toContain("(tolerance 0)");
     // Every case carries the same note, so it still describes the group.
@@ -431,7 +432,7 @@ describe("a binding measured against the canonical reference and, separately, th
     expect(reviewed).toContain(">Partially validated</span><small>1 passed · 1 outside tolerance</small>");
     expect(reviewed).toContain(limit);
     // Bit identity with C++ does not turn the reference failure into a pass.
-    expect(reviewed).toContain(">Bit-identical · 2 of 2</span>");
+    expect(reviewed).toContain(">Bit-identical to n4m C++ · 2 of 2</span>");
     expect(reviewed).not.toContain(">Passed<");
     const unreviewed = cell(renderComparisonSummary([cases[0]!, uniform()], false, "native", canonical), "Methods npm / WASM");
     expect(unreviewed).toContain(">Failed</span><small>1 passed · 1 outside tolerance</small>");

@@ -280,6 +280,109 @@ describe("parityChecks with a binding measured against the canonical reference a
   });
 });
 
+describe("parityChecks with a shared binding-only conformance run", () => {
+  const mdatools = row("mdatools::prep.ref2km", "R", { symbol: "mdatools::prep.ref2km", canonicalImplementation: true });
+  const { canonicalImplementation: _canonical, ...canonicalMeasurement } = mdatools;
+  const report = (scenarios: Partial<ComparisonScenario>[]): ComparisonMethod => ({
+    ...method(scenarios), canonicalReference: { kind: "external", measurement: canonicalMeasurement },
+  });
+  const binding = (language: string, bindingRoute: string, checks: Partial<ComparisonMeasurement> = {}) =>
+    row(`Methods ${language}`, language, { implementationType: "binding", bindingRoute, ...checks });
+  /** kubelka_munk: every binding is measured against mdatools, and the C++ run is the canonical operand's partner. */
+  const measured: Partial<ComparisonScenario> = {
+    reference: mdatools, canonicalReferenceOperand: "reference", comparisonProtocol: "live_spectral_v1/kubelka_munk",
+    native: row("Scalar", "C++", { referenceCheck: "pass" }),
+    variants: ["JavaScript:js_wasm", "R:r", "Rust:rust_linked"].map(item => {
+      const [language, route] = item.split(":") as [string, string];
+      return binding(language, route, { nativeCheck: "pass", referenceCheck: "pass" });
+    }),
+  };
+  /** The generic-binding-conformance-v1 scenario of the receipts: rows compared with the portable build, no reference. */
+  const basis = { basis: "portable n4m via Python", outcome: "pass" as const };
+  const sharedFixture = (): Partial<ComparisonScenario> => ({
+    id: "generic-binding-conformance-v1", label: "Binding conformance · shared fixture",
+    native: row("n4m", "Python", { status: "baseline", primaryBinding: true, bindingRoute: "python", version: "1.6.0" }),
+    variants: [
+      ["JavaScript", "js_wasm"], ["R", "r"], ["R", "r"], ["Rust", "rust_linked"], ["Rust", "rust_dynamic"],
+    ].map(([language, route]) => binding(language!, route!, {
+      nativeCheck: "pass", bindingConformance: basis,
+      nativeDelta: { value: 1.6480569013779018e-16, metric: "max. scaled error", tolerance: 1e-9, acceptance: "maximum" },
+    })),
+  });
+  const cell = (strip: ReturnType<typeof parityChecks>, key: string) => strip.bindings.find(item => item.key === key)!;
+
+  it("does not count it as a canonical comparison that was not made", () => {
+    const strip = parityChecks(report([measured, measured, sharedFixture()]));
+    for (const key of ["js_wasm", "r", "rust"]) expect(cell(strip, key).status).toBe("pass");
+    expect(cell(strip, "js_wasm").summary).toBe("JavaScript vs reference: passed (2 passed)");
+    expect(cell(strip, "r").summary).not.toContain("not compared");
+    // It is no evidence for the canonical comparison either: a binding it alone describes stays pending.
+    const only = parityChecks(report([measured, sharedFixture()]));
+    expect(cell(only, "octave")).toMatchObject({ status: "pending", summary: "Octave: check pending" });
+    expect(parityChecks(report([sharedFixture()])).bindings.map(item => item.status)).toEqual(Array(5).fill("pending"));
+  });
+
+  it.each<[string, Partial<ComparisonScenario>]>([
+    ["declares a canonical operand", { canonicalReferenceOperand: "reference" }],
+    ["declares a comparison protocol", { comparisonProtocol: "live_spectral_v1/kubelka_munk" }],
+    ["records a reference", { reference: mdatools }],
+    ["records a C++ run", { native: row("Scalar", "C++") }],
+    ["records a third-party library", { libraries: [row("pybaselines", "Python", { referenceCheck: "pass" })] }],
+    ["was requested but not executed", { executed: false }],
+    ["includes a compute build", { variants: [...sharedFixture().variants!,
+      row("BLAS libn4m", "C++", { implementationType: "build", bindingConformance: basis, nativeCheck: "pass" })] }],
+  ])("still counts it as not compared with the reference when it %s", (_case, declared) => {
+    const strip = parityChecks(report([measured, measured, { ...sharedFixture(), ...declared }]));
+    expect(cell(strip, "js_wasm")).toMatchObject({ status: "pending" });
+    expect(cell(strip, "js_wasm").summary).toContain("2 passed, 1 not compared with the reference");
+  });
+
+  it("still counts it when a row names no conformance basis or carries a reference verdict", () => {
+    const shared = sharedFixture();
+    const [wasm, ...rest] = shared.variants!;
+    const { bindingConformance: _basis, ...unstated } = wasm!;
+    const unnamed = parityChecks(report([measured, { ...shared, variants: [unstated, ...rest] }]));
+    expect(cell(unnamed, "js_wasm").summary).toContain("1 not compared with the reference");
+    const judged = parityChecks(report([measured, { ...shared, variants: [{ ...wasm!, referenceCheck: "pass" }, ...rest] }]));
+    expect(cell(judged, "js_wasm").summary).toContain("1 not compared with the reference");
+  });
+});
+
+describe("parityChecks with a declared reference comparison whose reference was not recorded", () => {
+  const mdatools = row("mdatools::prep.ref2km", "R", { symbol: "mdatools::prep.ref2km" });
+  const report = (scenarios: Partial<ComparisonScenario>[]): ComparisonMethod => ({
+    ...method(scenarios), canonicalReference: { kind: "external", measurement: mdatools },
+  });
+  const cpp = (referenceCheck?: "pass" | "fail") => row("Scalar", "C++", referenceCheck ? { referenceCheck } : {});
+  const passed = { reference: mdatools, canonicalReferenceOperand: "reference" as const, native: cpp("pass") };
+  /** The owner declared the comparison with the reference, but the reference run is absent. */
+  const unrecorded = { canonicalReferenceOperand: "reference" as const, native: cpp() };
+
+  it("keeps the C++ reference mark pending instead of skipping the declared comparison", () => {
+    const strip = parityChecks(report([passed, passed, passed, passed, passed, unrecorded]));
+    expect(strip.reference).toMatchObject({ kind: "reference", status: "pending" });
+    expect(strip.reference.summary).toContain("not checked (5 passed, 1 not recorded)");
+    expect(parityChecks(report([passed, passed, passed, passed, passed])).reference.status).toBe("pass");
+  });
+
+  it("counts it whether or not the C++ run was recorded, and never as a pass", () => {
+    const strip = parityChecks(report([passed, { canonicalReferenceOperand: "reference" }]));
+    expect(strip.reference).toMatchObject({ status: "pending" });
+    expect(strip.reference.summary).toContain("1 passed, 1 not recorded");
+    // Nothing recorded at all is still a missing reference, not a pass.
+    expect(parityChecks(report([{ canonicalReferenceOperand: "reference" }])).reference).toMatchObject({ kind: "missing", status: "pending" });
+  });
+
+  it("lets a recorded failure win, and does not count a run that declared no reference comparison", () => {
+    const failed = { ...passed, native: cpp("fail") };
+    expect(parityChecks(report([passed, failed, unrecorded])).reference.status).toBe("fail");
+    // A run with no declared operand is not a declared comparison with the reference.
+    const undeclared = parityChecks(report([passed, { native: cpp() }]));
+    expect(undeclared.reference.status).toBe("pass");
+    expect(undeclared.reference.summary).toContain("(1 passed)");
+  });
+});
+
 describe("ParityGrid", () => {
   it("renders labelled groups with a text alternative and no timing", () => {
     const html = renderToStaticMarkup(

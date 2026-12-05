@@ -176,6 +176,20 @@ export function nativeCppRun(scenario: ComparisonScenario) {
   return [scenario.native, ...scenario.variants].find(isNativeCppRun);
 }
 
+/**
+ * A run that only compares bindings with one another, each row stating its own `bindingConformance.basis`. It declares no
+ * canonical operand, comparison protocol, reference, C++ run, library or reference verdict, so it lies outside the canonical
+ * comparison and is not a canonical case that is missing. Any one of those fields makes it an ordinary scenario again.
+ */
+export function isBindingConformanceOnly(scenario: ComparisonScenario): boolean {
+  const rows = [scenario.native, ...scenario.variants].filter(row => row !== undefined);
+  return scenario.executed !== false && !scenario.canonicalReferenceOperand && !scenario.comparisonProtocol
+    && !scenario.reference && scenario.libraries.length === 0 && !scenario.thirdPartyPairs?.length
+    && !nativeCppRun(scenario) && !rows.some(row => row.referenceCheck || row.referenceDelta)
+    && scenario.variants.length > 0
+    && scenario.variants.every(row => implementationType(row) === "binding" && Boolean(row.bindingConformance?.basis));
+}
+
 /** Another output of the native C++ run, such as the fitted axis. It is not a compute variant. */
 export function isNativeCppOutput(scenario: ComparisonScenario, row: ComparisonMeasurement) {
   const run = nativeCppRun(scenario);
@@ -303,6 +317,7 @@ export function methodEvidence(method: ComparisonMethod): MethodEvidence {
     if (!scenario.native) missingNative += 1;
     if (method.canonicalReference
       ? method.canonicalReference.kind === "external" && scenario.canonicalReferenceOperand !== "reference"
+        && !isBindingConformanceOnly(scenario)
       : !scenario.reference) missingReference += 1;
   }
   return {

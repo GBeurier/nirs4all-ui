@@ -188,10 +188,14 @@ function nativeDisclosure(agreements: readonly NativeAgreement[]): string {
   const [pass, fail, informational, unavailable] = (["pass", "fail", "informational", "unavailable"] as const).map(count) as [number, number, number, number];
   const total = agreements.length;
   const exact = agreements.every(isExactAgreement);
-  const label = fail ? `${exact ? "Not bit-identical" : "Outside tolerance"} · ${fail} of ${total}`
-    : pass ? `${exact && pass === total ? "Bit-identical" : "Within tolerance"} · ${pass} of ${total}`
-    : `Limited comparison · ${total} of ${total}`;
-  const names = [...new Set(agreements.map(item => comparatorLabel(item.comparator)))].join(", ");
+  const comparators = [...new Set(agreements.map(item => comparatorLabel(item.comparator)))];
+  const names = comparators.join(", ");
+  // The visible label names its comparator when there is one, so that it cannot be read as a result against the reference.
+  const bitwise = exact && (fail > 0 || pass === total);
+  const verdict = fail ? bitwise ? "Not bit-identical" : "Outside tolerance"
+    : pass ? bitwise ? "Bit-identical" : "Within tolerance" : "Limited comparison";
+  const link = !fail && !pass ? "with" : bitwise ? "to" : "of";
+  const label = `${verdict}${comparators.length === 1 ? ` ${link} ${names}` : ""} · ${fail || pass || total} of ${total}`;
   const unrecorded = total - pass - fail - informational - unavailable;
   const counts = [pass && `${pass} ${exact ? "bit-identical" : "within tolerance"}`, fail && `${fail} ${exact ? "not bit-identical" : "outside tolerance"}`,
     informational && `${informational} limited`, unavailable && `${unavailable} unavailable`, unrecorded && `${unrecorded} without a verdict`]

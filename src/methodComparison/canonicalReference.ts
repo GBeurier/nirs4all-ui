@@ -9,6 +9,11 @@ export function canonicalBaseline(scenario: ComparisonScenario, sdk = false) {
     return scenario.reference;
 }
 
+/** The owner declared a comparison with the external reference for this run, but recorded no reference measurement. */
+export function referenceMeasurementMissing(scenario: ComparisonScenario) {
+  return scenario.canonicalReferenceOperand === "reference" && !scenario.reference;
+}
+
 export function canonicalComparison(scenario: ComparisonScenario, row: ComparisonMeasurement, sdk = false) {
   const comparator = canonicalBaseline(scenario, sdk);
   if (!comparator || comparator === row) return {};
@@ -64,8 +69,10 @@ export function nativeAgreementText(agreement: NativeAgreement): string {
 export function nativeReferenceScore(method: ComparisonMethod, sdk: boolean) {
   if (method.canonicalReference?.kind !== "external") return undefined;
   const groups = new Map<string, { scenario: ComparisonScenario; delta: ComparisonValue; values: number[]; changes: number[] }>();
-  const checks = { pass: 0, fail: 0, informational: 0 };
+  // `missing` counts declared comparisons with no reference measurement. They are never skipped as if they had passed.
+  const checks = { pass: 0, fail: 0, informational: 0, missing: 0 };
   for (const scenario of sdk ? method.pipelineScenarios ?? [] : method.scenarios) {
+    if (referenceMeasurementMissing(scenario)) checks.missing++;
     const native = nativeCppRun(scenario);
     if (!native || native.standaloneControl) continue;
     const { comparator, difference, outcome } = canonicalComparison(scenario, native, sdk);

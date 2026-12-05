@@ -1,7 +1,9 @@
 /** Summarize the owner-recorded comparisons by implementation. */
-import { bindingComparison, implementationType, isDefaultBinding, primaryMeasurements, nativeCppRun } from "./evidence.js";
+import {
+  bindingComparison, implementationType, isBindingConformanceOnly, isDefaultBinding, primaryMeasurements, nativeCppRun,
+} from "./evidence.js";
 import { compactReference, shortName } from "./measurementDisplay.js";
-import { canonicalBaseline, canonicalComparison } from "./canonicalReference.js";
+import { canonicalBaseline, canonicalComparison, referenceMeasurementMissing } from "./canonicalReference.js";
 import type {
   ComparisonCheck,
   ComparisonMeasurement,
@@ -142,6 +144,8 @@ export function parityChecks(method: ComparisonMethod, sdk = false): ParityCheck
   const thirdParty = new Map<string, BarDraft>();
 
   for (const scenario of method.scenarios) {
+    // A run between bindings only is outside the canonical comparison, so it cannot be a canonical comparison that was not made.
+    if (canonical && isBindingConformanceOnly(scenario)) continue;
     const primary = canonical ? [nativeCppRun(scenario)].filter(row => row !== undefined) : primaryMeasurements(scenario, sdk);
     const baseline = canonical ? canonicalBaseline(scenario, sdk) : undefined;
     if (canonical?.kind === "external" && baseline) {
@@ -149,6 +153,9 @@ export function parityChecks(method: ComparisonMethod, sdk = false): ParityCheck
       referenceNames.add([library, name].filter(Boolean).join(" "));
       for (const row of primary)
         referenceCounts[canonicalComparison(scenario, row, sdk).outcome ?? "unrecorded"] += 1;
+    } else if (canonical?.kind === "external" && referenceMeasurementMissing(scenario)) {
+      // The owner declared this comparison, so the absent reference measurement keeps the mark pending.
+      referenceCounts.unrecorded += 1;
     } else if (!canonical && scenario.reference) {
       const { library, method } = compactReference(scenario.reference);
       const name = [library, method].filter(Boolean).join(" ");
