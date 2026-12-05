@@ -58,6 +58,24 @@ export interface CanonicalReference {
   measurement: ComparisonMeasurement;
 }
 
+/**
+ * A method whose only execution is an SDK recipe: a composition of owner calls with no single native operation.
+ * It has no canonical reference. Each scope is qualified on its own against a control, and the owner states which.
+ */
+export interface SdkRecipe {
+  label: string;
+  summary: string;
+  steps: string[];
+  /** Method and recipe pages, relative to the page that shows the card. */
+  documentation: { label: string; href: string }[];
+  scopes: { id: string; role: string; summary: string; control: "independent_reference" | "standalone_owner_conformance" }[];
+  /** Routes that existing profiles declare. They credit no check. */
+  profiles?: Record<string, { scopes: string[]; routes: string[] }>;
+  profileNote?: string;
+  /** Checks of the owner calls that make up the recipe. They credit no scope. */
+  constituentChecks?: { count: number; credit: "none"; note: string };
+}
+
 export interface TimingHardware {
   source: "local" | "archive" | "ci" | "unknown";
   cpu?: string;
@@ -127,6 +145,8 @@ export interface ComparisonMethod {
   family: string;
   documentation?: string;
   canonicalReference?: CanonicalReference;
+  /** Present in place of `canonicalReference` for a method that runs as an SDK recipe. */
+  sdkRecipe?: SdkRecipe;
   scenarios: ComparisonScenario[];
   /** SDK measurements supplied by the host, independent of direct runs. */
   pipelineScenarios?: ComparisonScenario[];

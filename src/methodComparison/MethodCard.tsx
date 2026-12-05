@@ -39,6 +39,7 @@ export function MethodCard({ evidence, accent, onOpen, onPreview }: MethodCardPr
   const canonical = method.canonicalReference;
   const reference = canonical?.measurement;
   const selfReference = canonical?.kind === "native";
+  const recipe = canonical ? undefined : method.sdkRecipe;
   const language = reference && languageIcons[reference.language.toLowerCase()];
   const ref = reference && (selfReference
     ? { library: "n4m", method: method.id.split(".").at(-1) }
@@ -108,13 +109,16 @@ export function MethodCard({ evidence, accent, onOpen, onPreview }: MethodCardPr
         </div>
       </header>
       <div className="n4mc-card-comparisons">
-        <div className="n4mc-reference-frame" data-reference-kind={canonical?.kind} role="group" aria-label="Scientific reference">
+        <div className="n4mc-reference-frame" data-reference-kind={canonical?.kind ?? (recipe && "sdk-recipe")} role="group" aria-label="Scientific reference">
           <span className="n4mc-reference-caption">
-            {selfReference && <span aria-hidden="true"><ReferenceSymbol mark="original" /></span>}
+            {(selfReference || recipe) && <span aria-hidden="true"><ReferenceSymbol mark="original" /></span>}
             Scientific reference
           </span>
           <strong className="n4mc-reference-name">
-            {ref && reference ? <span className="n4mc-reference-identity" title={referenceDetails}>
+            {recipe ? <span className="n4mc-reference-identity" title={recipe.summary}>
+              <b>{recipe.label}</b>
+              <span className="n4mc-reference-language">checked per scope</span>
+            </span> : ref && reference ? <span className="n4mc-reference-identity" title={referenceDetails}>
               <span className="n4mc-reference-library">
                 {language ? <i className="n4mc-lang" data-lang={language} role="img" aria-label={reference.language} />
                   : <span className="n4mc-reference-language">{reference.language}</span>}
@@ -124,6 +128,26 @@ export function MethodCard({ evidence, accent, onOpen, onPreview }: MethodCardPr
               {selfReference && <b>Native C++</b>}
             </span> : "Reference pending"}
           </strong>
+          {recipe && <details className="n4mc-reference-help">
+            <summary aria-label="How this recipe was tested" title="How this recipe was tested">
+              <span aria-hidden="true">?</span>
+            </summary>
+            <div>
+              <strong>{recipe.label}</strong>
+              <p>{recipe.summary}</p>
+              <ol>{recipe.steps.map(step => <li key={step}>{step}</li>)}</ol>
+              <p>Each scope is checked against its own control:</p>
+              <ul>{recipe.scopes.map(scope => <li key={scope.id} title={scope.summary}>
+                <code>{scope.id}</code>{" · "}
+                {scope.control === "independent_reference" ? "independent reference" : "standalone Methods estimator (conformance control)"}
+              </li>)}</ul>
+              {recipe.constituentChecks && <p>{recipe.constituentChecks.note}</p>}
+              {recipe.profileNote && <p>{recipe.profileNote}</p>}
+              <p>{recipe.documentation.map((link, index) => <span key={link.href}>
+                {index > 0 && " · "}<a href={link.href}>{link.label}</a>
+              </span>)}</p>
+            </div>
+          </details>}
           {reference && <details className="n4mc-reference-help">
             <summary aria-label="How this reference was tested" title="How this reference was tested">
               <span aria-hidden="true">?</span>

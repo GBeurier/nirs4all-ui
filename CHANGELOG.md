@@ -2,6 +2,12 @@
 
 Versions are `X.Y.Z`. A patch release only contains fixes and purely additive, backward-compatible features.
 
+## Unreleased
+
+### Added (public API)
+
+- `nirs4all-ui/methodComparison`: optional `ComparisonMethod.sdkRecipe` (`SdkRecipe`) for a method whose only execution is an SDK recipe, a composition of owner calls with no single native operation. The compact card shows an "SDK recipe · checked per scope" reference with a disclosure that lists the composition, each scope and the control it is checked against, and the documentation links. It draws no reference result, delta or pending state, and the method keeps its category. A method without `sdkRecipe` renders exactly as before.
+
 ## 0.3.4
 
 Patch release for the Methods comparison UI. Every change is additive or a display fix: no existing export, prop, wire format or CSS class is removed or renamed.

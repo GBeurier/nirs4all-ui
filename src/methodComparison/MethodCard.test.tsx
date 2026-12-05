@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import { nativeReferenceScore } from "./canonicalReference.js";
 import { methodEvidence } from "./evidence.js";
 import { MethodComparison } from "./MethodComparison.js";
-import type { ComparisonMeasurement, ComparisonMethod, ComparisonScenario } from "./types.js";
+import type { ComparisonMeasurement, ComparisonMethod, ComparisonScenario, SdkRecipe } from "./types.js";
+import { methodCategory } from "./validationDisplay.js";
 
 const mdatools: ComparisonMeasurement = {
   name: "mdatools::prep.ref2km", implementationName: "mdatools", language: "R", symbol: "mdatools::prep.ref2km",
@@ -94,5 +95,97 @@ describe("the binding marks of a method card with a shared binding-only conforma
     expect(methodEvidence(method([measured, sharedFixture])).missingReference).toBe(0);
     expect(methodEvidence(method([measured, { ...sharedFixture, comparisonProtocol: "live_spectral_v1/kubelka_munk" }])).missingReference).toBe(1);
     expect(methodEvidence(method([measured, { id: "x", label: "x" }])).missingReference).toBe(1);
+  });
+});
+
+describe("the compact card of an SDK recipe", () => {
+  const recipe: SdkRecipe = {
+    label: "SDK recipe",
+    summary: "MomentStack is a composition, not one native operation.",
+    steps: ["Fit every declared base model fold by fold.", "Combine the held-out predictions with a Ridge meta-model."],
+    documentation: [
+      { label: "Method page", href: "methods/models_ensembles_moment_stack.html" },
+      { label: "Fixed Ridge and PLS recipe", href: "parity/portable_stack_recipes.html#fixed-ridge-and-pls-recipe" },
+    ],
+    scopes: [
+      { id: "fixed-moment-stack-oof-v1", role: "fold_local_oof_base_predictions", summary: "Fold-local columns.", control: "independent_reference" },
+      { id: "default-single-response-sdk-v1", role: "default_stack_single_response", summary: "Default stack.", control: "standalone_owner_conformance" },
+    ],
+    profileNote: "These host routes are declared by the named profiles. They credit no check.",
+    constituentChecks: { count: 20, credit: "none", note: "The owner fits run in C++ equal the SDK entries. This is not a C++ run of MomentStack." },
+  };
+  const recipeMethod = (change: Partial<ComparisonMethod> = {}): ComparisonMethod => ({
+    id: "models.ensembles.moment_stack", name: "moment stack", family: "Models", documentation: "methods/models_ensembles_moment_stack.html",
+    validation: { category: "original", status: "pending", reason: "Binding conformance is incomplete.", variants: [] },
+    sdkRecipe: recipe,
+    scenarios: [{ id: "direct", label: "direct", libraries: [], variants: [] }],
+    pipelineScenarios: [{ id: "fixed-moment-stack-oof-v1", label: "fixed", libraries: [], variants: [],
+      native: { name: "n4m (Python SDK)", language: "Python", status: "measured", referenceCheck: "pass" },
+      reference: { name: "NumPy", language: "Python", status: "measured" } }],
+    pipelineReplay: "pipeline-replay.html?method=models.ensembles.moment_stack",
+    ...change,
+  });
+  /** The method's own card: the catalog legend around it is shared page text. */
+  const html = (current: ComparisonMethod) => /<article[\s\S]*<\/article>/.exec(renderToStaticMarkup(
+    <MethodComparison methods={[current]} selection={{ method: "", scenario: "", metric: "delta" }} onSelect={() => {}} />))![0];
+
+  it("names the SDK recipe where a reference would be, and not a pending reference", () => {
+    const shown = html(recipeMethod());
+    expect(shown).toContain('data-reference-kind="sdk-recipe"');
+    expect(shown).toMatch(/n4mc-reference-identity[^>]*><b>SDK recipe<\/b><span class="n4mc-reference-language">checked per scope</);
+    expect(shown).not.toContain("Reference pending");
+    expect(shown).toContain('data-algo="models.ensembles.moment_stack"');
+  });
+
+  it("invents no C++ comparison, reference delta or reference verdict", () => {
+    const shown = html(recipeMethod());
+    expect(shown).not.toContain("n4mc-cpp-result");
+    expect(shown).not.toContain("n4mc-reference-delta");
+    expect(shown).not.toContain("n4m C++ is the reference");
+    expect(shown).not.toContain("n4m C++ vs reference");
+    expect(shown).not.toContain("Native C++");
+  });
+
+  it("keeps the original category and the documentation link", () => {
+    const shown = html(recipeMethod());
+    expect(methodCategory(recipeMethod())).toBe("original");
+    expect(shown).toContain('href="methods/models_ensembles_moment_stack.html"');
+    expect(shown).toContain("Original or theory-based method");
+  });
+
+  it("states the composition, each scope's own control and the constituent checks without crediting them", () => {
+    const shown = html(recipeMethod());
+    expect(shown).toContain("Fit every declared base model fold by fold.");
+    expect(shown).toContain("<code>fixed-moment-stack-oof-v1</code> · independent reference");
+    expect(shown).toContain("<code>default-single-response-sdk-v1</code> · standalone Methods estimator (conformance control)");
+    expect(shown).toContain("This is not a C++ run of MomentStack.");
+    expect(shown).toContain("They credit no check.");
+  });
+
+  it("links the method page, the recipe page and the scoped evidence of the n4a view", () => {
+    const shown = html(recipeMethod());
+    expect(shown).toContain('<a href="parity/portable_stack_recipes.html#fixed-ridge-and-pls-recipe">Fixed Ridge and PLS recipe</a>');
+    expect(shown).toContain('<a href="methods/models_ensembles_moment_stack.html">Method page</a>');
+    // The card still opens the pipeline replay of the recorded scopes from its n4a view.
+    expect(methodEvidence(recipeMethod()).scenarioCount).toBe(1);
+  });
+
+  it("is ignored for a method that has a canonical reference", () => {
+    const native = recipeMethod({ canonicalReference: { kind: "native", measurement: { name: "n4m", language: "C++", status: "Reference", symbol: "models.ensembles.moment_stack" } } });
+    const shown = html(native);
+    expect(shown).toContain('data-reference-kind="native"');
+    expect(shown).toContain("Native C++");
+    expect(shown).not.toContain("SDK recipe");
+  });
+
+  it("leaves every other method card unchanged", () => {
+    const shown = card([measured]);
+    expect(shown).not.toContain("sdk-recipe");
+    expect(shown).not.toContain("checked per scope");
+    expect(shown).toContain('data-reference-kind="external"');
+    const { sdkRecipe: _recipe, ...withoutRecipe } = recipeMethod();
+    const plain = html(withoutRecipe);
+    expect(plain).toContain("Reference pending");
+    expect(plain).not.toContain("SDK recipe");
   });
 });

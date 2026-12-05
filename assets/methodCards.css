@@ -267,6 +267,8 @@
   overflow-wrap: anywhere;
 }
 .n4mc-reference-help p { margin: 4px 0 0; }
+.n4mc-reference-help :is(ol, ul) { margin: 4px 0 0; padding-left: 16px; }
+.n4mc-reference-help a { color: inherit; text-decoration: underline; }
 
 /* Comparison frames: one captioned frame per non-empty category, packed left and wrapping. */
 .n4mc-card-results { display: flex; min-width: 0; }
