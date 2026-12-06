@@ -5,6 +5,7 @@ import type { PipelineRunPoint } from "./pipelineRunPoints.js";
 export interface PipelineRunDetails {
   archive: string;
   href: string;
+  originalHref?: string;
   runtime: string;
   recipe: unknown;
 }
@@ -155,11 +156,13 @@ export function PipelineRunOverview({ runs, onSelect, selected, details, status,
       <p>{inspected.dataset} · {inspected.role}</p>
       {status && <p role="status">{status}</p>}
       {details?.archive === inspected.archive && <>
-        <p>{details.runtime} · <a href={details.href} download>Download the results archive</a></p>
+        <p>{details.runtime} · <a href={details.href} download>Download the results archive</a>
+          {details.originalHref && <> · <a href={details.originalHref} download>Download original n4a run</a></>}
+        </p>
         <details open><summary>Pipeline parameters</summary><pre>{JSON.stringify(details.recipe, null, 2)}</pre></details>
       </>}
     </section>}
-    <details className="n4-run-data">
+    <details className="n4-run-data" open>
       <summary>Chart data and run details</summary>
       <p className="n4-run-note">
         Values are rounded to three significant digits; the exact value is in the tooltip. A dash means not recorded.
