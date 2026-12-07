@@ -65,9 +65,22 @@ export function nativeAgreementText(agreement: NativeAgreement): string {
     .filter(Boolean).join(" · ");
 }
 
+/** Recover a single recorded reference from payloads that predate the canonical identity field. */
+export function legacyReference(method: ComparisonMethod): ComparisonMeasurement | undefined {
+  if (method.canonicalReference || method.sdkRecipe || method.validation?.category === "original") return undefined;
+  const identities = new Map<string, ComparisonMeasurement>();
+  for (const scenario of [...method.scenarios, ...(method.pipelineScenarios ?? [])]) {
+    const row = scenario.reference;
+    if (!row || row.standaloneControl || row.analyticalControl || row.referenceOtherVersion) continue;
+    const identity = JSON.stringify([row.language, row.implementationName ?? row.name, row.symbol, row.version]);
+    identities.set(identity, row);
+  }
+  return identities.size === 1 ? identities.values().next().value : undefined;
+}
+
 /** The card describes the C++ implementation. Pipeline bindings have their own results. */
-export function nativeReferenceScore(method: ComparisonMethod, sdk: boolean) {
-  if (method.canonicalReference?.kind !== "external") return undefined;
+export function nativeReferenceScore(method: ComparisonMethod, sdk: boolean, recordedReference = legacyReference(method)) {
+  if (method.canonicalReference?.kind !== "external" && !recordedReference) return undefined;
   const groups = new Map<string, { scenario: ComparisonScenario; delta: ComparisonValue; values: number[]; changes: number[] }>();
   // `missing` counts declared comparisons with no reference measurement. They are never skipped as if they had passed.
   const checks = { pass: 0, fail: 0, informational: 0, missing: 0 };
@@ -75,7 +88,10 @@ export function nativeReferenceScore(method: ComparisonMethod, sdk: boolean) {
     if (referenceMeasurementMissing(scenario)) checks.missing++;
     const native = nativeCppRun(scenario);
     if (!native || native.standaloneControl) continue;
-    const { comparator, difference, outcome } = canonicalComparison(scenario, native, sdk);
+    const comparison = recordedReference && scenario.reference && !scenario.reference.standaloneControl
+      && !scenario.reference.analyticalControl && !scenario.reference.referenceOtherVersion
+      ? { ...scenario, canonicalReferenceOperand: "reference" as const } : scenario;
+    const { comparator, difference, outcome } = canonicalComparison(comparison, native, sdk);
     if (outcome && outcome !== "unavailable") checks[outcome]++;
     if (!difference || !Number.isFinite(difference.value)) continue;
     const key = JSON.stringify([scenario.comparisonProtocol ?? scenario.id, difference.metric]);

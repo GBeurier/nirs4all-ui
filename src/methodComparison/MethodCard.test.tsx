@@ -75,6 +75,19 @@ describe("the C++ reference mark of a method card", () => {
     expect(checks).toEqual({ pass: 1, fail: 0, informational: 0, missing: 1 });
     expect(count).toBe(1);
   });
+
+  it("keeps the recorded reference and score for a payload without the canonical field", () => {
+    const { canonicalReference: _canonical, ...legacy } = method([measured]);
+    const scenarios = legacy.scenarios.map(({ canonicalReferenceOperand: _operand, ...scenario }) => scenario);
+    const payload = { ...legacy, scenarios, pipelineScenarios: scenarios };
+    const html = renderToStaticMarkup(<MethodComparison methods={[payload]}
+      selection={{ method: "", scenario: "", metric: "delta" }} onSelect={() => {}} />);
+    expect(html).toContain("mdatools::prep.ref2km");
+    expect(cppMark(html)).toBe("pass");
+    expect(nativeReferenceScore(payload, true)?.mean).toBe(4.5e-13);
+    const other = { ...scenarios[0]!, reference: { ...mdatools, version: "0.16.0" } };
+    expect(nativeReferenceScore({ ...payload, pipelineScenarios: [other] }, false)).toBeUndefined();
+  });
 });
 
 describe("the binding marks of a method card with a shared binding-only conformance run", () => {

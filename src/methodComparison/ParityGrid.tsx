@@ -133,13 +133,11 @@ function bars(drafts: Map<string, BarDraft>, unrecorded?: string): ParityCell[] 
 function bindingCheck(scenario: ComparisonScenario, row: ComparisonMeasurement, canonical: boolean, nativeOnly: boolean, sdk: boolean) {
   if (!canonical) return bindingComparison(scenario, row, nativeOnly, sdk);
   const reference = canonicalComparison(scenario, row, sdk);
-  if (reference.outcome === "pass") return reference;
+  if (reference.outcome && reference.outcome !== "unavailable") return reference;
   const direct = (scenario.canonicalReferenceOperand === "reference" && nativeCppRun(scenario)?.referenceCheck)
     || row.bindingConformance?.basis.startsWith("standalone n4m C++ ");
   if (!sdk && !direct) return reference;
   const matched = bindingComparison(scenario, row, true, sdk);
-  if (matched?.outcome === "pass" && matched.difference) return matched;
-  if (reference.outcome && reference.outcome !== "unavailable") return reference;
   return matched?.difference ? matched : reference;
 }
 
@@ -196,14 +194,17 @@ export function parityChecks(method: ComparisonMethod, sdk = false): ParityCheck
       }
       if (!isDefaultBinding(row) && row.bindingRoute !== "rust_dynamic") continue;
       const check = bindingCheck(scenario, row, Boolean(canonical), nativeOnly, sdk);
-      if (!canonical && !check?.outcome) continue;
+      const conformance = !canonical && !check?.outcome && row.bindingConformance;
+      const outcome = check?.outcome ?? (conformance ? conformance.outcome : undefined);
+      if (!canonical && (!outcome || outcome === "unavailable")) continue;
       const rust = row.bindingRoute === "rust_linked" || row.bindingRoute === "rust_dynamic";
       const fallback = nativeBindings.find(([, language]) => language === row.language)?.[0];
       const key = rust ? "rust" : row.bindingRoute ?? fallback ?? identity(row);
-      const target = (check?.comparator === scenario.reference && Boolean(scenario.reference)) || (canonical && !check?.comparator)
+      const target = conformance ? conformance.basis
+        : (check?.comparator === scenario.reference && Boolean(scenario.reference)) || (canonical && !check?.comparator)
         ? "reference" : sdk ? "portable n4m pipeline" : "C++";
       const basis = rust ? `${target} (${row.bindingRoute === "rust_linked" ? "linked" : "dynamic"})` : target;
-      record(bindings, row, basis, check?.outcome, { key, name: rust ? "Rust" : row.language });
+      record(bindings, row, basis, outcome, { key, name: rust ? "Rust" : row.language });
     }
     for (const row of scenario.native && (sdk || scenario.native.primaryBinding) ? [scenario.native] : []) {
       const language = row.language === "JavaScript" ? "WASM" : row.language;

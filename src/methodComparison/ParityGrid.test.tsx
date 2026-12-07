@@ -168,7 +168,7 @@ describe("parityChecks", () => {
     expect(strip.reference.summary).not.toContain("registry");
   });
 
-  it("keeps conformance-only tests pending and groups measured comparisons by binding", () => {
+  it("keeps recorded conformance and its stated basis when grouping comparisons by binding", () => {
     const conformance = { basis: "portable n4m via Python", outcome: "pass" as const };
     const strip = parityChecks(method([{
       native: row("Scalar", "C++"),
@@ -182,8 +182,8 @@ describe("parityChecks", () => {
       ],
     }]));
     expect(strip.bindings.map(bar => bar.key)).toEqual(["python", "r", "js_wasm", "octave", "rust"]);
-    expect(strip.bindings[1]?.summary).toContain("R vs C++: passed (1 passed)");
-    expect(strip.bindings[4]?.summary).toContain("Rust vs C++ (dynamic): passed (1 passed)");
+    expect(strip.bindings[1]?.summary).toContain("R vs portable n4m via Python or C++: passed (2 passed)");
+    expect(strip.bindings[4]?.summary).toContain("Rust vs portable n4m via Python (linked) or C++ (dynamic): passed (2 passed)");
     expect(strip.variants).toHaveLength(1);
     const html = renderToStaticMarkup(<ParityGrid strip={strip} />);
     expect(html).toContain("Octave: check pending");
@@ -335,6 +335,14 @@ describe("parityChecks with a shared binding-only conformance run", () => {
     })),
   });
   const cell = (strip: ReturnType<typeof parityChecks>, key: string) => strip.bindings.find(item => item.key === key)!;
+
+  it.each([false, true])("preserves a recorded reference failure even when agreement with the owner was measured (SDK: %s)", sdk => {
+    const evaluated = report([{ ...measured, variants: [binding("R", "r", {
+      referenceCheck: "fail", referenceDelta: { value: 1, metric: "max. absolute error" },
+      nativeCheck: "pass", nativeDelta: { value: 0, metric: "max. absolute error" },
+    })] }]);
+    expect(cell(parityChecks(evaluated, sdk), "r").summary).toBe("R vs reference: failed (1 failed)");
+  });
 
   it("does not count it as a canonical comparison that was not made", () => {
     const strip = parityChecks(report([measured, measured, sharedFixture()]));

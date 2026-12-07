@@ -1,8 +1,8 @@
 /** Compact method identity, reference measurement and execution-mode checks. */
 import { useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
-import { countText, nativeCppRun, type MethodEvidence } from "./evidence.js";
+import { countText, type MethodEvidence } from "./evidence.js";
 import { compactNumber, compactReference, languageIcons } from "./measurementDisplay.js";
-import { nativeReferenceScore } from "./canonicalReference.js";
+import { legacyReference, nativeReferenceScore } from "./canonicalReference.js";
 import { ParityGrid, parityChecks, ReferenceSymbol } from "./ParityGrid.js";
 import { methodCategory, methodCategoryLabels, validationStatus } from "./validationDisplay.js";
 
@@ -37,7 +37,8 @@ export function MethodCard({ evidence, accent, onOpen, onPreview }: MethodCardPr
   const strip = parityChecks({ ...method, scenarios }, !native);
   const validation = validationStatus(evidence);
   const canonical = method.canonicalReference;
-  const reference = canonical?.measurement;
+  const recordedReference = legacyReference(method);
+  const reference = canonical?.measurement ?? recordedReference;
   const selfReference = canonical?.kind === "native";
   const recipe = canonical ? undefined : method.sdkRecipe;
   const language = reference && languageIcons[reference.language.toLowerCase()];
@@ -47,7 +48,7 @@ export function MethodCard({ evidence, accent, onOpen, onPreview }: MethodCardPr
   const referenceDetails = reference && [...new Set([
     reference.language, reference.implementationName ?? reference.name, reference.symbol, reference.version,
   ].filter(Boolean))].join(" · ");
-  const score = nativeReferenceScore(method, !native);
+  const score = nativeReferenceScore(method, !native, recordedReference);
   const { mean, spread, count, metric, scenario, checks: referenceChecks, timeChange } = score ?? {};
   const runValidation = native ? method.validation : method.pipelineValidation;
   const referenceMark = selfReference ? "original" : !reference ? "missing" : referenceChecks?.fail
@@ -65,8 +66,9 @@ export function MethodCard({ evidence, accent, onOpen, onPreview }: MethodCardPr
       : referenceChecks ? `n4m C++ vs reference · ${referenceChecks.pass} passed · ${referenceChecks.fail} failed · ${referenceChecks.informational} informational`
         + (referenceChecks.missing ? ` · ${referenceChecks.missing} not recorded` : "")
         : "C++ comparison pending";
-  const sdkCaveats = native ? 0 : scenarios.filter(item => item.canonicalReferenceOperand === "reference"
-    && !item.reference?.standaloneControl && nativeCppRun(item)?.referenceCheck === "informational").length;
+  const externalWarnings = native ? evidence.externalWarnings : scenarios.reduce((count, scenario) =>
+    count + scenario.libraries.filter(row => row.externalWarning && row.referenceCheck === "informational").length, 0);
+  const warnings = native ? evidence.warnings : [];
   const checks = [...strip.thirdParty, ...strip.bindings, ...strip.variants];
   const canReplay = Boolean(method.pipelineReplay && scenarios.length > 0);
   const grid = checks.length ? <ParityGrid strip={strip} /> : <span className="n4mc-check-empty">
@@ -155,7 +157,8 @@ export function MethodCard({ evidence, accent, onOpen, onPreview }: MethodCardPr
             <div>
               <strong>{referenceDetails}</strong>
               {selfReference ? <p>n4m C++ is the reference for this method.</p>
-                : <p>The same implementation and version define all CLI and n4a comparisons. Each mode shows its own measurements.</p>}
+                : canonical ? <p>The same implementation and version define all CLI and n4a comparisons. Each mode shows its own measurements.</p>
+                  : <p>This implementation and version identify the reference recorded in the comparison data.</p>}
               {reference.note && <p>{reference.note}</p>}
             </div>
           </details>}
@@ -172,7 +175,7 @@ export function MethodCard({ evidence, accent, onOpen, onPreview }: MethodCardPr
             ))}
           </div>
           <div className="n4mc-mode-panel" role="tabpanel" id={`${id}-checks`} aria-labelledby={`${id}-${mode}`}>
-            {canonical?.kind === "external" && <div className="n4mc-cpp-result" aria-live="polite">
+            {reference && !selfReference && <div className="n4mc-cpp-result" aria-live="polite">
               <div className="n4mc-cpp-result-label" title={runValidation?.status === "partial" ? runValidation.reason : badgeLabel}>
                 <span aria-hidden="true"><ReferenceSymbol mark={referenceMark} /></span>
                 <span className="n4mc-sr">{badgeLabel}. </span>
@@ -214,20 +217,17 @@ export function MethodCard({ evidence, accent, onOpen, onPreview }: MethodCardPr
           </div>
         </div>
       </div>
-      {native && (evidence.warnings.length > 0 || evidence.externalWarnings > 0) && (
+      {(warnings.length > 0 || externalWarnings > 0) && (
         <p className="n4mc-card-warn" title={[
-          ...evidence.warnings.map(warning => warning.detail),
-          evidence.externalWarnings > 0 && "An external implementation uses a different scientific protocol. See the comparison table for the measured difference.",
+          ...warnings.map(warning => warning.detail),
+          externalWarnings > 0 && "An external implementation uses a different scientific protocol. See the comparison table for the measured difference.",
         ].filter(Boolean).join(" ")}>
           <span aria-hidden="true">⚠ </span>{[
-            ...evidence.warnings.map(warning => warning.label),
-            evidence.externalWarnings > 0 && countText(evidence.externalWarnings, "external warning"),
+            ...warnings.map(warning => warning.label),
+            externalWarnings > 0 && countText(externalWarnings, "external warning"),
           ].filter(Boolean).join(" · ")}
         </p>
       )}
-      {sdkCaveats > 0 && <p className="n4mc-card-warn" title="These SDK comparisons explored a different scientific protocol.">
-        <span aria-hidden="true">⚠ </span>{countText(sdkCaveats, "limited comparison")}
-      </p>}
     </article>
   );
 }
