@@ -80,7 +80,8 @@ const evidenceFilters: readonly EvidenceFilter[] = [
   {
     id: "cross",
     label: "Has scientific or external warnings",
-    test: (e) => e.informationalChecks > 0,
+    test: (e) => e.externalWarnings > 0 || e.warnings.length > 0 || validationStatus(e) === "partial"
+      || e.method.pipelineValidation?.status === "partial" || e.method.validation?.category === "nonreplayable_reference",
   },
   {
     id: "hasref",
@@ -374,7 +375,8 @@ export function MethodComparison({
           { label: "failed", value: totals.fail, tone: "fail" },
           { label: totals.externalWarnings === 1 ? "external warning" : "external warnings", value: totals.externalWarnings, tone: "caveat" },
           ...(totals.informational > totals.externalWarnings
-            ? [{ label: "additional comparisons", value: totals.informational - totals.externalWarnings, tone: "caveat" as const }]
+            ? [{ label: "informational results", value: totals.informational - totals.externalWarnings, tone: "info" as const,
+                detail: "Supplementary measurements and controls outside the parity pass and fail totals." }]
             : []),
         ]} />
       </div>

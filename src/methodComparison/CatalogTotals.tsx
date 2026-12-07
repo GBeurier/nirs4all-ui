@@ -3,7 +3,8 @@ import type { CSSProperties } from "react";
 interface Count {
   label: string;
   value: number;
-  tone: "pass" | "fail" | "pending" | "caveat";
+  tone: "pass" | "fail" | "pending" | "caveat" | "info";
+  detail?: string;
 }
 
 const color = {
@@ -11,6 +12,7 @@ const color = {
   fail: "#cf596b",
   pending: "#b3c5d2",
   caveat: "#d89b42",
+  info: "#788e9d",
 };
 
 export function CatalogTotals({ title, counts, detail }: { title: string; counts: Count[]; detail: string }) {
@@ -26,7 +28,7 @@ export function CatalogTotals({ title, counts, detail }: { title: string; counts
     <div className="n4mc-total-ring" style={style} aria-hidden="true"><b>{total.toLocaleString("en-US")}</b></div>
     <div>
       <h2>{title} <span className="n4mc-sr">· {total}</span></h2>
-      <ul>{counts.map(item => <li key={item.label} className={`is-${item.tone}`}><b>{item.value.toLocaleString("en-US")}</b> {item.label}</li>)}</ul>
+      <ul>{counts.map(item => <li key={item.label} className={`is-${item.tone}`} title={item.detail}><b>{item.value.toLocaleString("en-US")}</b> {item.label}</li>)}</ul>
       <small>{detail}</small>
     </div>
   </section>;

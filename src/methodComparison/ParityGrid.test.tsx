@@ -219,6 +219,31 @@ describe("parityChecks", () => {
 });
 
 describe("parityChecks with a canonical reference", () => {
+  it("keeps verified binding coverage visible alongside individual unrecorded comparisons", () => {
+    const report = method([{
+      canonicalReferenceOperand: "reference", native: row("Scalar", "C++"),
+      variants: [row("Python binding", "Python", { bindingRoute: "python" })],
+    }]);
+    report.bindingValidation = { native: { python: { state: "pass", detail: "Required comparison passed." } }, n4a: {} };
+    expect(parityChecks(report).bindings.find(cell => cell.key === "python"))
+      .toMatchObject({ status: "pass", summary: "Python · Required comparison passed." });
+  });
+
+  it("shows a measured SDK binding check against the portable pipeline", () => {
+    const cpp = row("Scalar", "C++");
+    const report: ComparisonMethod = {
+      ...method([{
+        reference: cpp, canonicalReferenceOperand: "reference",
+        native: row("Python SDK", "Python", { referenceCheck: "pass" }),
+        variants: [row("R SDK", "R", { implementationType: "binding", bindingRoute: "r",
+          nativeCheck: "pass", nativeDelta: { metric: "Maximum absolute spectral difference", value: 0 } })],
+      }]),
+      canonicalReference: { kind: "native", measurement: cpp },
+    };
+    const binding = parityChecks(report, true).bindings.find(cell => cell.key === "r");
+    expect(binding).toMatchObject({ status: "pass", summary: "R vs portable n4m pipeline: passed (1 passed)" });
+  });
+
   it("says a binding was not compared with the reference when only its C++ check was recorded", () => {
     const astropy = row("astropy", "Python", { symbol: "astropy.units.spectral" });
     const report: ComparisonMethod = {

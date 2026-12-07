@@ -8,6 +8,7 @@ import type {
   ComparisonCheck,
   ComparisonMeasurement,
   ComparisonMethod,
+  ComparisonScenario,
 } from "./types.js";
 
 export type ParityStatus = "pass" | "fail" | "partial" | "nuance" | "pending";
@@ -129,6 +130,19 @@ function bars(drafts: Map<string, BarDraft>, unrecorded?: string): ParityCell[] 
   });
 }
 
+function bindingCheck(scenario: ComparisonScenario, row: ComparisonMeasurement, canonical: boolean, nativeOnly: boolean, sdk: boolean) {
+  if (!canonical) return bindingComparison(scenario, row, nativeOnly, sdk);
+  const reference = canonicalComparison(scenario, row, sdk);
+  if (reference.outcome === "pass") return reference;
+  const direct = (scenario.canonicalReferenceOperand === "reference" && nativeCppRun(scenario)?.referenceCheck)
+    || row.bindingConformance?.basis.startsWith("standalone n4m C++ ");
+  if (!sdk && !direct) return reference;
+  const matched = bindingComparison(scenario, row, true, sdk);
+  if (matched?.outcome === "pass" && matched.difference) return matched;
+  if (reference.outcome && reference.outcome !== "unavailable") return reference;
+  return matched?.difference ? matched : reference;
+}
+
 export function parityChecks(method: ComparisonMethod, sdk = false): ParityChecks {
   const category = method.validation?.category ?? null;
   const canonical = method.canonicalReference;
@@ -181,12 +195,13 @@ export function parityChecks(method: ComparisonMethod, sdk = false): ParityCheck
         continue;
       }
       if (!isDefaultBinding(row) && row.bindingRoute !== "rust_dynamic") continue;
-      const check = canonical ? canonicalComparison(scenario, row, sdk) : bindingComparison(scenario, row, nativeOnly, sdk);
+      const check = bindingCheck(scenario, row, Boolean(canonical), nativeOnly, sdk);
       if (!canonical && !check?.outcome) continue;
       const rust = row.bindingRoute === "rust_linked" || row.bindingRoute === "rust_dynamic";
       const fallback = nativeBindings.find(([, language]) => language === row.language)?.[0];
       const key = rust ? "rust" : row.bindingRoute ?? fallback ?? identity(row);
-      const target = canonical || check?.comparator === scenario.reference ? "reference" : sdk ? "portable Methods pipeline" : "C++";
+      const target = (check?.comparator === scenario.reference && Boolean(scenario.reference)) || (canonical && !check?.comparator)
+        ? "reference" : sdk ? "portable n4m pipeline" : "C++";
       const basis = rust ? `${target} (${row.bindingRoute === "rust_linked" ? "linked" : "dynamic"})` : target;
       record(bindings, row, basis, check?.outcome, { key, name: rust ? "Rust" : row.language });
     }
@@ -194,8 +209,10 @@ export function parityChecks(method: ComparisonMethod, sdk = false): ParityCheck
       const language = row.language === "JavaScript" ? "WASM" : row.language;
       const route = nativeBindings.find(([, name]) => name === language)?.[0];
       if (row === baseline || (canonical && primary.includes(row))) continue;
-      const check = canonical ? canonicalComparison(scenario, row, sdk) : bindingComparison(scenario, row, nativeOnly, sdk);
-      if (route && (canonical || check?.outcome)) record(bindings, row, "reference", check?.outcome, { key: route, name: language });
+      const check = bindingCheck(scenario, row, Boolean(canonical), nativeOnly, sdk);
+      const target = (check?.comparator === scenario.reference && Boolean(scenario.reference)) || (canonical && !check?.comparator)
+        ? "reference" : sdk ? "portable n4m pipeline" : "C++";
+      if (route && (canonical || check?.outcome)) record(bindings, row, target, check?.outcome, { key: route, name: language });
     }
     const againstNative = !scenario.reference || nativeOnly || (sdk && scenario.reference.standaloneControl);
     if (canonical && scenario.reference && scenario.reference !== baseline && !scenario.reference.standaloneControl
@@ -270,10 +287,18 @@ export function parityChecks(method: ComparisonMethod, sdk = false): ParityCheck
   }
   const notCompared = canonical ? "not compared with the reference" : undefined;
   const bindingCells = bars(bindings, notCompared);
+  const audited = method.bindingValidation?.[sdk ? "n4a" : "native"];
+  const controls = nativeBindings.flatMap(([key, name]): ParityCell[] => {
+    const coverage = audited?.[key];
+    if (coverage?.state === "na") return [];
+    if (coverage) return [{ key, status: coverage.state === "caveat" ? "nuance" : coverage.state,
+      summary: `${name} · ${coverage.detail}` }];
+    return [bindingCells.find(cell => cell.key === key)
+      ?? { key, status: "pending", summary: `${name}: ${sdk ? "pipeline comparison not recorded" : "check pending"}` }];
+  });
   return {
     reference,
-    bindings: !sdk || method.scenarios.length ? nativeBindings.map(([key, name]) =>
-      bindingCells.find(cell => cell.key === key) ?? { key, status: "pending", summary: `${name}: ${sdk ? "pipeline comparison not recorded" : "check pending"}` }) : [],
+    bindings: !sdk || method.scenarios.length ? controls : [],
     variants: bars(variants, notCompared),
     thirdParty: bars(thirdParty, notCompared),
   };

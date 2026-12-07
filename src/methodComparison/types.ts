@@ -152,6 +152,11 @@ export interface ComparisonMethod {
   pipelineScenarios?: ComparisonScenario[];
   pipelineReplay?: string;
   pipelineValidation?: Pick<MethodValidation, "status" | "reason">;
+  /** Required binding comparisons verified by the host for each execution mode. */
+  bindingValidation?: Record<"native" | "n4a", Record<string, {
+    state: "pass" | "fail" | "partial" | "pending" | "caveat" | "na";
+    detail: string;
+  }>>;
   evidenceNote?: string;
   validation?: MethodValidation;
 }
