@@ -76,11 +76,13 @@ export function summarizeComparisons(
     for (const { role, row, label, difference, comparator, outcome, canonicalEdge, native } of rows) {
       if (executionMode === "native" && label === "Binding" && !isDefaultBinding(row)) continue;
       const bindingRoute = label === "Binding" ? row.bindingRoute : undefined;
+      const callable = label === "Third-party" && row.symbol
+        ? { ...row, symbol: row.symbol.split("(", 1)[0]!.trim() } : row;
       const key = canonical && role === "reference" ? "reference"
         : label === "Native C++" ? "native-cpp"
-        : JSON.stringify([label, bindingRoute ?? identity(row)]);
+        : JSON.stringify([label, bindingRoute ?? identity(callable)]);
       const { executionHost: _host, note: _note, ...implementation } = row;
-      const group = results.get(key) ?? summaryRow(label, label === "Native C++" ? implementation : row);
+      const group = results.get(key) ?? summaryRow(label, label === "Native C++" ? implementation : callable);
       const recorded = outcome ?? (canonical ? undefined : row.status === "fail" || row.status === "failure" ? "fail"
         : label !== "Binding" && label !== "Python registry" && row.status === "pass" ? "pass" : undefined);
       group.notes.add(row.note ?? "");
@@ -174,7 +176,7 @@ function status(row: SummaryRow) {
     : word === "Limited" && warned > 0 && !limited ? "External warning" : word;
   const against = [...row.against].map(([name, count]) => `${count} vs ${name}`).join(", ");
   // The note of the first grouped scenario states that scenario's bit identity. It cannot describe a group whose notes differ.
-  const scenarioNote = row.native.length && row.notes.size > 1 ? undefined : row.row.note;
+  const scenarioNote = row.notes.size > 1 ? undefined : row.row.note;
   const explanation = [...new Set(row.reviewedLimits), scenarioNote, note, against && `Checked ${against}`]
     .filter(Boolean).join(" · ");
   return `<span class="n4-summary-state is-${word.toLowerCase()}" title="${escapeHtml(explanation || caption)}">${caption}</span>`

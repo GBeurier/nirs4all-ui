@@ -134,6 +134,25 @@ describe("renderComparisonSummary", () => {
     expect(portable).not.toContain("pipeline host");
   });
 
+  it("groups third-party calls by callable and keeps protocol measurements separate", () => {
+    const first = scenario("tall", 0);
+    const second = scenario("wide", 0);
+    first.comparisonProtocol = "Original SDK execution";
+    second.comparisonProtocol = "Matched SDK execution";
+    const library: ComparisonMeasurement = {
+      name: "multiblock", language: "R", version: "0.8.10", symbol: "multiblock::mbpls",
+      status: "measured", referenceCheck: "pass", referenceDelta: { metric: "RMSE", value: 0.05 },
+    };
+    first.libraries = [library];
+    second.libraries = [{ ...library, symbol: "multiblock::mbpls (SIMPLS)" },
+      { ...library, symbol: "multiblock::multiblock_pls" }];
+
+    const html = renderComparisonSummary([first, second], false, "n4a");
+    const rows = html.split('data-implementation="multiblock"').slice(1);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]!.split("</tr>")[0]).toContain("n = 1 · 1 other group");
+  });
+
   it("uses the measured native C++ row at 0% when another row was timed against it", () => {
     const work = scenario("tall", 0);
     delete work.reference;
