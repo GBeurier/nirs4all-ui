@@ -38,6 +38,21 @@ const method = (
 });
 
 describe("parityChecks", () => {
+  it("uses the measured portable comparison for builds in both modes", () => {
+    const reference = row("pybaselines", "Python");
+    const cpp = row("n4m", "C++", { referenceCheck: "fail", executionRoute: "native_c_abi" });
+    const variant = row("BLAS", "C++", { implementationType: "build", nativeCheck: "pass",
+      referenceCheck: "fail", reviewedReferenceLimit: "Numerical stopping differs from pybaselines." });
+    const direct = { reference, native: cpp, variants: [variant], canonicalReferenceOperand: "reference" as const };
+    const canonicalReference = { kind: "external" as const, measurement: reference };
+    const cli = parityChecks({ ...method([direct]), canonicalReference });
+    const sdk = parityChecks({ ...method([{ ...direct, native: row("Python SDK", "Python"),
+      portableMatchesCpp: true, variants: [variant, cpp] }]), canonicalReference }, true);
+    for (const strip of [cli, sdk]) {
+      expect(strip.variants[0]?.summary).toBe("BLAS (C++) vs n4m C++: passed (1 passed)");
+    }
+  });
+
   it("reads each group in its own direction when native and reference outcomes conflict", () => {
     const strip = parityChecks(
       method([
@@ -458,8 +473,8 @@ describe("ParityGrid", () => {
     expect(html).toContain(">Variants</span>");
     expect(html).toContain(">Bindings</span>");
     expect(html).toContain("Python: pipeline comparison not recorded");
-    expect(html).toContain("BLAS (Python) vs portable build: passed");
-    expect(html.indexOf(">Variants</span>")).toBeLessThan(html.indexOf("BLAS (Python) vs portable build"));
+    expect(html).toContain("BLAS (Python) vs n4m SDK: passed");
+    expect(html.indexOf(">Variants</span>")).toBeLessThan(html.indexOf("BLAS (Python) vs n4m SDK"));
     const bindingOnly = renderToStaticMarkup(<ParityGrid strip={parityChecks(method([{}]), true)} />);
     expect(bindingOnly).not.toContain(">Third party</span>");
     expect(bindingOnly).not.toContain(">Variants</span>");

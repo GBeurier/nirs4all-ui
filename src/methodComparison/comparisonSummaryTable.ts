@@ -100,7 +100,7 @@ export function summarizeComparisons(
         group.compared++;
         group.witness ||= !row.analyticalControl;
       }
-      if (recorded === "fail") {
+      if (recorded === "fail" && label !== "Native variant") {
         const limit = row.reviewedReferenceLimit ?? ((role === "native" || (sdk && row === scenario.native))
           ? scenario.reviewedLimit : undefined);
         if (limit) group.reviewedLimits.push(limit);

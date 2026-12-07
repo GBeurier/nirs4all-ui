@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { renderMethodTable } from "./documentationTable.js";
+import { comparisonRows, renderMethodTable } from "./documentationTable.js";
 import { renderComparisonSummary } from "./comparisonSummaryTable.js";
 import type { CanonicalReference, ComparisonMeasurement, ComparisonScenario } from "./types.js";
 
@@ -52,6 +52,27 @@ function scenario(id: string, value: number): ComparisonScenario {
 }
 
 describe("renderMethodTable", () => {
+  it("keeps the CPU-build difference against portable n4m when C++ diverges from its external reference", () => {
+    const work = scenario("tall", 0.093);
+    const cpp = { ...work.native!, referenceCheck: "fail" as const };
+    const build: ComparisonMeasurement = { name: "BLAS", language: "C++", status: "measured",
+      implementationType: "build", nativeCheck: "pass", nativeDelta: { value: 0, metric: "max abs" },
+      referenceCheck: "fail", referenceDelta: { value: 0.093, metric: "max abs" },
+      reviewedReferenceLimit: "The external solve stops at a different iteration." };
+    const canonical = { kind: "external" as const, measurement: reference };
+    const cli: ComparisonScenario = { ...work, native: cpp, variants: [build], canonicalReferenceOperand: "reference" };
+    const sdk: ComparisonScenario = { ...cli, variants: [build, cpp],
+      native: { name: "Portable SDK", language: "Python", status: "measured" }, portableMatchesCpp: true };
+    for (const [run, inSdk] of [[cli, false], [sdk, true]] as const) {
+      const rows = comparisonRows(run, false, inSdk, canonical);
+      expect(rows.find(row => row.row === build)).toMatchObject({ comparator: cpp, outcome: "pass", difference: build.nativeDelta });
+      expect(rows.find(row => row.row === cpp)).toMatchObject({ comparator: reference, outcome: "fail" });
+    }
+    build.nativeCheck = "fail";
+    build.referenceCheck = "pass";
+    expect(comparisonRows(sdk, false, true, canonical).find(row => row.row === build)?.outcome).toBe("fail");
+  });
+
   it("shows all cases and pairwise rows in one open table", () => {
     const html = renderMethodTable([scenario("tall", 0), scenario("wide", 2)], "quick");
     expect(html.match(/<table/g)).toHaveLength(1);

@@ -27,6 +27,15 @@ export function canonicalComparison(scenario: ComparisonScenario, row: Compariso
   };
 }
 
+/** A compute build qualifies against the primary owner output of its own run. */
+export function variantComparison(scenario: ComparisonScenario, row: ComparisonMeasurement) {
+  const portable = scenario.native;
+  if (!portable || portable === row) return {};
+  const cpp = scenario.portableMatchesCpp && (nativeCppRun(scenario)
+    ?? (scenario.reference?.executionRoute === "native_c_abi" ? scenario.reference : undefined));
+  return { comparator: cpp || portable, outcome: row.nativeCheck, difference: row.nativeDelta };
+}
+
 /**
  * A binding's agreement with the C++ run it was measured against. It is a separate fact from the verdict
  * against the canonical reference and never replaces it.

@@ -1,5 +1,5 @@
 import { compactReference, fullIdentity, languageIcons, pairedSpeed, referenceName, shortName } from "./measurementDisplay.js";
-import { canonicalBaseline, canonicalComparison, nativeAgreement, nativeAgreementText, type NativeAgreement } from "./canonicalReference.js";
+import { canonicalBaseline, canonicalComparison, nativeAgreement, nativeAgreementText, variantComparison, type NativeAgreement } from "./canonicalReference.js";
 /** Static scientific table for documentation hosts. All measures and checks come from the owner. */
 import {
   bindingComparison,
@@ -242,6 +242,8 @@ export function comparisonRows(
       : role === "native" && (row.primaryBinding || (sdk && canonical)) ? "Binding"
       : role === "variant" ? implementationType(row) === "build" ? "Native variant" : "Binding"
       : role === "library" ? "Third-party" : roleTitles[role];
+    if (label === "Native variant")
+      return { role, label, row, ...variantComparison(scenario, row), canonicalEdge: false };
     if (canonical) {
       if (row === canonicalBaseline(scenario, sdk) || (row.canonicalImplementation && !row.standaloneControl))
         return { role: "reference", label: "Reference", row, canonicalEdge: true };

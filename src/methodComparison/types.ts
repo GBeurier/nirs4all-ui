@@ -109,6 +109,8 @@ export interface ComparisonScenario {
   stochastic?: boolean;
   reference?: ComparisonMeasurement;
   native?: ComparisonMeasurement;
+  /** The owner verified that the primary SDK and C++ runs produced identical recorded outputs. */
+  portableMatchesCpp?: boolean;
   /** The operand of this run that matches the exact canonical implementation and version. */
   canonicalReferenceOperand?: "reference" | "native";
   basisNote?: string;

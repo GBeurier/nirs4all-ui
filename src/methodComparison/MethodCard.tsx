@@ -157,7 +157,7 @@ export function MethodCard({ evidence, accent, onOpen, onPreview }: MethodCardPr
             <div>
               <strong>{referenceDetails}</strong>
               {selfReference ? <p>n4m C++ is the reference for this method.</p>
-                : canonical ? <p>The same implementation and version define all CLI and n4a comparisons. Each mode shows its own measurements.</p>
+                : canonical ? <p>CLI and n4a use this scientific reference for the C++ and third-party comparisons. Compute builds are checked against portable n4m.</p>
                   : <p>This implementation and version identify the reference recorded in the comparison data.</p>}
               {reference.note && <p>{reference.note}</p>}
             </div>
