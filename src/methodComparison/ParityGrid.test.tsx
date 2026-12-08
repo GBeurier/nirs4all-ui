@@ -113,7 +113,7 @@ describe("parityChecks", () => {
     };
     expect(parityChecks(candidate).thirdParty.map(entry => entry.status)).toContain("pending");
     expect(parityChecks({ ...candidate, validation: { ...candidate.validation!, status: "validated" } }).thirdParty)
-      .toEqual([{ key: "pls|R|", status: "pass", summary: "pls (R) vs reference: passed (1 passed)" }]);
+      .toMatchObject([{ key: "pls|R|", status: "pass", summary: "pls (R) vs reference: passed (1 passed)" }]);
   });
 
   it("keeps unmeasured bindings pending and never derives a parity nuance from stochastic metadata", () => {

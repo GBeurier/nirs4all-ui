@@ -22,6 +22,7 @@ export interface ParityCell {
   status: ParityStatus;
   /** Text alternative: implementation, comparison basis and per-scenario counts. */
   summary: string;
+  modelTooltip?: string;
 }
 
 export interface ParityReference {
@@ -94,6 +95,7 @@ const nativeBindings = [
 
 interface BarDraft {
   name: string;
+  models: Set<string>;
   counts: Counts;
   bases: Set<string>;
   reviewedFailures: number;
@@ -109,10 +111,12 @@ function record(
   const key = group?.key ?? identity(row);
   const draft = drafts.get(key) ?? {
     name: group?.name ?? displayName(row),
+    models: new Set<string>(),
     counts: emptyCounts(),
     bases: new Set<string>(),
     reviewedFailures: 0,
   };
+  draft.models.add([...new Set([row.implementationName ?? row.name, row.symbol, row.version, row.language].filter(Boolean))].join(" · "));
   draft.counts[outcome ?? "unrecorded"] += 1;
   if (outcome === "fail" && row.implementationType !== "build" && row.reviewedReferenceLimit) draft.reviewedFailures++;
   draft.bases.add(basis);
@@ -120,12 +124,13 @@ function record(
 }
 
 function bars(drafts: Map<string, BarDraft>, unrecorded?: string): ParityCell[] {
-  return [...drafts].map(([key, { name, counts, bases, reviewedFailures }]) => {
+  return [...drafts].map(([key, { name, models, counts, bases, reviewedFailures }]) => {
     const status = counts.pass && counts.fail && counts.fail === reviewedFailures ? "partial" : fold(counts);
     return {
       key,
       status,
       summary: `${name} vs ${[...bases].join(" or ")}: ${statusWords[status]} (${countsText(counts, unrecorded)})`,
+      modelTooltip: [...models].join(" / "),
     };
   });
 }
@@ -287,9 +292,10 @@ export function parityChecks(method: ComparisonMethod, sdk = false): ParityCheck
   const controls = nativeBindings.flatMap(([key, name]): ParityCell[] => {
     const coverage = audited?.[key];
     if (coverage?.state === "na") return [];
+    const recorded = bindingCells.find(cell => cell.key === key);
     if (coverage) return [{ key, status: coverage.state === "caveat" ? "nuance" : coverage.state,
-      summary: `${name} · ${coverage.detail}` }];
-    return [bindingCells.find(cell => cell.key === key)
+      summary: `${name} · ${coverage.detail}`, ...(recorded?.modelTooltip && { modelTooltip: recorded.modelTooltip }) }];
+    return [recorded
       ?? { key, status: "pending", summary: `${name}: ${sdk ? "pipeline comparison not recorded" : "check pending"}` }];
   });
   return {
@@ -391,13 +397,13 @@ function CheckGroup({
         {label}
       </span>
       <span className="n4mc-parity-track" aria-hidden="true">
-        {visible.map((bar) => <ReferenceSymbol key={bar.key} mark={bar.status} title={bar.summary} />)}
+        {visible.map((bar) => <ReferenceSymbol key={bar.key} mark={bar.status} title={[bar.modelTooltip, bar.summary].filter(Boolean).join(" · ")} />)}
         {items.length > visible.length && (
           <span className="n4mc-parity-more" title="More checks in the comparison table">+{items.length - visible.length}</span>
         )}
       </span>
       <span className="n4mc-sr">
-        {`${description}: ${items.map((bar) => bar.summary).join("; ")}.`}
+        {`${description}: ${items.map((bar) => [bar.modelTooltip, bar.summary].filter(Boolean).join(" · ")).join("; ")}.`}
       </span>
     </span>
   );

@@ -38,6 +38,34 @@ function summarize(runs: readonly PipelineRunPoint[], metric: string | undefined
     `${count("fail")} fail`, other ? `${other} limited or unavailable` : undefined].filter(Boolean).join(", ") + "."
     + (differences.length && metric ? ` Largest difference ${format(Math.max(...differences))} (${metric}).` : "");
 }
+interface MeanMark {
+  type: "delta" | "time";
+  label: string;
+  value: number;
+  count: number;
+}
+
+function meanMarks(runs: PipelineRunPoint[], metric: string | undefined, relativeTime: boolean): MeanMark[] {
+  const values = new Map<string, { type: MeanMark["type"]; label: string; samples: number[] }>();
+  function add(type: MeanMark["type"], label: string, value: number | undefined) {
+    if (value === undefined) return;
+    const key = JSON.stringify([type, label]);
+    const entry = values.get(key) ?? { type, label, samples: [] };
+    entry.samples.push(value);
+    values.set(key, entry);
+  }
+  for (const run of runs) {
+    if (run.baseline) add("delta", "Reference baseline", 0);
+    else if (run.metric === metric) add("delta", `vs ${run.comparison ?? "recorded comparator"}`, run.difference);
+    const timing = [relativeTime ? "Time change (%)" : "Time (ms)", run.hardware, run.timingScope, run.timingStatistic]
+      .filter(Boolean).join(" · ");
+    add("time", timing, relativeTime ? run.timeChange : run.milliseconds);
+  }
+  return [...values.values()].map(({ type, label, samples }) => ({
+    type, label, value: samples.reduce((sum, value) => sum + value / samples.length, 0), count: samples.length,
+  }));
+}
+
 const top = 27;
 const bottom = 226;
 const gutter = 86;
@@ -60,7 +88,9 @@ export function PipelineRunOverview({ runs, onSelect, selected, details, status,
   const [pickedMetric, setPickedMetric] = useState("");
   const [pickedTiming, setPickedTiming] = useState("relative");
   const datasets = useMemo(() => new Map(runs.map(run => [run.scenario, run.dataset])), [runs]);
-  const scoped = useMemo(() => runs.filter(run => !pickedDataset || run.scenario === pickedDataset), [runs, pickedDataset]);
+  const byMean = pickedDataset === "mean";
+  const dataset = pickedDataset.startsWith("case:") ? pickedDataset.slice(5) : "";
+  const scoped = useMemo(() => runs.filter(run => !dataset || run.scenario === dataset), [runs, dataset]);
   const metrics = [...new Set(scoped.flatMap(run => run.metric ? [run.metric] : []))];
   const metric = metrics.includes(pickedMetric) ? pickedMetric : metrics[0];
   const implementations = new Map<string, PipelineRunPoint[]>();
@@ -80,6 +110,9 @@ export function PipelineRunOverview({ runs, onSelect, selected, details, status,
   const timingLabel = relativeTime ? "Elapsed-time change (%)" : "Recorded elapsed time (ms)";
   const speeds = extremes(scoped.flatMap(run => timeFor(run) === undefined ? [] : [timeFor(run)!]));
   const zero = differences.low < 0 || speeds.low < 0 ? 151 : bottom;
+  const averages = byMean ? [...implementations].map(([key, group]) => ({
+    key, label: group[0]!.implementation, marks: meanMarks(group, metric, relativeTime),
+  })) : [];
   const inspected = runs.find(run => run.archive === selected);
   useEffect(() => {
     if (selected) inspection.current?.scrollIntoView?.({ block: "nearest" });
@@ -99,7 +132,8 @@ export function PipelineRunOverview({ runs, onSelect, selected, details, status,
       <div><h2 id={heading}>Runs by implementation</h2><small>{scoped.length} archived runs</small></div>
       {datasets.size > 1 && <label>Dataset <select aria-label="Dataset" value={pickedDataset} onChange={event => setPickedDataset(event.target.value)}>
         <option value="">All runs</option>
-        {[...datasets].map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+        <option value="mean">Mean across datasets</option>
+        {[...datasets].map(([id, label]) => <option key={id} value={`case:${id}`}>{label}</option>)}
       </select></label>}
       {metrics.length > 1 && <label>Difference metric <select aria-label="Difference metric" value={metric} onChange={event => setPickedMetric(event.target.value)}>
         {metrics.map(option => <option key={option}>{option}</option>)}
@@ -117,6 +151,15 @@ export function PipelineRunOverview({ runs, onSelect, selected, details, status,
             <line x1={gutter} x2={width - gutter} y1={zero} y2={zero} className="n4-run-baseline" />
             {ticks(differences, gutter, metric ?? "Numerical difference", false)}
             {(hasRelativeTime || hasElapsedTime) && ticks(speeds, width - gutter, timingLabel, true)}
+            {averages.flatMap(({ key, marks }, i) => marks.map((mark, j) => {
+              const x = gutter + spacing * (i + 0.5 + (j / Math.max(1, marks.length - 1) - (marks.length > 1 ? 0.5 : 0)) * 0.54);
+              const y = position(mark.value, mark.type === "delta" ? differences : speeds, zero);
+              return <g key={`${key}/${j}`}>
+                <title>{`${mark.label}: ${mark.value} (n = ${mark.count})`}</title>
+                {mark.type === "delta" ? <circle className="n4-run-mean is-delta" cx={x} cy={y} r={5} />
+                  : <rect className="n4-run-mean is-time" x={x - 4} y={y - 4} width={8} height={8} rx={1} />}
+              </g>;
+            }))}
             {[...implementations].map(([id, group], i) => <g key={id}>
               <text x={gutter + spacing * (i + 0.5)} y={252} textAnchor="middle">
                 {group[0]!.implementation.length > 21 ? `${group[0]!.implementation.slice(0, 20)}…` : group[0]!.implementation}
@@ -124,7 +167,7 @@ export function PipelineRunOverview({ runs, onSelect, selected, details, status,
               <text x={gutter + spacing * (i + 0.5)} y={270} textAnchor="middle" className="n4-run-role">{group[0]!.role}</text>
             </g>)}
           </svg>
-          {[...implementations.values()].flatMap((group, i) => group.flatMap((run, j) => {
+          {!byMean && [...implementations.values()].flatMap((group, i) => group.flatMap((run, j) => {
             const x = gutter + spacing * (i + 0.5 + (j / Math.max(1, group.length - 1) - (group.length > 1 ? 0.5 : 0)) * 0.68);
             const delta = run.baseline ? 0 : run.metric === metric ? run.difference : undefined;
             const marks = [
@@ -162,7 +205,18 @@ export function PipelineRunOverview({ runs, onSelect, selected, details, status,
         <details open><summary>Pipeline parameters</summary><pre>{JSON.stringify(details.recipe, null, 2)}</pre></details>
       </>}
     </section>}
-    <details className="n4-run-data" open>
+    {byMean && <details className="n4-run-data">
+      <summary>Mean values by implementation</summary>
+      <p className="n4-run-note">Mean values keep different comparators, metrics and timing protocols in separate groups.</p>
+      <div className="n4-ledger-scroll" role="region" aria-label="Mean measurements" tabIndex={0}>
+        <table aria-label="Mean measurements"><thead><tr>
+          <th scope="col">Implementation</th><th scope="col">Measurement</th><th scope="col">Mean</th><th scope="col">Runs</th>
+        </tr></thead><tbody>{averages.flatMap(({ key, label, marks }) => marks.map((mark, j) => <tr key={`${key}/${j}`}>
+          <th scope="row">{label}</th><td>{mark.label}</td><td title={String(mark.value)}>{format(mark.value)}</td><td>{mark.count}</td>
+        </tr>))}</tbody></table>
+      </div>
+    </details>}
+    <details className="n4-run-data">
       <summary>Chart data and run details</summary>
       <p className="n4-run-note">
         Values are rounded to three significant digits; the exact value is in the tooltip. A dash means not recorded.

@@ -228,7 +228,7 @@ export function renderComparisonSummary(
   const timing = [...hardwareDescriptions.values()].map(scenario => timingHelp(scenario)).join("");
   return `<div class="n4-ledger n4-comparison-summary"><div class="n4-ledger-scroll" role="region" aria-label="Comparison summary" tabindex="0">
     <table aria-label="Comparison summary"><thead><tr><th scope="col">Implementation</th><th scope="col">Difference${canonical ? " vs comparator" : ""}</th>
-    <th scope="col">Score</th><th scope="col">Local time ${timing}</th><th scope="col" title="Change in elapsed time relative to the reference. Positive means slower.">Δ time</th><th scope="col">Result</th></tr></thead>
+    <th scope="col">Score</th><th scope="col">Time (ms) ${timing}</th><th scope="col" title="Change in elapsed time relative to the reference. Positive means slower.">Δ time</th><th scope="col">Result</th></tr></thead>
     <tbody>${rows.map((entry) => {
       const name = entry.row.implementationName ?? entry.row.name;
       // A baseline is 0% only when another implementation was timed against it.
@@ -249,6 +249,9 @@ export function renderComparisonFrame(
   canonical?: CanonicalReference,
 ): string {
   const label = mode === "native" ? "CLI" : "n4a";
+  const untimed = mode === "n4a" && !scenarios.some(scenario => scenario.hardware?.source === "local"
+    && [scenario.native, scenario.reference, ...scenario.libraries].some(row => row?.milliseconds != null));
   return `<section class="n4-comparison-frame" data-mode="${mode}" aria-label="${label} comparisons"><h3>${label}</h3>`
+    + (untimed && scenarios.length ? '<p class="n4-comparison-timing-note">No verified local pipeline timing for this selection.</p>' : "")
     + renderComparisonSummary(scenarios, nonReplayable, mode, canonical) + "</section>";
 }

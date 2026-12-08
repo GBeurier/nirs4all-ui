@@ -1,14 +1,4 @@
-/**
- * Scientific method catalog (visual proposal 2). The primary landing is a
- * card grid grouped into accent-colored category sections, with search,
- * category navigation, evidence filters, sort and keyboard shortcuts
- * ("/" focuses search, Escape goes back / clears). Selecting a card opens the
- * exact comparison matrix for that method. Selection (method, scenario,
- * metric) stays controlled through props so the host can persist it in the
- * URL. Legacy selectors from the old explorer are kept as secondary class
- * names (`controls`, `search`, `cards`, `mcard`, `cat-section`, `ptable`, …)
- * and `data-dashboard` / `data-algo` / `data-scenario` attributes.
- */
+/** Browse method families, filter recorded validation and open each method's evidence. */
 import {
   useEffect,
   useId,
@@ -17,23 +7,19 @@ import {
   useState,
   type CSSProperties,
 } from "react";
-import type { ComparisonMetric, MethodComparisonProps } from "./types.js";
+import type { MethodComparisonProps } from "./types.js";
 import {
   categoryAccents,
   countText,
   methodEvidence,
-  metricTitles,
   type MethodEvidence,
 } from "./evidence.js";
 import { ParityLegend } from "./ParityGrid.js";
 import { MethodCard } from "./MethodCard.js";
 import { CatalogTotals } from "./CatalogTotals.js";
-import { QuickView, ScenarioMatrix } from "./ScenarioMatrix.js";
+import { ScenarioMatrix } from "./ScenarioMatrix.js";
 import {
-  hasComparisonFailure,
-  hasImplementation,
   methodCategory,
-  methodCategoryLabels,
   validationStatus,
 } from "./validationDisplay.js";
 
@@ -67,42 +53,7 @@ const evidenceFilters: readonly EvidenceFilter[] = [
     label: "Validation failed",
     test: (e) => validationStatus(e) === "failed",
   },
-  {
-    id: "clean",
-    label: "All available comparisons agree",
-    test: (e) => e.evaluatedChecks > 0 && !hasComparisonFailure(e),
-  },
-  {
-    id: "attention",
-    label: "At least one comparison failed",
-    test: hasComparisonFailure,
-  },
-  {
-    id: "cross",
-    label: "Has scientific or external warnings",
-    test: (e) => e.externalWarnings > 0 || e.warnings.length > 0 || validationStatus(e) === "partial"
-      || e.method.pipelineValidation?.status === "partial" || e.method.validation?.category === "nonreplayable_reference",
-  },
-  {
-    id: "hasref",
-    label: "Has an external reference",
-    test: (e) => e.references.length > 0,
-  },
-  {
-    id: "stochastic",
-    label: "Tests with varying random seeds",
-    test: (e) => e.warnings.length > 0,
-  },
-  {
-    id: "missing",
-    label: "Missing reference or native measurement",
-    test: (e) => e.missingNative > 0 || e.missingReference > 0,
-  },
-  {
-    id: "unchecked",
-    label: "No comparisons recorded",
-    test: (e) => e.recordedChecks === 0,
-  },
+
 ];
 
 const sortOptions: readonly { id: string; label: string }[] = [
@@ -112,6 +63,13 @@ const sortOptions: readonly { id: string; label: string }[] = [
   { id: "parity", label: "Parity status" },
   { id: "evidence", label: "Most tested comparisons" },
 ];
+
+function hasExternalReference(entry: MethodEvidence): boolean {
+  const { method } = entry;
+  if (method.canonicalReference) return method.canonicalReference.kind === "external";
+  return methodCategory(method) === "nonreplayable_reference"
+    || (methodCategory(method) !== "original" && entry.references.length > 0);
+}
 
 function compareFamilies(a: string, b: string): number {
   const isAom = (name: string) => /^(?:aom|aom_pop)$/i.test(name);
@@ -127,11 +85,8 @@ export function MethodComparison({
   const [query, setQuery] = useState(initialQuery);
   const [family, setFamily] = useState("");
   const [filter, setFilter] = useState("");
-  const [methodType, setMethodType] = useState("");
-  const [implementation, setImplementation] = useState("");
+  const [referenceFilter, setReferenceFilter] = useState<"external" | "original" | "">("");
   const [sort, setSort] = useState("category");
-  const [quick, setQuick] = useState<MethodEvidence | null>(null);
-  const quickTrigger = useRef<HTMLButtonElement>(null);
   const control = useId();
   const rootRef = useRef<HTMLElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -190,6 +145,9 @@ export function MethodComparison({
     return { pass, fail, informational, externalWarnings, scenarios, warned };
   }, [catalog]);
 
+  const availableFilters = evidenceFilters.filter(entry => !entry.id || catalog.some(entry.test));
+  const referenceCount = catalog.filter(hasExternalReference).length;
+
   const filtered = useMemo(() => {
     const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const activeFilter = evidenceFilters.find((entry) => entry.id === filter);
@@ -199,16 +157,13 @@ export function MethodComparison({
     const list = catalog.filter(
       (entry) =>
         (!family || entry.method.family === family) &&
-        (!methodType ||
-          (methodCategory(entry.method) ?? "unclassified") ===
-            methodType) &&
-        (!implementation || hasImplementation(entry, implementation)) &&
+        (!referenceFilter || hasExternalReference(entry) === (referenceFilter === "external")) &&
         (!activeFilter || activeFilter.test(entry)) &&
         terms.every((term) => entry.haystack.includes(term)),
     );
     const validationOrder = { failed: 0, partial: 1, pending: 2, validated: 3 };
     const byReference = (a: MethodEvidence, b: MethodEvidence) =>
-      Number(b.references.length > 0) - Number(a.references.length > 0);
+      Number(hasExternalReference(b)) - Number(hasExternalReference(a));
     const byPreference =
       sort === "references"
         ? byReference
@@ -229,7 +184,7 @@ export function MethodComparison({
         byName(a, b),
     );
     return list;
-  }, [catalog, family, filter, methodType, implementation, query, sort]);
+  }, [catalog, family, filter, referenceFilter, query, sort]);
 
   const familyStats = useMemo(() => {
     const stats = new Map<
@@ -244,7 +199,7 @@ export function MethodComparison({
         evaluated: 0,
       };
       current.total += 1;
-      if (entry.references.length) current.referenced += 1;
+      if (hasExternalReference(entry)) current.referenced += 1;
       current.pass += entry.passedChecks;
       current.evaluated += entry.evaluatedChecks;
       stats.set(entry.method.family, current);
@@ -280,14 +235,12 @@ export function MethodComparison({
     setQuery("");
     setFamily("");
     setFilter("");
-    setMethodType("");
-    setImplementation("");
+    setReferenceFilter("");
     setSort("category");
   };
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (quick) return;
       const target = event.target as HTMLElement | null;
       const typing = !!target?.closest(
         'input, select, textarea, [contenteditable="true"]',
@@ -338,7 +291,6 @@ export function MethodComparison({
             evidence={selected}
             metric={selection.metric}
             titleId={`${control}-title`}
-            onMetric={(metric) => onSelect({ ...selection, metric })}
             onBack={closeDetail}
           />
         ) : (
@@ -406,44 +358,11 @@ export function MethodComparison({
                 setFilter(event.target.value);
               }}
             >
-              {evidenceFilters.map((entry) => (
+              {availableFilters.map((entry) => (
                 <option key={entry.id} value={entry.id}>
                   {entry.label}
                 </option>
               ))}
-            </select>
-          </label>
-          <label>
-            Method type
-            <select
-              aria-label="Method type"
-              value={methodType}
-              onChange={(event) => {
-                setMethodType(event.target.value);
-              }}
-            >
-              <option value="">All method types</option>
-              {Object.entries(methodCategoryLabels).map(([id, label]) => (
-                <option key={id} value={id}>
-                  {label}
-                </option>
-              ))}
-              <option value="unclassified">Awaiting classification</option>
-            </select>
-          </label>
-          <label>
-            Implementation
-            <select
-              aria-label="Implementation"
-              value={implementation}
-              onChange={(event) => {
-                setImplementation(event.target.value);
-              }}
-            >
-              <option value="">All implementations</option>
-              <option value="build">Native variants measured</option>
-              <option value="binding">Language bindings measured</option>
-              <option value="library">Additional libraries measured</option>
             </select>
           </label>
           <label>
@@ -463,26 +382,16 @@ export function MethodComparison({
               ))}
             </select>
           </label>
-          <label>
-            Metric
-            <select
-              aria-label="Highlighted metric"
-              data-dashboard="metric"
-              value={selection.metric}
-              onChange={(event) =>
-                onSelect({
-                  ...selection,
-                  metric: event.target.value as ComparisonMetric,
-                })
-              }
-            >
-              {Object.entries(metricTitles).map(([id, name]) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="n4mc-reference-filters" role="group" aria-label="Filter by scientific reference">
+            {referenceCount > 0 && <button className="n4mc-cat" type="button" aria-pressed={referenceFilter === "external"}
+              onClick={() => setReferenceFilter(referenceFilter === "external" ? "" : "external")}>
+              With external reference <span className="n4mc-cat-count">{referenceCount}</span>
+            </button>}
+            {methods.length > referenceCount && <button className="n4mc-cat" type="button" aria-pressed={referenceFilter === "original"}
+              onClick={() => setReferenceFilter(referenceFilter === "original" ? "" : "original")}>
+              Original or theory-based <span className="n4mc-cat-count">{methods.length - referenceCount}</span>
+            </button>}
+          </div>
         </div>
         <nav
           className="n4mc-cats"
@@ -577,10 +486,6 @@ export function MethodComparison({
                         fallbackAccent
                       }
                       onOpen={() => openMethod(entry)}
-                      onPreview={(button) => {
-                        quickTrigger.current = button;
-                        setQuick(entry);
-                      }}
                     />
                   ))}
                 </div>
@@ -588,21 +493,6 @@ export function MethodComparison({
             );
           })}
         </div>
-      )}
-      {quick && (
-        <QuickView
-          evidence={quick}
-          onClose={() => {
-            setQuick(null);
-            requestAnimationFrame(() =>
-              quickTrigger.current?.focus({ preventScroll: true }),
-            );
-          }}
-          onFull={() => {
-            setQuick(null);
-            onSelect({ ...selection, method: quick.method.id, scenario: "" });
-          }}
-        />
       )}
     </section>
   );

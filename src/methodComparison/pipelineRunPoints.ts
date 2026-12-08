@@ -31,6 +31,7 @@ export interface PipelineRunPoint {
   timeChange?: number;
   milliseconds?: number;
   timingScope?: string;
+  timingStatistic?: string;
   hardware?: string;
   outcome?: string;
   baseline?: boolean;
@@ -85,6 +86,7 @@ export function projectPipelineRuns(
         }),
         ...(hasTiming && row.milliseconds !== undefined && { milliseconds: row.milliseconds }),
         ...(hasTiming && row.timingScope && { timingScope: row.timingScope }),
+        ...(hasTiming && row.statistic && { timingStatistic: row.statistic }),
         ...(hasTiming && scenario.hardware?.cpu && { hardware: scenario.hardware.cpu }),
         ...(speed !== undefined && Number.isFinite(1 / speed) && { timeChange: (1 / speed - 1) * 100 }),
       };

@@ -204,7 +204,7 @@ describe("MethodComparison", () => {
     }]} selection={{ method: method.id, scenario: "", metric: "delta" }} onSelect={() => {}} />);
     expect(html).toContain("Third-party");
     expect(html).toContain("Comparison not recorded");
-    expect(html).not.toContain('class="role-reference"');
+    expect(html.slice(html.indexOf("Full CLI run details"))).not.toContain('class="role-reference"');
   });
 
   it("only warns when a test explicitly varies the algorithm seed", () => {

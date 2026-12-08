@@ -11,7 +11,6 @@ export interface MethodCardProps {
   evidence: MethodEvidence;
   accent: string;
   onOpen: () => void;
-  onPreview: (button: HTMLButtonElement) => void;
 }
 
 const noScenarios: ComparisonScenario[] = [];
@@ -27,11 +26,11 @@ function ModeIcon({ native }: { native: boolean }) {
     : <span className="n4mc-mode-logo" aria-hidden="true" />;
 }
 
-function ComparisonModeFrame({ evidence, mode, recordedReference, onPreview }: {
+function ComparisonModeFrame({ evidence, mode, recordedReference, onOpen }: {
   evidence: MethodEvidence;
   mode: "CLI" | "n4a";
   recordedReference: ComparisonMeasurement | undefined;
-  onPreview: MethodCardProps["onPreview"];
+  onOpen: MethodCardProps["onOpen"];
 }) {
   const id = useId();
   const { method } = evidence;
@@ -100,26 +99,22 @@ function ComparisonModeFrame({ evidence, mode, recordedReference, onPreview }: {
       </div>}
       <div className="n4mc-card-results">
         <span className="n4mc-sr" id={`${id}-summary`}>{checkSummary}</span>
-        {native ? (
-          <button type="button" className="n4mc-card-matrix n4mc-check-action" onClick={event => onPreview(event.currentTarget)}
-            aria-label={`Quick view for ${method.name}`} aria-describedby={`${id}-summary`} aria-haspopup="dialog">
-            {grid}{go}
-          </button>
-        ) : method.pipelineReplay && scenarios.length > 0 ? (
-          <a className="n4mc-check-action" href={method.pipelineReplay} aria-label={`Replay nirs4all comparisons for ${method.name}`} aria-describedby={`${id}-summary`}>
+        {method.pipelineReplay ? (
+          <a className="n4mc-check-action" href={method.pipelineReplay} aria-label={`View CLI and n4a results for ${method.name}`} aria-describedby={`${id}-summary`}>
             {grid}{go}
           </a>
         ) : (
-          <div className="n4mc-check-action">
-            {grid}
-          </div>
+          <button type="button" className="n4mc-card-matrix n4mc-check-action" onClick={onOpen}
+            aria-label={`View comparison results for ${method.name}`} aria-describedby={`${id}-summary`}>
+            {grid}{go}
+          </button>
         )}
       </div>
     </section>
   );
 }
 
-export function MethodCard({ evidence, accent, onOpen, onPreview }: MethodCardProps) {
+export function MethodCard({ evidence, accent, onOpen }: MethodCardProps) {
   const { method } = evidence;
   const title = method.id.slice(method.id.indexOf(".") + 1);
   const validation = validationStatus(evidence);
@@ -212,9 +207,9 @@ export function MethodCard({ evidence, accent, onOpen, onPreview }: MethodCardPr
           </details>}
         </div>
         <div className="n4mc-mode-layout">
-          <ComparisonModeFrame evidence={evidence} mode="CLI" recordedReference={recordedReference} onPreview={onPreview} />
+          <ComparisonModeFrame evidence={evidence} mode="CLI" recordedReference={recordedReference} onOpen={onOpen} />
           {Boolean(method.pipelineScenarios?.length) && <ComparisonModeFrame
-            evidence={evidence} mode="n4a" recordedReference={recordedReference} onPreview={onPreview}
+            evidence={evidence} mode="n4a" recordedReference={recordedReference} onOpen={onOpen}
           />}
         </div>
       </div>

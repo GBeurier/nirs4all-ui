@@ -1,6 +1,5 @@
-import { useEffect, useRef } from "react";
 import type { ComparisonMethod, ComparisonMetric } from "./types.js";
-import { metricTitles, type MethodEvidence } from "./evidence.js";
+import type { MethodEvidence } from "./evidence.js";
 import { renderMethodTable } from "./documentationTable.js";
 import { ComparisonSummary } from "./ComparisonSummary.js";
 
@@ -8,7 +7,6 @@ interface ScenarioMatrixProps {
   evidence: MethodEvidence;
   metric: ComparisonMetric;
   titleId: string;
-  onMetric: (metric: ComparisonMetric) => void;
   onBack: () => void;
 }
 
@@ -39,7 +37,6 @@ export function ScenarioMatrix({
   evidence,
   metric,
   titleId,
-  onMetric,
   onBack,
 }: ScenarioMatrixProps) {
   const { method } = evidence;
@@ -64,92 +61,12 @@ export function ScenarioMatrix({
         )}
       </div>
       {method.evidenceNote && <p>{method.evidenceNote}</p>}
-      <div className="n4mc-reading-controls">
-        {method.scenarios.length > 0 && (
-          <label>
-            Metric{" "}
-            <select
-              aria-label="Highlighted metric"
-              value={metric}
-              onChange={(e) => onMetric(e.target.value as ComparisonMetric)}
-            >
-              {Object.entries(metricTitles).map(([k, v]) => (
-                <option key={k} value={k}>
-                  {v}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-      </div>
-      <Results method={method} metric={metric} />
-    </div>
-  );
-}
-
-export function QuickView({
-  evidence,
-  onClose,
-  onFull,
-}: {
-  evidence: MethodEvidence;
-  onClose: () => void;
-  onFull: () => void;
-}) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const { method } = evidence;
-  useEffect(() => {
-    const element = dialog.current;
-    element?.showModal();
-    return () => {
-      if (element?.open) element.close();
-    };
-  }, []);
-  return (
-    <dialog
-      ref={dialog}
-      className="n4mc-quick"
-      aria-label={`Quick view: ${method.name}`}
-      onCancel={(e) => {
-        e.preventDefault();
-        onClose();
-      }}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) {
-          const rect = e.currentTarget.getBoundingClientRect();
-          if (
-            e.clientX < rect.left ||
-            e.clientX > rect.right ||
-            e.clientY < rect.top ||
-            e.clientY > rect.bottom
-          )
-            onClose();
-        }
-      }}
-    >
-      <div className="n4mc-reading-head">
-        <div>
-          <small>{method.family} · Quick view</small>
-          <h2>{method.name}</h2>
-        </div>
-        <nav className="n4mc-quick-links" aria-label="Method links">
-          {method.documentation && (
-            <a href={method.documentation}>Documentation ↗</a>
-          )}
-          <button type="button" onClick={onFull}>
-            Full details →
-          </button>
-        </nav>
-        <button
-          aria-label="Close quick view"
-          type="button"
-          autoFocus
-          onClick={onClose}
-        >
-          ×
-        </button>
-      </div>
       <ComparisonSummary key={method.id} method={method} />
-    </dialog>
+      {method.scenarios.length > 0 && <details>
+        <summary>Full CLI run details</summary>
+        <Results method={method} metric={metric} />
+      </details>}
+      {!method.scenarios.length && !method.pipelineScenarios?.length && <Results method={method} metric={metric} />}
+    </div>
   );
 }
