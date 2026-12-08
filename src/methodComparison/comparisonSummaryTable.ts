@@ -243,3 +243,12 @@ export function renderComparisonSummary(
       <td>${status(entry)}</td></tr>`;
     }).join("")}</tbody></table></div></div>`;
 }
+
+export function renderComparisonFrame(
+  scenarios: readonly ComparisonScenario[], nonReplayable: boolean, mode: "native" | "n4a",
+  canonical?: CanonicalReference,
+): string {
+  const label = mode === "native" ? "CLI" : "n4a";
+  return `<section class="n4-comparison-frame" data-mode="${mode}" aria-label="${label} comparisons"><h3>${label}</h3>`
+    + renderComparisonSummary(scenarios, nonReplayable, mode, canonical) + "</section>";
+}

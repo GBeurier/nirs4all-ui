@@ -146,6 +146,8 @@ export function parityChecks(method: ComparisonMethod, sdk = false): ParityCheck
   const canonical = method.canonicalReference;
   const nonReplayable = category === "nonreplayable_reference";
   const nativeOnly = nonReplayable || category === "original";
+  const audited = method.bindingValidation?.[sdk ? "n4a" : "native"];
+  const complete = audited && (method.validation?.status === "validated" || method.validation?.status === "partial");
   const referenceCounts = emptyCounts();
   const referenceNames = new Set<string>();
   const unmatchedReferences = new Set<string>();
@@ -216,24 +218,17 @@ export function parityChecks(method: ComparisonMethod, sdk = false): ParityCheck
       if (route && (canonical || check?.outcome)) record(bindings, row, target, check?.outcome, { key: route, name: language });
     }
     const againstNative = !scenario.reference || nativeOnly || (sdk && scenario.reference.standaloneControl);
-    if (canonical && scenario.reference && scenario.reference !== baseline && !scenario.reference.standaloneControl
+    if (!complete && canonical && scenario.reference && scenario.reference !== baseline && !scenario.reference.standaloneControl
         && !scenario.reference.analyticalControl && !scenario.reference.referenceOtherVersion
         && scenario.canonicalReferenceOperand !== "reference") {
       record(thirdParty, scenario.reference, "reference", undefined);
     }
     for (const row of scenario.libraries) {
-      const canonicalOutcome = canonical ? canonicalComparison(scenario, row, sdk).outcome : undefined;
-      if (row.canonicalImplementation || (row.referenceOtherVersion && !canonicalOutcome)) continue;
-      record(
-        thirdParty,
-        row,
-        canonical || !againstNative ? "reference" : "native",
-        canonical ? canonicalOutcome : againstNative
-          ? primary.length
-            ? row.nativeCheck
-            : undefined
-          : row.referenceCheck,
-      );
+      if (row.canonicalImplementation || row.analyticalControl) continue;
+      const outcome = canonical ? canonicalComparison(scenario, row, sdk).outcome
+        : againstNative ? primary.length ? row.nativeCheck : undefined : row.referenceCheck;
+      if ((!outcome && row.referenceOtherVersion) || (complete && (!outcome || outcome === "unavailable"))) continue;
+      record(thirdParty, row, canonical || !againstNative ? "reference" : "native", outcome);
     }
   }
 
@@ -288,7 +283,6 @@ export function parityChecks(method: ComparisonMethod, sdk = false): ParityCheck
   }
   const notCompared = canonical ? "not compared with the reference" : undefined;
   const bindingCells = bars(bindings, notCompared);
-  const audited = method.bindingValidation?.[sdk ? "n4a" : "native"];
   const controls = nativeBindings.flatMap(([key, name]): ParityCell[] => {
     const coverage = audited?.[key];
     if (coverage?.state === "na") return [];

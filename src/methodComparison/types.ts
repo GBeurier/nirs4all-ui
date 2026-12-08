@@ -111,6 +111,8 @@ export interface ComparisonScenario {
   native?: ComparisonMeasurement;
   /** The owner verified that the primary SDK and C++ runs produced identical recorded outputs. */
   portableMatchesCpp?: boolean;
+  /** SDK scenario paired with this standalone run by the evidence producer. */
+  pairedPipelineCase?: string;
   /** The operand of this run that matches the exact canonical implementation and version. */
   canonicalReferenceOperand?: "reference" | "native";
   basisNote?: string;

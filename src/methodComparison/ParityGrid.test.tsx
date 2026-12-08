@@ -95,6 +95,27 @@ describe("parityChecks", () => {
     });
   });
 
+  it("keeps measured third-party marks on audited cards and pending marks on unfinished cards", () => {
+    const reference = row("scikit-learn", "Python");
+    const direct = method([
+      {
+        reference, canonicalReferenceOperand: "reference", native: row("Scalar", "C++"),
+        libraries: [row("pls", "R", { referenceCheck: "pass" })],
+      },
+      {
+        reference: row("NumPy calculation", "Python"), native: row("Scalar", "C++"),
+        libraries: [row("pls", "R"), row("analytical control", "Python", { analyticalControl: true })],
+      },
+    ], "reproducible_reference");
+    const candidate: ComparisonMethod = {
+      ...direct, canonicalReference: { kind: "external", measurement: reference },
+      bindingValidation: { native: {}, n4a: {} },
+    };
+    expect(parityChecks(candidate).thirdParty.map(entry => entry.status)).toContain("pending");
+    expect(parityChecks({ ...candidate, validation: { ...candidate.validation!, status: "validated" } }).thirdParty)
+      .toEqual([{ key: "pls|R|", status: "pass", summary: "pls (R) vs reference: passed (1 passed)" }]);
+  });
+
   it("keeps unmeasured bindings pending and never derives a parity nuance from stochastic metadata", () => {
     const scenario = {
       stochastic: true,

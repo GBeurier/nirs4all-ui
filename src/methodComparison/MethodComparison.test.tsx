@@ -41,14 +41,16 @@ const methods: ComparisonMethod[] = [
   },
 ];
 describe("MethodComparison", () => {
-  it("offers both measured modes with a single results table on the method page", () => {
+  it("shows both measured modes together on the method page", () => {
     const method = { ...methods[0]!, pipelineScenarios: [{
       ...methods[0]!.scenarios[0]!,
       native: { name: "SDK run", language: "Python", status: "Qualified" },
     }] };
     const html = renderToStaticMarkup(<ComparisonSummary method={method} />);
-    expect(html.match(/type="radio"/g)).toHaveLength(2);
-    expect(html.match(/<table/g)).toHaveLength(1);
+    expect(html).toContain('aria-label="CLI comparisons"');
+    expect(html).toContain('aria-label="n4a comparisons"');
+    expect(html).not.toContain('type="radio"');
+    expect(html.match(/<table/g)).toHaveLength(2);
     const sdk = renderToStaticMarkup(<ComparisonSummary method={method} executionMode="n4a" />);
     expect(sdk).toContain("SDK run");
     expect(sdk).not.toContain('data-implementation="Scalar"');
@@ -136,10 +138,9 @@ describe("MethodComparison", () => {
     for (const label of ["Agrees within tolerance", "Diverges", "Limited comparison", "Check pending", "Original method", "Reference missing"])
       expect(html).toContain(label);
     expect(html).toContain('class="n4mc-mode-prompt" aria-hidden="true"><svg');
-    expect(html).toContain('class="n4mc-mode-logo" aria-hidden="true"');
-    expect(html.match(/data-mode="CLI"[^>]+aria-selected="true"/g)).toHaveLength(60);
-    expect(html.match(/data-mode="n4a"[^>]+aria-selected="false"/g)).toHaveLength(60);
-    expect(html.match(/class="n4mc-mode-panel" role="tabpanel"/g)).toHaveLength(60);
+    expect(html).not.toContain('class="n4mc-mode-logo"');
+    expect(html.match(/class="n4mc-mode-panel" data-mode="CLI"/g)).toHaveLength(60);
+    expect(html).not.toContain('role="tablist"');
     expect(html).not.toContain("n4mc-card-warn");
   });
   it("supports catalog entries with no measured scenario", () => {
@@ -169,8 +170,8 @@ describe("MethodComparison", () => {
     expect(html).toContain("C++ vs reference · RMSE: 0");
     expect(html).toContain("+50%");
     expect(html).toContain("Lab CPU");
-    expect(html).toContain('class="n4mc-mode-label" aria-hidden="true">CLI');
-    expect(html).toContain('class="n4mc-mode-label" aria-hidden="true">n4a');
+    expect(html).toContain('class="n4mc-mode-panel" data-mode="CLI"');
+    expect(html).not.toContain('class="n4mc-mode-panel" data-mode="n4a"');
   });
   it("takes the C++ score from the selected execution mode and the same reference", () => {
     const method = methods[0]!;

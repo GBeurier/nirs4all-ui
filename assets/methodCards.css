@@ -84,56 +84,37 @@
   background: var(--surface, #fff);
 }
 
-/* The execution tabs share an edge with their comparison panel. */
 .n4mc-mode-layout {
-  --mode-border: #b7d4cb;
-  --mode-surface: #edf6f3;
-  --mode-ink: #08786d;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) max-content;
-  align-self: start;
+  gap: 5px;
   min-width: 0;
+  padding: 0 5px 5px;
 }
 .n4mc-mode-panel {
-  grid-area: 1 / 1;
+  --mode-border: #d7e1ea;
+  --mode-surface: #f4f7fa;
+  --mode-ink: #3c5166;
   display: grid;
-  gap: 6px;
+  gap: 4px;
   min-width: 0;
   padding: 5px;
   border: 1px solid var(--mode-border);
-  border-radius: 0 0 0 8px;
+  border-radius: 7px;
   background: var(--mode-surface);
 }
-.n4mc-mode-tabs {
-  grid-area: 1 / 2;
-  align-self: start;
-  z-index: 1;
-  display: grid;
-  row-gap: 2px;
-  padding-block: 5px;
-  margin-inline-start: -1px;
+.n4mc-mode-panel[data-mode="n4a"] {
+  --mode-border: #c6ded7;
+  --mode-surface: #f1f8f6;
+  --mode-ink: #08786d;
 }
-.n4mc-mode-tabs button {
-  display: grid;
-  grid-template-columns: 18px max-content;
-  gap: 3px;
+.n4mc-mode-panel .n4mc-mode-label {
+  display: flex;
+  gap: 5px;
   align-items: center;
-  min-block-size: 26px;
-  padding: 0 5px 0 4px;
-  border: 1px solid transparent;
-  border-start-end-radius: 6px;
-  border-end-end-radius: 6px;
-  background: transparent;
-  color: #526179;
-  cursor: pointer;
-}
-.n4mc-mode-tabs button:hover { background: #f3f6fa; color: #17273a; }
-.n4mc-mode-tabs button[aria-selected="true"] {
-  border-color: var(--mode-border);
-  border-inline-start-color: var(--mode-surface);
-  background: var(--mode-surface);
-  box-shadow: inset -2px 0 var(--mode-ink);
-  color: #09574e;
+  min-block-size: 17px;
+  margin: 0;
+  color: var(--mode-ink);
+  font: 760 10px/1 system-ui, sans-serif;
 }
 .n4mc-mode-prompt {
   display: inline-grid;
@@ -151,9 +132,6 @@
   height: 15px;
   background: url("./brands/nirs4all/icon.svg") center / contain no-repeat;
 }
-.n4mc-mode-label { font: 650 9px/1 system-ui, sans-serif; }
-.n4mc-mode-tabs button[aria-selected="true"] .n4mc-mode-label { font-weight: 800; }
-.n4mc-mode-tabs button[aria-selected="false"] :is(.n4mc-mode-prompt, .n4mc-mode-logo) { opacity: .72; }
 
 .n4mc-reference-frame {
   position: relative;
@@ -199,11 +177,10 @@
 .n4mc-reference-identity > b { font-weight: 700; }
 .n4mc-cpp-result {
   display: grid;
-  gap: 3px;
-  padding: 5px 6px;
-  border: 1px solid var(--mode-border);
-  border-radius: 6px;
-  background: var(--surface, #fff);
+  grid-template-columns: minmax(0, 1fr) minmax(70px, max-content);
+  gap: 4px;
+  align-items: start;
+  padding: 2px 0;
 }
 .n4mc-cpp-result-label {
   display: flex;
@@ -213,7 +190,6 @@
   font: 650 10px/1.3 var(--font, system-ui);
 }
 .n4mc-cpp-pending {
-  padding-inline-start: 18px;
   color: var(--text-2, #475569);
   font: 500 10px/1.4 var(--font, system-ui);
 }
@@ -372,8 +348,7 @@
 .n4mc-card .n4mc-card-warn { grid-column: 1 / -1; margin: 0; }
 .n4mc-card :is(button, a, summary):focus-visible { outline: 2px solid #087f71; outline-offset: 2px; }
 @media (forced-colors: active) {
-  .n4mc-mode-tabs button[aria-selected="true"] { border: 2px solid Highlight; }
-  .n4mc-parity-ref, .n4mc-parity-group, .n4mc-reference-frame { border-color: CanvasText; }
+  .n4mc-mode-panel, .n4mc-parity-ref, .n4mc-parity-group, .n4mc-reference-frame { border-color: CanvasText; }
 }
 .n4mc-parity-legend { display: flex; flex-wrap: wrap; }
 .n4mc .n4mc-parity-legend {

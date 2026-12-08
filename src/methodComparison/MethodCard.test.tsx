@@ -84,6 +84,10 @@ describe("the C++ reference mark of a method card", () => {
       selection={{ method: "", scenario: "", metric: "delta" }} onSelect={() => {}} />);
     expect(html).toContain("mdatools::prep.ref2km");
     expect(cppMark(html)).toBe("pass");
+    expect(html.match(/aria-label="Scientific reference"/g)).toHaveLength(1);
+    expect(html).toContain('data-mode="CLI"');
+    expect(html).toContain('data-mode="n4a"');
+    expect(html).not.toContain('role="tablist"');
     expect(nativeReferenceScore(payload, true)?.mean).toBe(4.5e-13);
     const other = { ...scenarios[0]!, reference: { ...mdatools, version: "0.16.0" } };
     expect(nativeReferenceScore({ ...payload, pipelineScenarios: [other] }, false)).toBeUndefined();
