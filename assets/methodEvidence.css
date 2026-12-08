@@ -581,7 +581,7 @@
 .n4-comparison-controls label { display: flex; align-items: center; gap: 7px; min-width: 0; }
 .n4-comparison-frames {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 525px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 665px), 1fr));
   align-items: start;
   gap: 10px;
 }
@@ -607,7 +607,9 @@
   color: #173549;
   font: inherit;
 }
-.n4-comparison-summary .n4-ledger-scroll table { min-width: 510px; }
+.n4-comparison-summary .n4-ledger-scroll table { min-width: 640px; }
+.n4-comparison-summary :is(td, th):first-child { min-width: 112px; }
+.n4-comparison-summary :is(td, th):nth-child(3) { min-width: 76px; }
 .n4-comparison-summary thead th:nth-child(n+2):nth-child(-n+4) { text-align: right; }
 .n4-comparison-summary .n4-ledger-num { white-space: normal; }
 .n4-comparison-summary .n4-ledger-num > span { font-weight: 650; }
@@ -619,6 +621,9 @@
 .n4-summary-state.is-limited, .n4-summary-state.is-partial { color: #83530a; }
 .n4-summary-state.is-incomplete, .n4-summary-state.is-pending { color: #526977; }
 .n4mc-quick .n4-comparison-overview .n4-ledger-scroll { max-height: min(52vh, 480px); }
+.n4mc-quick .n4-comparison-frames:has(.n4-comparison-frame + .n4-comparison-frame) .n4-ledger-scroll {
+  max-height: min(34vh, 360px);
+}
 .n4-comparison-summary thead { position: sticky; top: 0; z-index: 1; }
 
 .n4-replay { color: #173549; font: 13px/1.45 system-ui, sans-serif; min-width: 0; }

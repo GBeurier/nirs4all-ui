@@ -535,7 +535,7 @@
 }
 .n4mc-quick {
   box-sizing: border-box;
-  width: min(1160px, calc(100vw - 20px));
+  width: min(1440px, calc(100vw - 20px));
   max-height: 88dvh;
   overflow: auto;
   border: 1px solid #c9d8d8;

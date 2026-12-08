@@ -190,6 +190,7 @@ export function parityChecks(method: ComparisonMethod, sdk = false): ParityCheck
       if (row === baseline || primary.includes(row) || (canonical && row.executionRoute === "native_c_abi" && !row.implementationType)) continue;
       if (implementationType(row) === "build") {
         const { comparator, outcome } = variantComparison(scenario, row);
+        if (complete && (!outcome || outcome === "unavailable")) continue;
         if (canonical || (outcome && outcome !== "unavailable"))
           record(variants, row, comparator ? comparatorLabel(comparator) : "portable n4m", outcome);
         continue;
