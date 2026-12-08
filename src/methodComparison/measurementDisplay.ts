@@ -93,6 +93,12 @@ export function comparatorLabel(row: ComparisonMeasurement): string {
   return [library, method].filter(Boolean).join(" · ");
 }
 
+/** Preserve every stage of a measured callable chain across dataset-specific arguments. */
+export function callableIdentity(symbol: string | undefined) {
+  return symbol?.split(/\s+(?:->|→)\s+/)
+    .map(stage => stage.split("(", 1)[0]!.trim()).filter(Boolean).join(" → ");
+}
+
 /** Every identifying field, for a tooltip. */
 export function fullIdentity(name: string, row?: ComparisonMeasurement): string {
   return [name, row?.symbol, row?.language, row?.version, row?.comparisonProfile, row?.executionHost && `${row.executionHost} pipeline host`]

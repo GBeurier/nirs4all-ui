@@ -21,7 +21,7 @@ export interface PipelineRunOverviewProps {
 }
 
 function implementationKey(run: PipelineRunPoint) {
-  return JSON.stringify([run.role, run.implementation, run.language, run.version]);
+  return JSON.stringify([run.role, run.implementationId ?? run.implementation, run.language, run.version]);
 }
 
 const format = (value: number | undefined) => value === undefined ? "—" : compactNumber(value);
@@ -47,19 +47,20 @@ interface MeanMark {
 
 function meanMarks(runs: PipelineRunPoint[], metric: string | undefined, relativeTime: boolean): MeanMark[] {
   const values = new Map<string, { type: MeanMark["type"]; label: string; samples: number[] }>();
-  function add(type: MeanMark["type"], label: string, value: number | undefined) {
+  function add(type: MeanMark["type"], label: string, value: number | undefined, series?: string) {
     if (value === undefined) return;
-    const key = JSON.stringify([type, label]);
+    const key = JSON.stringify([type, series ?? label]);
     const entry = values.get(key) ?? { type, label, samples: [] };
     entry.samples.push(value);
     values.set(key, entry);
   }
   for (const run of runs) {
     if (run.baseline) add("delta", "Reference baseline", 0);
-    else if (run.metric === metric) add("delta", `vs ${run.comparison ?? "recorded comparator"}`, run.difference);
+    else if (run.metric === metric) add("delta", `vs ${run.comparison ?? "recorded comparator"}`, run.difference, run.comparisonSeriesId);
     const timing = [relativeTime ? "Time change (%)" : "Time (ms)", run.hardware, run.timingScope, run.timingStatistic]
       .filter(Boolean).join(" · ");
-    add("time", timing, relativeTime ? run.timeChange : run.milliseconds);
+    add("time", timing, relativeTime ? run.timeChange : run.milliseconds,
+      JSON.stringify([run.timingContextId ?? timing, relativeTime ? run.timingBaselineId ?? run.comparison : null]));
   }
   return [...values.values()].map(({ type, label, samples }) => ({
     type, label, value: samples.reduce((sum, value) => sum + value / samples.length, 0), count: samples.length,

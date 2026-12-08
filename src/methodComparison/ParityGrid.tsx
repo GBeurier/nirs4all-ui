@@ -2,7 +2,7 @@
 import {
   bindingComparison, implementationType, isBindingConformanceOnly, isDefaultBinding, primaryMeasurements, nativeCppRun,
 } from "./evidence.js";
-import { compactReference, comparatorLabel, shortName } from "./measurementDisplay.js";
+import { callableIdentity, compactReference, comparatorLabel, shortName } from "./measurementDisplay.js";
 import { canonicalBaseline, canonicalComparison, referenceMeasurementMissing, variantComparison } from "./canonicalReference.js";
 import type {
   ComparisonCheck,
@@ -82,7 +82,7 @@ function fold(counts: Counts, nuance = false): ParityStatus {
 }
 
 function identity(row: ComparisonMeasurement): string {
-  return [row.name, row.language, row.version ?? "", ...(row.comparisonProfile ? [row.comparisonProfile] : [])].join("|");
+  return [row.name, row.language, row.version ?? "", ...[callableIdentity(row.symbol), row.comparisonProfile].filter(Boolean)].join("|");
 }
 
 function displayName(row: ComparisonMeasurement): string {

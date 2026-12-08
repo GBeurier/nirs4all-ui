@@ -1,5 +1,5 @@
 import { compareImplementationRoles, comparisonRows, compactMeasurement, escapeHtml, implementationIdentity, timingHelp } from "./documentationTable.js";
-import { comparatorLabel, fullIdentity, pairedSpeed } from "./measurementDisplay.js";
+import { callableIdentity, comparatorLabel, fullIdentity, pairedSpeed } from "./measurementDisplay.js";
 import { isDefaultBinding, nativeCppRun } from "./evidence.js";
 import { canonicalBaseline, isExactAgreement, type NativeAgreement } from "./canonicalReference.js";
 import type { CanonicalReference, ComparisonCheck, ComparisonMeasurement, ComparisonScenario } from "./types.js";
@@ -86,13 +86,13 @@ export function summarizeComparisons(
             || (label === "Native C++" && row.executionRoute !== "native_c_abi"))
           && !comparators.has(row)) continue;
       const bindingRoute = label === "Binding" ? row.bindingRoute : undefined;
-      const callable = label === "Third-party" && row.symbol
-        ? { ...row, symbol: row.symbol.split("(", 1)[0]!.trim() } : row;
+      const rowKey = identity(row);
+      if (label === "Third-party") rowKey[3] = callableIdentity(row.symbol);
       const key = canonical && role === "reference" ? "reference"
         : label === "Native C++" ? "native-cpp"
-        : JSON.stringify([label, bindingRoute ?? identity(callable)]);
+        : JSON.stringify([label, bindingRoute ?? rowKey]);
       const { executionHost: _host, note: _note, ...implementation } = row;
-      const group = results.get(key) ?? summaryRow(label, label === "Native C++" ? implementation : callable);
+      const group = results.get(key) ?? summaryRow(label, label === "Native C++" ? implementation : row);
       const recorded = outcome ?? (canonical ? undefined : row.status === "fail" || row.status === "failure" ? "fail"
         : label !== "Binding" && label !== "Python registry" && row.status === "pass" ? "pass" : undefined);
       group.notes.add(row.note ?? "");
@@ -121,8 +121,11 @@ export function summarizeComparisons(
         // The canonical reference names its own edges. A recorded check names the comparator it was measured against.
         const operand = canonical && canonicalEdge ? canonical.measurement : comparator;
         const name = canonical && canonicalEdge ? operand.implementationName ?? operand.name : comparatorLabel(operand);
-        record(group.delta, [protocol, identity(operand), difference.metric],
-          `${difference.metric} · vs ${name}`, difference.value, undefined, fullIdentity(operand.implementationName ?? operand.name, operand));
+        const routeIdentity = bindingRoute && [row.comparisonProfile, callableIdentity(row.symbol), row.name, row.version];
+        const description = `${difference.metric} · vs ${name}`;
+        record(group.delta, [protocol, identity(operand), difference.metric, difference.tolerance, difference.acceptance, routeIdentity],
+          routeIdentity ? `${description} · ${row.name}` : description, difference.value, undefined,
+          fullIdentity(operand.implementationName ?? operand.name, operand));
       }
       if (row.score) record(group.score, [protocol, row.score.metric], row.score.metric, row.score.value);
       if (scenario.hardware?.source === "local" && ["reference", "native", "library"].includes(role) && label !== "Binding" && label !== "Python registry"

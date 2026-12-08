@@ -334,6 +334,21 @@ describe("measured comparators when the canonical reference was not run", () => 
     expect(cell(html, "Methods Python · output")).toContain('aria-label="Pass"');
   });
 
+  it("keeps operations within the same binding route in separate measurement series", () => {
+    const cpp: ComparisonMeasurement = { name: "n4m", language: "C++", status: "measured", executionRoute: "native_c_abi" };
+    const fit: ComparisonMeasurement = { name: "R fit", language: "R", status: "measured", bindingRoute: "r",
+      version: "1.6.0", implementationType: "binding", nativeCheck: "pass",
+      nativeDelta: { value: 0, metric: "Max absolute difference", tolerance: 1e-10 } };
+    const restored = { ...fit, name: "R fitted-state replay", nativeDelta: { ...fit.nativeDelta!, value: 2e-15 } };
+    const run: ComparisonScenario = { id: "shared", label: "Shared fixture", native: cpp, canonicalReferenceOperand: "native",
+      variants: [fit, restored], libraries: [] };
+    const html = renderComparisonSummary([run], false, "native", { kind: "native", measurement: cpp });
+    expect(html).toContain("1 more measurement");
+    expect(html).toContain("Max absolute difference · vs n4m · R fit");
+    expect(html).toContain("Max absolute difference · vs n4m · R fitted-state replay");
+    expect(html).not.toContain("n = 2");
+  });
+
   it("keeps two verified library profiles separate and shows their recorded comparator", () => {
     const portable: ComparisonMeasurement = { name: "n4m", language: "C++", status: "measured", executionRoute: "native_c_abi" };
     const external: ComparisonMeasurement = { name: "mdatools", language: "R", symbol: "mdatools::pls", version: "0.15.0",

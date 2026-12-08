@@ -29,6 +29,25 @@ describe("archived pipeline run chart data", () => {
     expect(projectPipelineRuns(runs, [scenario])[2]).not.toHaveProperty("timeChange");
   });
 
+  it("preserves separate graph series for different callable chains with the same library metadata", () => {
+    const stock: ComparisonMeasurement = { name: "scikit-learn", language: "Python", version: "1.4.2",
+      symbol: "sklearn.cross_decomposition.PLSRegression(k=2) -> sklearn.discriminant_analysis.LinearDiscriminantAnalysis()",
+      status: "measured", externalWarning: true, referenceCheck: "informational",
+      referenceDelta: { metric: "Maximum absolute difference", value: 0.06 } };
+    const hybrid: ComparisonMeasurement = { ...stock, externalWarning: false, referenceCheck: "pass",
+      symbol: "pls::simpls.fit(k=2) -> sklearn.discriminant_analysis.LinearDiscriminantAnalysis()",
+      referenceDelta: { metric: "Maximum absolute difference", value: 7e-15 } };
+    const measured = { ...scenario, libraries: [stock, hybrid] };
+    const cases = [{ ...runs[0]!, libraryArchives: [{ path: "stock.n4a", label: "scikit-learn SDK archive" },
+      { path: "hybrid.n4a", label: "R pls to scikit-learn SDK archive" }] }];
+    const points = projectPipelineRuns(cases, [measured]).filter(point => point.role === "Third-party");
+    expect(points).toMatchObject([
+      { implementation: "scikit-learn", outcome: "External warning", difference: 0.06 },
+      { implementation: "R pls → scikit-learn", outcome: "pass", difference: 7e-15 },
+    ]);
+    expect(new Set(points.map(point => point.implementationId)).size).toBe(2);
+  });
+
   it("keeps the portable baseline when the archived reference was a standalone control", () => {
     const points = projectPipelineRuns(runs, [{ ...scenario, reference: { ...scenario.reference!, standaloneControl: true } }]);
     expect(points[0]).toMatchObject({ role: "Standalone control" });
