@@ -82,7 +82,8 @@ export function summarizeComparisons(
       if (canonical && ["Python registry", "Native C++ output"].includes(label)) continue;
       const independentlyMeasured = Boolean(outcome || difference);
       if (canonical && !independentlyMeasured && scenario.executed !== false
-          && (["Third-party", "Scientific control", "Native variant", "C ABI check"].includes(label))
+          && (["Third-party", "Scientific control", "Native variant", "C ABI check"].includes(label)
+            || (label === "Native C++" && row.executionRoute !== "native_c_abi"))
           && !comparators.has(row)) continue;
       const bindingRoute = label === "Binding" ? row.bindingRoute : undefined;
       const callable = label === "Third-party" && row.symbol
@@ -183,7 +184,8 @@ function status(row: SummaryRow) {
     unavailable && `${unavailable} unavailable`].filter(Boolean).join(" · ");
   if (row.isBaseline && !note) return '<span class="n4-summary-state">Reference</span>';
   const reviewed = fail > 0 && fail === row.reviewedLimits.length;
-  const word = reviewed ? "Partial" : fail ? "Failed" : unavailable ? "Incomplete" : pass ? "Passed" : informational ? "Limited" : row.explicitlyPending ? "Pending" : "No comparison";
+  const word = reviewed ? "Partial" : fail ? "Failed" : unavailable ? "Incomplete"
+    : warned ? "Limited" : pass ? "Passed" : informational ? "Limited" : row.explicitlyPending ? "Pending" : "No comparison";
   const caption = reviewed ? pass ? "Partially validated" : "Documented divergence"
     : word === "Limited" && warned > 0 && !limited ? "External warning" : word;
   const against = [...row.against].map(([name, count]) => `${count} vs ${name}`).join(", ");
