@@ -705,3 +705,7 @@
 .n4-run-mean.is-time { fill: #5e4d9d; }
 
 .n4-comparison-timing-note { margin: 0 0 7px; color: var(--text-2, #526477); font-size: 12px; }
+
+.n4-summary-series { margin-top: 3px; }
+.n4-summary-series summary { cursor: pointer; color: var(--teal-d, #0f766e); font-size: 11px; }
+.n4-summary-series > div { margin-block: 4px; }

@@ -203,6 +203,7 @@ export function MethodCard({ evidence, accent, onOpen }: MethodCardProps) {
                 : canonical ? <p>CLI and n4a use this scientific reference for the C++ and third-party comparisons. Compute builds are checked against portable n4m.</p>
                   : <p>This implementation and version identify the reference recorded in the comparison data.</p>}
               {reference.note && <p>{reference.note}</p>}
+              {method.referenceExplanation && <p>{method.referenceExplanation}</p>}
             </div>
           </details>}
         </div>

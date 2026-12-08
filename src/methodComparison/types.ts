@@ -40,6 +40,10 @@ export interface ComparisonMeasurement {
   statistic?: string;
   samples?: number;
   note?: string;
+  /** Named scientific profile of this implementation within the comparison. */
+  comparisonProfile?: string;
+  /** SDK run archive from the owner's validated evidence inventory. */
+  archivePath?: string;
   implementationType?: "build" | "binding";
   bindingRoute?: string;
   bindingConformance?: { basis: string; outcome: ComparisonCheck };
@@ -98,6 +102,8 @@ export interface ComparisonScenario {
   status?: string;
   /** False for a requested check with no run record. */
   executed?: boolean;
+  /** The owner verified the operands of this run, including any scenario-specific comparator. */
+  recordedComparator?: boolean;
   scaling?: CpuScaling;
   hardware?: TimingHardware;
   label: string;
@@ -149,6 +155,7 @@ export interface ComparisonMethod {
   family: string;
   documentation?: string;
   canonicalReference?: CanonicalReference;
+  referenceExplanation?: string;
   /** Present in place of `canonicalReference` for a method that runs as an SDK recipe. */
   sdkRecipe?: SdkRecipe;
   scenarios: ComparisonScenario[];

@@ -232,7 +232,7 @@ describe("MethodComparison", () => {
     expect(html).toContain("<b>1</b> passed");
     expect(html).toContain("<b>0</b> failed");
   });
-  it("keeps an alternate comparator visible without reusing its pipeline delta", () => {
+  it("withholds a delta when its alternate comparator cannot be identified", () => {
     const example = methods[0]!;
     const scenario = example.scenarios[0]!;
     const reference = { ...scenario.reference!, symbol: "sklearn.cross_decomposition.PLSRegression" };
@@ -248,8 +248,8 @@ describe("MethodComparison", () => {
     const html = renderToStaticMarkup(<ComparisonSummary method={method} executionMode="n4a" />);
     expect(html.match(/role-reference/g)).toHaveLength(1);
     expect(html).toContain('data-implementation="sklearn"');
-    expect(html).toContain('data-implementation="pls"');
-    expect(html).toContain("Run not recorded");
+    expect(html).not.toContain('data-implementation="pls"');
+    expect(html).toContain("Not used in this scope");
     expect(html).not.toContain("3.17");
     expect(html).toContain('data-implementation="Methods SDK"');
   });

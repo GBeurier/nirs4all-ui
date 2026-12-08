@@ -95,7 +95,7 @@ export function comparatorLabel(row: ComparisonMeasurement): string {
 
 /** Every identifying field, for a tooltip. */
 export function fullIdentity(name: string, row?: ComparisonMeasurement): string {
-  return [name, row?.symbol, row?.language, row?.version, row?.executionHost && `${row.executionHost} pipeline host`]
+  return [name, row?.symbol, row?.language, row?.version, row?.comparisonProfile, row?.executionHost && `${row.executionHost} pipeline host`]
     .filter(Boolean).join(" · ");
 }
 

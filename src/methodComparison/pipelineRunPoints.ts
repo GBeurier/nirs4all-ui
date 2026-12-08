@@ -50,7 +50,9 @@ export function projectPipelineRuns(
     if (scenario.native) archives.set(scenario.native, run.native);
     if (scenario.reference) archives.set(scenario.reference, run.reference);
     function link(rows: ComparisonMeasurement[], links?: ArchiveLink[]) {
-      if (rows.length === links?.length) rows.forEach((row, i) => archives.set(row, links[i]!.path));
+      const indexed = rows.filter(row => !row.archivePath);
+      if (indexed.length === links?.length) indexed.forEach((row, i) => archives.set(row, links[i]!.path));
+      for (const row of rows) if (row.archivePath) archives.set(row, row.archivePath);
     }
     link(scenario.variants, run.variantArchives);
     link(scenario.libraries, run.libraryArchives);
@@ -66,7 +68,7 @@ export function projectPipelineRuns(
       const speed = hasTiming ? pairedSpeed(row, baseline) : undefined;
       const identity = role === "reference" && canonical ? compactReference(canonical.measurement) : undefined;
       const implementation = identity ? [identity.library, identity.method].filter(Boolean).join(" · ")
-        : label === "Native C++" ? "n4m" : shortName(row.name);
+        : label === "Native C++" ? "n4m" : [shortName(row.name), row.comparisonProfile].filter(Boolean).join(" · ");
       const point: PipelineRunPoint = {
         archive, scenario: run.id, dataset: run.label, implementation,
         role: row.standaloneControl ? "Standalone control"

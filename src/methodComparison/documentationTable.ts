@@ -146,12 +146,16 @@ export function implementationIdentity(
   const info = [row?.language, version].filter(Boolean).join(" · ");
   const identity = reference && row ? compactReference(row) : undefined;
   // A binding keeps its product name. The callable symbol stays in the tooltip.
-  const displayName = identity
+  const product = shortName(name).replace(/^Methods\b/, "n4m").replace(/ libn4m$/, "");
+  const displayName = row?.executionRoute === "native_c_abi" && !row.implementationType
+    && row.language.toLowerCase() === "c++"
+    ? product === "Portable" ? "n4m · Portable" : product.startsWith("n4m") ? product : "n4m"
+    : identity
     ? [identity.library, identity.method].filter(Boolean).join(" · ")
     : !binding && row?.symbol && row.executionRoute !== "native_c_abi" && implementationType(row) !== "build"
     ? referenceName(row.symbol.split("(")[0] ?? name)
-    : shortName(name).replace(/^Methods\b/, "n4m").replace(/ libn4m$/, "");
-  return `<span class="n4-ledger-id" title="${escapeHtml(fullName)}">${mark}<span><b>${escapeHtml(displayName)}</b>${info ? `<small>${escapeHtml(info)}</small>` : ""}</span></span>`;
+    : product;
+  return `<span class="n4-ledger-id" title="${escapeHtml(fullName)}">${mark}<span><b>${escapeHtml(displayName)}</b>${row?.comparisonProfile ? `<small>${escapeHtml(row.comparisonProfile)}</small>` : ""}${info ? `<small>${escapeHtml(info)}</small>` : ""}</span></span>`;
 }
 
 /** Roles whose elapsed time is not a separate measurement. */
@@ -212,7 +216,8 @@ export function comparisonRows(
         outcome: compared?.outcome, difference: compared?.difference ?? (conformance || undefined) };
     }
     const againstNative = (role === "variant" && !row.primaryBinding && !direct && !isNativeCppOutput(scenario, row)
-      && (scenario.native || !row.referenceCheck)) || (role === "library" && nonReplayable);
+      && (scenario.native || !row.referenceCheck)) || (role === "library" && nonReplayable
+        && (!scenario.recordedComparator || Boolean(row.nativeCheck || row.nativeDelta)));
     let gate = againstNative ? scenario.native && "nativeCheck" : basis?.gate;
     let comparator = againstNative ? scenario.native : basis?.row;
     if (row.diagnosticDelta && !row.referenceDelta && !row.nativeDelta) {
@@ -248,20 +253,19 @@ export function comparisonRows(
       if (row === canonicalBaseline(scenario, sdk) || (row.canonicalImplementation && !row.standaloneControl))
         return { role: "reference", label: "Reference", row, canonicalEdge: true };
       const edge: Comparison = canonicalComparison(scenario, row, sdk);
-      // Without a canonical edge, show the check the owner measured against an independent comparator of this run:
-      // the C++ run, a scientific control or the diagnostic library. An unrelated alternative is not promoted.
+      // Show the comparator recorded for this scenario when it differs from the method's reference.
       const measured = edge.comparator && (edge.outcome || edge.difference)
         ? undefined : recorded(role, label, row, direct);
-      const independent = (item: ComparisonMeasurement) => item === scenario.native || item === nativeCppRun(scenario)
-        || item.analyticalControl || item.standaloneControl
-        || (scenario.diagnosticReferenceName !== undefined && item.name === scenario.diagnosticReferenceName);
       // A binding is also compared with the independent witness when that was its only recorded check.
       const witness = scenario.libraries.find(item => item.name === scenario.diagnosticReferenceName);
       const witnessed: Comparison | undefined = witness && row !== witness && row.diagnosticDelta
         && !row.referenceDelta && !row.nativeDelta && !edge.outcome
         ? { comparator: witness, outcome: row.diagnosticCheck, difference: row.diagnosticDelta } : undefined;
-      const actual = measured?.comparator && independent(measured.comparator) && (measured.outcome || measured.difference)
-        ? measured : witnessed;
+      const independent = measured?.comparator;
+      const verified = independent && (scenario.recordedComparator || independent === scenario.native
+        || independent === nativeCppRun(scenario) || independent.analyticalControl || independent.standaloneControl
+        || (scenario.diagnosticReferenceName !== undefined && independent.name === scenario.diagnosticReferenceName));
+      const actual = verified && (measured.outcome || measured.difference) ? measured : witnessed;
       const canonicalEdge = !actual && Boolean(edge.comparator);
       // The reference verdict is the binding's result. Its separately measured check against the C++ run stays visible.
       const native = canonicalEdge && label === "Binding" && (edge.outcome || edge.difference)
@@ -270,7 +274,9 @@ export function comparisonRows(
         role: direct ? "native" : role === "reference" ? "library" : role,
         label: row.referenceOtherVersion ? "Other version"
           : role === "reference" ? row.standaloneControl ? "Standalone control"
-            : row.analyticalControl ? "Scientific control" : "Third-party" : label,
+            : row.analyticalControl ? "Scientific control"
+              : row.executionRoute === "native_c_abi" && row.language.toLowerCase() === "c++" ? "Native C++ output"
+              : "Third-party" : label,
         row,
         ...(actual ?? edge),
         canonicalEdge,

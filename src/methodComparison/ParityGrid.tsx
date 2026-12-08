@@ -82,11 +82,11 @@ function fold(counts: Counts, nuance = false): ParityStatus {
 }
 
 function identity(row: ComparisonMeasurement): string {
-  return [row.name, row.language, row.version ?? ""].join("|");
+  return [row.name, row.language, row.version ?? "", ...(row.comparisonProfile ? [row.comparisonProfile] : [])].join("|");
 }
 
 function displayName(row: ComparisonMeasurement): string {
-  return `${shortName(row.name)} (${row.language})`;
+  return `${shortName(row.name)} (${row.language})${row.comparisonProfile ? ` · ${row.comparisonProfile}` : ""}`;
 }
 
 const nativeBindings = [
@@ -116,7 +116,7 @@ function record(
     bases: new Set<string>(),
     reviewedFailures: 0,
   };
-  draft.models.add([...new Set([row.implementationName ?? row.name, row.symbol, row.version, row.language].filter(Boolean))].join(" · "));
+  draft.models.add([...new Set([row.implementationName ?? row.name, row.symbol, row.version, row.language, row.comparisonProfile].filter(Boolean))].join(" · "));
   draft.counts[outcome ?? "unrecorded"] += 1;
   if (outcome === "fail" && row.implementationType !== "build" && row.reviewedReferenceLimit) draft.reviewedFailures++;
   draft.bases.add(basis);
@@ -231,10 +231,13 @@ export function parityChecks(method: ComparisonMethod, sdk = false): ParityCheck
     }
     for (const row of scenario.libraries) {
       if (row.canonicalImplementation || row.analyticalControl) continue;
-      const outcome = canonical ? canonicalComparison(scenario, row, sdk).outcome
+      const edge = canonical ? canonicalComparison(scenario, row, sdk) : undefined;
+      const alternate = canonical && scenario.recordedComparator && !edge?.outcome && !scenario.reference?.standaloneControl
+        && row.referenceCheck ? scenario.reference : undefined;
+      const outcome = canonical ? edge?.outcome ?? (alternate ? row.referenceCheck : undefined)
         : againstNative ? primary.length ? row.nativeCheck : undefined : row.referenceCheck;
       if ((!outcome && row.referenceOtherVersion) || (complete && (!outcome || outcome === "unavailable"))) continue;
-      record(thirdParty, row, canonical || !againstNative ? "reference" : "native", outcome);
+      record(thirdParty, row, alternate ? comparatorLabel(alternate) : canonical || !againstNative ? "reference" : "native", outcome);
     }
   }
 

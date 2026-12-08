@@ -133,7 +133,7 @@ describe("renderComparisonSummary", () => {
     second.native!.referenceDelta!.metric = "error fraction";
     second.native!.referenceCheck = "fail";
     const native = renderComparisonSummary([first, second]).split('data-implementation="Portable"')[1]!.split("</tr>")[0];
-    expect(native).toContain("n = 1 · 1 other group");
+    expect(native).toContain("1 more measurement");
     expect(native).toContain("1 passed · 1 outside tolerance");
     expect(native).not.toContain("Sample variance");
   });
@@ -149,7 +149,7 @@ describe("renderComparisonSummary", () => {
     const html = renderComparisonSummary([python, r], false, "n4a");
     expect(html.match(/data-implementation="Portable"/g)).toHaveLength(1);
     const portable = html.split('data-implementation="Portable"')[1]!.split("</tr>")[0];
-    expect(portable).toContain("n = 1 · 1 other group");
+    expect(portable).toContain("1 more measurement");
     expect(portable).toContain("Held-out RMSE");
     expect(portable).toContain("2 passed");
     expect(portable).not.toContain("pipeline host");
@@ -171,7 +171,7 @@ describe("renderComparisonSummary", () => {
     const html = renderComparisonSummary([first, second], false, "n4a");
     const rows = html.split('data-implementation="multiblock"').slice(1);
     expect(rows).toHaveLength(2);
-    expect(rows[0]!.split("</tr>")[0]).toContain("n = 1 · 1 other group");
+    expect(rows[0]!.split("</tr>")[0]).toContain("1 more measurement");
   });
 
   it("uses the measured native C++ row at 0% when another row was timed against it", () => {
@@ -307,7 +307,7 @@ describe("measured comparators when the canonical reference was not run", () => 
     expect(cell(html, "Methods Python")).toContain("max. absolute error · vs n4m C++");
     expect(cell(html, "Methods Python")).toContain(">0</span>");
     expect(html).not.toContain(">0.0<");
-    expect(cell(html, "astropy.units.spectral + spectral_density")).toContain(">Control</span>");
+    expect(cell(html, "astropy.units.spectral + spectral_density")).toContain(">Scientific control</span>");
     expect(cell(html, "astropy.units.spectral + spectral_density")).not.toContain(">Pending<");
   });
 
@@ -332,6 +332,27 @@ describe("measured comparators when the canonical reference was not run", () => 
     expect(cell(html, "n4m")).not.toContain("2.5e-13");
     // The binding is still compared with the C++ run it was measured against.
     expect(cell(html, "Methods Python · output")).toContain('aria-label="Pass"');
+  });
+
+  it("keeps two verified library profiles separate and shows their recorded comparator", () => {
+    const portable: ComparisonMeasurement = { name: "n4m", language: "C++", status: "measured", executionRoute: "native_c_abi" };
+    const external: ComparisonMeasurement = { name: "mdatools", language: "R", symbol: "mdatools::pls", version: "0.15.0",
+      status: "measured", comparisonProfile: "Stock", externalWarning: true, referenceCheck: "informational",
+      note: "The stock score eigenvalue differs from centered calibration-score variance.",
+      referenceDelta: { value: 6.15, metric: "Maximum absolute field difference" } };
+    const adapted: ComparisonMeasurement = { ...external, comparisonProfile: "Adapted", externalWarning: false,
+      note: "Measured with centered calibration-score variance.", referenceCheck: "pass",
+      referenceDelta: { value: 6.2e-15, metric: "Maximum absolute field difference" } };
+    const run: ComparisonScenario = { id: "rank-one", label: "Rank one", recordedComparator: true,
+      native: portable, reference: { ...portable }, canonicalReferenceOperand: "native",
+      variants: [], libraries: [external, adapted] };
+    const html = renderComparisonSummary([run], false, "native", { kind: "native", measurement: portable });
+    expect(html.match(/data-implementation="mdatools"/g)).toHaveLength(2);
+    expect(html).toContain("6.2e-15");
+    expect(html).toContain("External warning");
+    expect(html).toContain("Maximum absolute field difference · vs n4m C++");
+    expect(html).toContain("centered calibration-score variance");
+    expect(html).not.toContain(">Pending<");
   });
 
   it("keeps the product name of a binding and the callable symbol in its tooltip", () => {
@@ -367,7 +388,7 @@ describe("measured comparators when the canonical reference was not run", () => 
     const summary = renderComparisonSummary([work], true, "native", original);
     expect(cell(summary, "Methods Python")).toContain("test index mismatches · vs SciPy");
     expect(cell(summary, "Methods Python")).toContain("1 limited comparison");
-    expect(cell(summary, witness.name)).toContain(">Exploratory</span>");
+    expect(cell(summary, witness.name)).toContain(">Scenario comparator</span>");
   });
 });
 

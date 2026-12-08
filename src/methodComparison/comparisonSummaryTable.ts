@@ -20,13 +20,12 @@ interface SummaryRow {
   time: Map<string, Series>;
   timeChange: Map<string, Series>;
   isBaseline: boolean;
+  explicitlyPending: boolean;
   checked: Record<ComparisonCheck, number>;
   /** Recorded checks by the comparator they were measured against. */
   against: Map<string, number>;
   /** Times this row was the measured comparator of another row, outside the canonical reference. */
   compared: number;
-  /** The comparator is a diagnostic witness rather than a scientific control. */
-  witness: boolean;
   reviewedLimits: string[];
   /** Informational checks whose own row carries an external warning. */
   externalWarnings: number;
@@ -38,15 +37,15 @@ interface SummaryRow {
 
 function summaryRow(role: string, row: ComparisonMeasurement): SummaryRow {
   return {
-    role, row, delta: new Map(), score: new Map(), time: new Map(), timeChange: new Map(), isBaseline: false,
-    checked: { pass: 0, fail: 0, informational: 0, unavailable: 0 }, against: new Map(), compared: 0, witness: false, reviewedLimits: [],
+    role, row, delta: new Map(), score: new Map(), time: new Map(), timeChange: new Map(), isBaseline: false, explicitlyPending: false,
+    checked: { pass: 0, fail: 0, informational: 0, unavailable: 0 }, against: new Map(), compared: 0, reviewedLimits: [],
     externalWarnings: 0, notes: new Set(), native: [],
   };
 }
 
 function identity(row: ComparisonMeasurement) {
   return [row.implementationName ?? row.name, row.language, row.version, row.symbol,
-    row.executionHost, row.standaloneControl];
+    row.executionHost, row.standaloneControl, row.comparisonProfile];
 }
 
 function record(
@@ -65,7 +64,12 @@ export function summarizeComparisons(
 ) {
   const results = new Map<string, SummaryRow>();
   const sdk = executionMode === "n4a";
-  if (canonical) results.set("reference", summaryRow("Reference", { ...canonical.measurement, status: "Run not recorded" }));
+  if (canonical) {
+    const expected = scenarios.some(scenario => scenario.canonicalReferenceOperand === "reference"
+      && !scenario.reference?.standaloneControl);
+    results.set("reference", summaryRow("Reference", { ...canonical.measurement,
+      status: expected ? "Run not recorded" : "Not used in this scope" }));
+  }
   scenarios.forEach((scenario, index) => {
     const protocol = scenario.comparisonProtocol ?? index;
     const reference = nonReplayable || scenario.reference?.standaloneControl ? undefined : scenario.reference;
@@ -75,6 +79,11 @@ export function summarizeComparisons(
     const comparators = new Set(rows.flatMap(item => !item.canonicalEdge && item.comparator ? [item.comparator] : []));
     for (const { role, row, label, difference, comparator, outcome, canonicalEdge, native } of rows) {
       if (executionMode === "native" && label === "Binding" && !isDefaultBinding(row)) continue;
+      if (canonical && ["Python registry", "Native C++ output"].includes(label)) continue;
+      const independentlyMeasured = Boolean(outcome || difference);
+      if (canonical && !independentlyMeasured && scenario.executed !== false
+          && (["Third-party", "Scientific control", "Native variant", "C ABI check"].includes(label))
+          && !comparators.has(row)) continue;
       const bindingRoute = label === "Binding" ? row.bindingRoute : undefined;
       const callable = label === "Third-party" && row.symbol
         ? { ...row, symbol: row.symbol.split("(", 1)[0]!.trim() } : row;
@@ -86,6 +95,7 @@ export function summarizeComparisons(
       const recorded = outcome ?? (canonical ? undefined : row.status === "fail" || row.status === "failure" ? "fail"
         : label !== "Binding" && label !== "Python registry" && row.status === "pass" ? "pass" : undefined);
       group.notes.add(row.note ?? "");
+      group.explicitlyPending ||= scenario.executed === false;
       if (native) group.native.push(native);
       if (recorded) {
         group.checked[recorded]++;
@@ -96,10 +106,7 @@ export function summarizeComparisons(
           group.against.set(against, (group.against.get(against) ?? 0) + 1);
         }
       }
-      if (comparators.has(row) && (row.analyticalControl || row.name === scenario.diagnosticReferenceName)) {
-        group.compared++;
-        group.witness ||= !row.analyticalControl;
-      }
+      if (comparators.has(row)) group.compared++;
       if (recorded === "fail" && label !== "Native variant") {
         const limit = row.reviewedReferenceLimit ?? ((role === "native" || (sdk && row === scenario.native))
           ? scenario.reviewedLimit : undefined);
@@ -108,8 +115,6 @@ export function summarizeComparisons(
       if (row === timingBaseline) {
         group.isBaseline = true;
         if (canonical) group.row.status = row.status;
-      } else if (row.canonicalImplementation && !group.isBaseline) {
-        group.row.status = "Matched comparison pending";
       }
       if (comparator && difference) {
         // The canonical reference names its own edges. A recorded check names the comparator it was measured against.
@@ -142,26 +147,33 @@ function largestSeries(groups: Map<string, Series>) {
 function statistics(groups: Map<string, Series>, unit = ""): string {
   const series = largestSeries(groups);
   if (!series) return '<span class="n4-ledger-empty" aria-label="Not recorded">—</span>';
-  const n = series.values.length;
-  const mean = series.values.reduce((total, x) => total + x / n, 0);
-  const variance = n < 2 ? undefined : series.values.reduce((total, x) => total + (x - mean) ** 2 / (n - 1), 0);
-  const scope = groups.size > 1 ? ` · ${groups.size - 1} other ${groups.size === 2 ? "group" : "groups"}` : "";
-  return `<span title="${escapeHtml(`Mean ${mean}${unit}${variance === undefined ? "" : ` · Sample variance ${variance}${unit ? unit + "²" : ""}`} · ${series.label}${series.detail ? ` (${series.detail})` : ""}`)}">${compactMeasurement(mean)}${unit}</span>`
-    + `<small>${variance === undefined ? "" : `Var ${compactMeasurement(variance)}${unit ? unit + "²" : ""} · `}n = ${n}${scope}</small>`
-    + (unit === " ms" ? "" : `<small>${escapeHtml(series.label)}</small>`);
+  function render(item: Series) {
+    const n = item.values.length;
+    const mean = item.values.reduce((total, x) => total + x / n, 0);
+    const variance = n < 2 ? undefined : item.values.reduce((total, x) => total + (x - mean) ** 2 / (n - 1), 0);
+    return `<span title="${escapeHtml(`Mean ${mean}${unit}${variance === undefined ? "" : ` · Sample variance ${variance}${unit ? unit + "²" : ""}`} · ${item.label}${item.detail ? ` (${item.detail})` : ""}`)}">${compactMeasurement(mean)}${unit}</span>`
+      + `<small>${variance === undefined ? "" : `Var ${compactMeasurement(variance)}${unit ? unit + "²" : ""} · `}n = ${n}</small>`
+      + (unit === " ms" ? "" : `<small>${escapeHtml(item.label)}</small>`);
+  }
+  const other = [...groups.values()].filter(item => item !== series);
+  return render(series) + (other.length
+    ? `<details class="n4-summary-series"><summary>${other.length} more ${other.length === 1 ? "measurement" : "measurements"}</summary>`
+      + other.map(item => "<div>" + render(item) + "</div>").join("") + "</details>"
+    : "");
 }
 
 function status(row: SummaryRow) {
   if (row.row.referenceOtherVersion && !Object.values(row.checked).some(Boolean))
     return '<span class="n4-summary-state" title="Recorded with a different release of the same reference implementation">Different version</span>';
-  if (row.row.status === "Run not recorded" || row.row.status === "Matched comparison pending")
+  if (row.row.status === "Not used in this scope") return '<span class="n4-summary-state">Not used in this scope</span>';
+  if (row.row.status === "Run not recorded")
     return `<span class="n4-summary-state is-pending">${row.row.status}</span>`;
   if (row.role === "Reference") return row.row.standaloneControl
     ? '<span class="n4-summary-state">Outside SDK</span>'
     : '<span class="n4-summary-state">Reference</span>';
   const { pass, fail, informational, unavailable } = row.checked;
   if (row.compared && !pass && !fail && !informational && !unavailable)
-    return `<span class="n4-summary-state" title="${row.witness ? "Independent diagnostic witness" : "Independent control"}. ${row.compared} recorded ${row.compared === 1 ? "check was" : "checks were"} measured against it.">${row.witness ? "Exploratory" : "Control"}</span>`;
+    return `<span class="n4-summary-state" title="${row.compared} recorded ${row.compared === 1 ? "check was" : "checks were"} measured against this row.">${row.row.analyticalControl ? "Scientific control" : "Scenario comparator"}</span>`;
   // Each informational check is read from its own row. An external warning is not a limit of the comparison.
   const warned = Math.min(row.externalWarnings, informational);
   const limited = informational - warned;
@@ -171,16 +183,18 @@ function status(row: SummaryRow) {
     unavailable && `${unavailable} unavailable`].filter(Boolean).join(" · ");
   if (row.isBaseline && !note) return '<span class="n4-summary-state">Reference</span>';
   const reviewed = fail > 0 && fail === row.reviewedLimits.length;
-  const word = reviewed ? "Partial" : fail ? "Failed" : unavailable ? "Incomplete" : pass ? "Passed" : informational ? "Limited" : "Pending";
+  const word = reviewed ? "Partial" : fail ? "Failed" : unavailable ? "Incomplete" : pass ? "Passed" : informational ? "Limited" : row.explicitlyPending ? "Pending" : "No comparison";
   const caption = reviewed ? pass ? "Partially validated" : "Documented divergence"
     : word === "Limited" && warned > 0 && !limited ? "External warning" : word;
   const against = [...row.against].map(([name, count]) => `${count} vs ${name}`).join(", ");
   // The note of the first grouped scenario states that scenario's bit identity. It cannot describe a group whose notes differ.
   const scenarioNote = row.notes.size > 1 ? undefined : row.row.note;
+  const profileNote = row.row.comparisonProfile && scenarioNote;
   const explanation = [...new Set(row.reviewedLimits), scenarioNote, note, against && `Checked ${against}`]
     .filter(Boolean).join(" · ");
   return `<span class="n4-summary-state is-${word.toLowerCase()}" title="${escapeHtml(explanation || caption)}">${caption}</span>`
-    + (note ? `<small>${note}</small>` : "") + nativeDisclosure(row.native);
+    + (note ? `<small>${note}</small>` : "")
+    + (profileNote ? `<small>${escapeHtml(profileNote)}</small>` : "") + nativeDisclosure(row.native);
 }
 
 /** The check against the C++ run is its own fact. It is disclosed beside, never instead of, the verdict against the reference. */
