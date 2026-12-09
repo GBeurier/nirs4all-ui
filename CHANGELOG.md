@@ -8,6 +8,10 @@ Versions are `X.Y.Z`. A patch release only contains fixes and purely additive, b
 
 - `nirs4all-ui/methodComparison`: optional `ComparisonMethod.sdkRecipe` (`SdkRecipe`) for a method whose only execution is an SDK recipe, a composition of owner calls with no single native operation. The compact card shows an "SDK recipe · checked per scope" reference with a disclosure that lists the composition, each scope and the control it is checked against, and the documentation links. It draws no reference result, delta or pending state, and the method keeps its category. A method without `sdkRecipe` renders exactly as before.
 
+## 0.3.11
+
+- Methods catalog cards show the reference time relative to native C++ when matched timings are recorded, even if the numerical comparison was summarized from other runs.
+
 ## 0.3.10
 
 - Methods comparison tables show the scientific reference elapsed time relative to native C++ when both timings come from the same benchmark case and scope.
