@@ -114,12 +114,34 @@ describe("the reference timing badge", () => {
     expect(card(scenarios)).toContain("3× C++ time");
   });
 
-  it("can show a timer without a numerical delta and leaves it out for unmatched times", () => {
+  it("shows the stopwatch with the reference and labels a missing pair", () => {
     const measurement = timed(1, 2);
-    expect(card([measurement])).toContain("0.5× C++ time");
+    expect(card([measurement])).toMatch(/aria-label="Scientific reference"[\s\S]*0\.5× C\+\+ time[\s\S]*data-mode="CLI"/);
     expect(card([{ ...measurement, reference: { ...measurement.reference!, timingComparable: false } }]))
-      .not.toContain('class="n4mc-reference-time"');
-    expect(card([measured])).not.toContain('class="n4mc-reference-time"');
+      .toContain("No matched timing");
+    expect(card([measured])).toContain("No matched timing");
+  });
+
+  it("uses legacy paired direct receipts but leaves arbitrary unlabeled timings unmatched", () => {
+    const direct = {
+      ...measured, hardware, comparisonProtocol: "Direct C++ and reference on matched pipeline inputs",
+      reference: { ...mdatools, canonicalImplementation: true, milliseconds: 6 },
+      native: cpp({ milliseconds: 2 }),
+    };
+    expect(card([direct])).toContain("3× C++ time");
+    expect(card([{ ...direct, comparisonProtocol: "Unrelated protocol" }])).toContain("No matched timing");
+    expect(card([{ ...direct, reference: { ...direct.reference, referenceOtherVersion: true } }])).toContain("No matched timing");
+    expect(card([direct, direct, timed(1, 2)])).toContain("0.5× C++ time");
+  });
+
+  it("uses the comparable median from a live spectral receipt", () => {
+    const direct = {
+      ...timed(9, 3), comparisonProtocol: "live_spectral_v1/preprocessing.scatter.snv",
+      reference: { ...mdatools, language: "Python", canonicalImplementation: true, milliseconds: 9, statistic: "median", samples: 3 },
+      native: cpp({ milliseconds: 3, timingScope: "Direct fit and transform", statistic: "median", samples: 3 }),
+    };
+    expect(card([direct])).toContain("3× C++ time");
+    expect(card([{ ...direct, reference: { ...direct.reference, statistic: "single" } }])).toContain("No matched timing");
   });
 });
 

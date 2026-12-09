@@ -137,12 +137,12 @@
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 20px;
-  grid-template-areas: "caption help" "name name";
+  grid-template-areas: "caption help" "name name" "timing timing";
   gap: 2px 6px;
   align-items: center;
   min-width: 0;
   padding: 5px 8px 8px;
-  min-block-size: 51px;
+  min-block-size: 67px;
   align-content: start;
 }
 .n4mc-reference-caption {
@@ -207,6 +207,7 @@
   color: var(--text-2, #475569);
   font: 600 10.5px/14px var(--mono, monospace);
 }
+.n4mc-reference-time { grid-area: timing; }
 .n4mc-reference-values > span > :first-child { justify-self: center; }
 .n4mc-reference-delta > :first-child { font: 700 11px/1 var(--font, system-ui); }
 .n4mc-reference-values > span > :last-child { min-width: 0; overflow-wrap: anywhere; }

@@ -10,6 +10,7 @@ interface Series {
   hardware?: ComparisonScenario;
   /** Complete identity of the comparator, for the tooltip. */
   detail?: string;
+  priority?: number;
 }
 
 interface SummaryRow {
@@ -51,11 +52,12 @@ function identity(row: ComparisonMeasurement) {
 }
 
 function record(
-  groups: Map<string, Series>, scope: unknown[], label: string, value: number, hardware?: ComparisonScenario, detail?: string,
+  groups: Map<string, Series>, scope: unknown[], label: string, value: number, hardware?: ComparisonScenario,
+  detail?: string, priority?: number,
 ) {
   if (!Number.isFinite(value)) return;
   const key = JSON.stringify(scope);
-  const series: Series = groups.get(key) ?? { label, values: [], ...(hardware && { hardware }), ...(detail && { detail }) };
+  const series: Series = groups.get(key) ?? { label, values: [], ...(hardware && { hardware }), ...(detail && { detail }), ...(priority && { priority }) };
   series.values.push(value);
   groups.set(key, series);
 }
@@ -139,7 +141,7 @@ export function summarizeComparisons(
           const pair = referenceTimingPair(scenario, row);
           if (pair)
             record(group.referenceTimeRatio, pair.key, "vs n4m C++", pair.multiplier, undefined,
-              "Reference elapsed time divided by C++ elapsed time for each matched run");
+              `Reference elapsed time divided by C++ elapsed time for each matched run · ${pair.scope}`, pair.priority);
         }
         const ratio = pairedSpeed(row, timingBaseline);
         if (ratio !== undefined && timingBaseline && row.timingScope && row.statistic && row !== timingBaseline)
@@ -153,7 +155,8 @@ export function summarizeComparisons(
 }
 
 function largestSeries(groups: Map<string, Series>) {
-  return [...groups.values()].sort((a, b) => b.values.length - a.values.length)[0];
+  return [...groups.values()].sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0)
+    || b.values.length - a.values.length)[0];
 }
 
 function statistics(groups: Map<string, Series>, unit = ""): string {

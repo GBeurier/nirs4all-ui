@@ -94,25 +94,51 @@ export function referenceTimingPair(
   cpp = nativeCppRun(scenario),
 ) {
   const hardware = scenario.hardware;
-  if (hardware?.source !== "local" || scenario.executed === false || !reference?.statistic
-      || reference.referenceOtherVersion || !cpp || cpp === reference) return undefined;
-  const multiplier = pairedSpeed(cpp, reference);
-  if (multiplier === undefined || !Number.isFinite(multiplier) || multiplier <= 0) return undefined;
+  if (hardware?.source !== "local" || scenario.executed === false || !reference || !cpp
+      || reference.referenceOtherVersion || cpp === reference || cpp.standaloneControl
+      || reference.timingComparable === false || cpp.timingComparable === false) return undefined;
+  const { milliseconds: referenceMs } = reference;
+  const { milliseconds: cppMs } = cpp;
+  if (referenceMs == null || cppMs == null || referenceMs <= 0 || cppMs <= 0) return undefined;
+  const protocol = scenario.comparisonProtocol;
+  const explicit = reference.statistic ? pairedSpeed(cpp, reference) : undefined;
+  let scope = explicit === undefined ? undefined : reference.timingScope;
+  let priority = explicit === undefined ? 0 : 2;
+  if (!scope && scenario.canonicalReferenceOperand === "reference" && reference.canonicalImplementation
+      && scenario.reference === reference && scenario.native === cpp && cpp.executionRoute === "native_c_abi") {
+    // Older versions of the standalone receipt renderer published the two clocks but omitted their labels.
+    if (!reference.timingScope && !cpp.timingScope && !reference.statistic && !cpp.statistic
+        && (protocol === "Direct C++ and reference on matched pipeline inputs"
+          || protocol === "Direct predictions on matched calibration and held-out rows")) {
+      scope = "One direct run per implementation on the same archived inputs; setup can differ between routes";
+    } else if (reference.statistic === "median" && cpp.statistic === "median"
+        && reference.samples === cpp.samples && reference.samples && cpp.timingScope
+        && ((protocol?.startsWith("live_spectral_v1/") && !reference.timingScope && reference.language === "Python")
+          || (protocol === "beads_authors_octave_v1" && reference.language === "Octave"
+            && reference.timingScope === "Endpoint adjustment, 30 BEADS iterations and baseline subtraction"))) {
+      // These live receipts clock the reference callable inside the loaded interpreter.
+      scope = "Median reference callable and direct C++ times on the same input";
+      priority = 1;
+    }
+  }
+  if (!scope) return undefined;
+  const multiplier = explicit ?? referenceMs / cppMs;
+  if (!Number.isFinite(multiplier) || multiplier <= 0) return undefined;
   const { cpu, os, logicalCpus, threadsPerCell, concurrentCells } = hardware;
   const key = [
-    scenario.comparisonProtocol ?? scenario.id, cpu, os, logicalCpus, threadsPerCell, concurrentCells,
-    reference.timingScope, reference.statistic,
+    protocol ?? scenario.id, cpu, os, logicalCpus, threadsPerCell, concurrentCells,
+    scope, reference.statistic, reference.implementationName ?? reference.name, reference.version,
     [cpp.implementationName ?? cpp.name, cpp.language, cpp.version, cpp.symbol,
       cpp.executionHost, cpp.standaloneControl, cpp.comparisonProfile],
   ];
-  return { key, multiplier };
+  return { key, multiplier, scope, priority };
 }
 
 /** The card describes the C++ implementation. Pipeline bindings have their own results. */
 export function nativeReferenceScore(method: ComparisonMethod, sdk: boolean, recordedReference = legacyReference(method)) {
   if (method.canonicalReference?.kind !== "external" && !recordedReference) return undefined;
   const groups = new Map<string, { scenario: ComparisonScenario; delta: ComparisonValue; values: number[] }>();
-  const timings = new Map<string, { scenario: ComparisonScenario; ratios: number[] }>();
+  const timings = new Map<string, { scenario: ComparisonScenario; ratios: number[]; scope: string; priority: number }>();
   // `missing` counts declared comparisons with no reference measurement. They are never skipped as if they had passed.
   const checks = { pass: 0, fail: 0, informational: 0, missing: 0 };
   for (const scenario of sdk ? method.pipelineScenarios ?? [] : method.scenarios) {
@@ -127,7 +153,7 @@ export function nativeReferenceScore(method: ComparisonMethod, sdk: boolean, rec
     const pair = referenceTimingPair(scenario, comparator, native);
     if (pair) {
       const key = JSON.stringify(pair.key);
-      const group = timings.get(key) ?? { scenario, ratios: [] };
+      const group = timings.get(key) ?? { scenario, ratios: [], scope: pair.scope, priority: pair.priority };
       group.ratios.push(pair.multiplier);
       timings.set(key, group);
     }
@@ -142,11 +168,13 @@ export function nativeReferenceScore(method: ComparisonMethod, sdk: boolean, rec
   const mean = group?.values.reduce((sum, value) => sum + value / count, 0);
   const spread = group && mean !== undefined && count > 1
     ? Math.sqrt(group.values.reduce((sum, value) => sum + (value - mean) ** 2 / (count - 1), 0)) : undefined;
-  const timed = [...timings.values()].sort((left, right) => right.ratios.length - left.ratios.length)[0];
+  const timed = [...timings.values()].sort((left, right) => right.priority - left.priority
+    || right.ratios.length - left.ratios.length)[0];
   const timing = timed && {
     multiplier: timed.ratios.reduce((sum, ratio) => sum + ratio / timed.ratios.length, 0),
     count: timed.ratios.length,
     scenario: timed.scenario,
+    scope: timed.scope,
   };
   return { checks, scenario: group?.scenario, metric: group?.delta.metric, mean, spread, count, timing };
 }

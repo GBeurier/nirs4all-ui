@@ -26,10 +26,11 @@ function ModeIcon({ native }: { native: boolean }) {
     : <span className="n4mc-mode-logo" aria-hidden="true" />;
 }
 
-function ComparisonModeFrame({ evidence, mode, recordedReference, onOpen }: {
+function ComparisonModeFrame({ evidence, mode, recordedReference, score, onOpen }: {
   evidence: MethodEvidence;
   mode: "CLI" | "n4a";
   recordedReference: ComparisonMeasurement | undefined;
+  score: ReturnType<typeof nativeReferenceScore>;
   onOpen: MethodCardProps["onOpen"];
 }) {
   const id = useId();
@@ -39,8 +40,7 @@ function ComparisonModeFrame({ evidence, mode, recordedReference, onOpen }: {
   const strip = useMemo(() => parityChecks({ ...method, scenarios }, !native), [method, scenarios, native]);
   const reference = method.canonicalReference?.measurement ?? recordedReference;
   const selfReference = method.canonicalReference?.kind === "native";
-  const score = nativeReferenceScore(method, !native, recordedReference);
-  const { mean, spread, count, metric, scenario, checks: referenceChecks, timing } = score ?? {};
+  const { mean, spread, count, metric, scenario, checks: referenceChecks } = score ?? {};
   const runValidation = native ? method.validation : method.pipelineValidation;
   const referenceMark = selfReference ? "original" : !reference ? "missing" : referenceChecks?.fail
     ? runValidation?.status === "partial" && referenceChecks.pass ? "partial" : "fail"
@@ -88,13 +88,6 @@ function ComparisonModeFrame({ evidence, mode, recordedReference, onOpen }: {
               <span aria-hidden="true">Δ</span>
               <span><span className="n4mc-sr">Mean difference </span>{compactNumber(mean)}</span>
             </span>}
-          {timing && <span className="n4mc-reference-time" title={[
-            `${mode} reference elapsed time divided by n4m C++ elapsed time`,
-            timing.scenario.comparisonProtocol ?? timing.scenario.label, `n = ${timing.count}`, timing.scenario.hardware?.cpu,
-          ].filter(Boolean).join(" · ")}>
-            <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true"><circle cx="8" cy="9" r="5" /><path d="M6 1.5h4M8 4V1.5m0 4.5v3l2 1m1.5-6 1 1" /></svg>
-            <span><span className="n4mc-sr">Reference elapsed time </span>{compactNumber(timing.multiplier)}× C++ time</span>
-          </span>}
         </div>
       </div>}
       <div className="n4mc-card-results">
@@ -122,6 +115,13 @@ export function MethodCard({ evidence, accent, onOpen }: MethodCardProps) {
   const recordedReference = legacyReference(method);
   const reference = canonical?.measurement ?? recordedReference;
   const selfReference = canonical?.kind === "native";
+  const cliScore = nativeReferenceScore(method, false, recordedReference);
+  const timing = cliScore?.timing;
+  const timingHelp = selfReference ? "n4m C++ is this method’s timing baseline."
+    : timing ? ["Reference elapsed time divided by direct n4m C++ elapsed time",
+      timing.scope, timing.scenario.comparisonProtocol ?? timing.scenario.label,
+      `n = ${timing.count}`, timing.scenario.hardware?.cpu].filter(Boolean).join(" · ")
+      : "No matched timing is recorded for this reference and direct n4m C++.";
   const recipe = canonical ? undefined : method.sdkRecipe;
   const language = reference && languageIcons[reference.language.toLowerCase()];
   const ref = reference && (selfReference
@@ -173,6 +173,12 @@ export function MethodCard({ evidence, accent, onOpen }: MethodCardProps) {
               {selfReference && <b>Native C++</b>}
             </span> : "Reference pending"}
           </strong>
+          {reference && <span className="n4mc-reference-time" title={timingHelp}>
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true"><circle cx="8" cy="9" r="5" /><path d="M6 1.5h4M8 4V1.5m0 4.5v3l2 1m1.5-6 1 1" /></svg>
+            <span>{selfReference ? "1× · C++ baseline" : timing
+              ? <><span className="n4mc-sr">Reference elapsed time </span>{compactNumber(timing.multiplier)}× C++ time</>
+              : "No matched timing"}</span>
+          </span>}
           {recipe && <details className="n4mc-reference-help">
             <summary aria-label="How this recipe was tested" title="How this recipe was tested">
               <span aria-hidden="true">?</span>
@@ -208,9 +214,10 @@ export function MethodCard({ evidence, accent, onOpen }: MethodCardProps) {
           </details>}
         </div>
         <div className="n4mc-mode-layout">
-          <ComparisonModeFrame evidence={evidence} mode="CLI" recordedReference={recordedReference} onOpen={onOpen} />
+          <ComparisonModeFrame evidence={evidence} mode="CLI" recordedReference={recordedReference} score={cliScore} onOpen={onOpen} />
           {Boolean(method.pipelineScenarios?.length) && <ComparisonModeFrame
-            evidence={evidence} mode="n4a" recordedReference={recordedReference} onOpen={onOpen}
+            evidence={evidence} mode="n4a" recordedReference={recordedReference}
+            score={nativeReferenceScore(method, true, recordedReference)} onOpen={onOpen}
           />}
         </div>
       </div>
