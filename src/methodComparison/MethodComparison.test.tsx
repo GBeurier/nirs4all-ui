@@ -168,7 +168,7 @@ describe("MethodComparison", () => {
     }]} selection={{ method: "", scenario: "", metric: "delta" }} onSelect={() => {}} />);
     expect(html).toContain("<b>PLSRegression</b>");
     expect(html).toContain("C++ vs reference · RMSE: 0");
-    expect(html).toContain("+50%");
+    expect(html).toContain("0.667× C++ time");
     expect(html).toContain("Lab CPU");
     expect(html).toContain('class="n4mc-mode-panel" data-mode="CLI"');
     expect(html).not.toContain('class="n4mc-mode-panel" data-mode="n4a"');
