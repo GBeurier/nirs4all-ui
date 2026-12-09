@@ -8,6 +8,10 @@ Versions are `X.Y.Z`. A patch release only contains fixes and purely additive, b
 
 - `nirs4all-ui/methodComparison`: optional `ComparisonMethod.sdkRecipe` (`SdkRecipe`) for a method whose only execution is an SDK recipe, a composition of owner calls with no single native operation. The compact card shows an "SDK recipe · checked per scope" reference with a disclosure that lists the composition, each scope and the control it is checked against, and the documentation links. It draws no reference result, delta or pending state, and the method keeps its category. A method without `sdkRecipe` renders exactly as before.
 
+## 0.3.10
+
+- Methods comparison tables show the scientific reference elapsed time relative to native C++ when both timings come from the same benchmark case and scope.
+
 ## 0.3.6
 
 The Methods catalog shows CLI and n4a evidence in two visible frames under the shared reference. Quick views and documentation use the same framed summary and dataset filter. Cards use measured third-party verdicts on audited profiles and keep pending markers for unfinished qualification.
