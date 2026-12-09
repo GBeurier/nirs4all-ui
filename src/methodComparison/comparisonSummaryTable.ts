@@ -19,6 +19,7 @@ interface SummaryRow {
   score: Map<string, Series>;
   time: Map<string, Series>;
   timeChange: Map<string, Series>;
+  referenceTimeRatio: Map<string, Series>;
   isBaseline: boolean;
   explicitlyPending: boolean;
   checked: Record<ComparisonCheck, number>;
@@ -38,6 +39,7 @@ interface SummaryRow {
 function summaryRow(role: string, row: ComparisonMeasurement): SummaryRow {
   return {
     role, row, delta: new Map(), score: new Map(), time: new Map(), timeChange: new Map(), isBaseline: false, explicitlyPending: false,
+    referenceTimeRatio: new Map(),
     checked: { pass: 0, fail: 0, informational: 0, unavailable: 0 }, against: new Map(), compared: 0, reviewedLimits: [],
     externalWarnings: 0, notes: new Set(), native: [],
   };
@@ -133,6 +135,14 @@ export function summarizeComparisons(
         const { cpu, os, logicalCpus, threadsPerCell, concurrentCells } = scenario.hardware;
         const timing = [row.timingScope && row.statistic ? protocol : index, cpu, os, logicalCpus, threadsPerCell, concurrentCells, row.timingScope, row.statistic];
         record(group.time, timing, [row.timingScope, row.statistic].filter(Boolean).join(" · ") || "Recorded local time", row.milliseconds, scenario);
+        if (role === "reference" && row === timingBaseline && row.statistic && canonical?.kind !== "native"
+            && scenario.executed !== false) {
+          const cpp = nativeCppRun(scenario);
+          const multiplier = cpp && cpp !== row ? pairedSpeed(cpp, row) : undefined;
+          if (cpp && multiplier !== undefined)
+            record(group.referenceTimeRatio, [...timing, identity(cpp)], "vs n4m C++", multiplier, undefined,
+              "Reference elapsed time divided by C++ elapsed time for each matched run");
+        }
         const ratio = pairedSpeed(row, timingBaseline);
         if (ratio !== undefined && timingBaseline && row.timingScope && row.statistic && row !== timingBaseline)
           record(group.timeChange, [...timing, identity(canonical?.measurement ?? timingBaseline)],
@@ -258,7 +268,8 @@ export function renderComparisonSummary(
       <th scope="row">${implementationIdentity(entry.role === "Native C++" ? "n4m" : name, entry.row, entry.role === "Reference",
         entry.role === "Binding" || entry.role === "Python registry")}<small class="n4-summary-role">${entry.row.standaloneControl ? "Standalone control" : entry.role}</small></th>
       <td class="n4-ledger-num">${statistics(entry.delta)}</td><td class="n4-ledger-num">${statistics(entry.score)}</td>
-      <td class="n4-ledger-num">${statistics(entry.time, " ms")}</td><td class="n4-ledger-num">${timeChange}</td>
+      <td class="n4-ledger-num">${statistics(entry.time, " ms")}${entry.referenceTimeRatio.size
+        ? `<div>${statistics(entry.referenceTimeRatio, "×")}</div>` : ""}</td><td class="n4-ledger-num">${timeChange}</td>
       <td>${status(entry)}</td></tr>`;
     }).join("")}</tbody></table></div></div>`;
 }

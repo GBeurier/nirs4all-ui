@@ -126,6 +126,41 @@ describe("renderComparisonSummary", () => {
     expect(html).not.toContain("999");
   });
 
+  it("shows elapsed time relative to native C++ on the canonical reference row", () => {
+    const slow = { ...scenario("tall", 0), canonicalReferenceOperand: "reference" as const };
+    const fast = { ...scenario("wide", 0), canonicalReferenceOperand: "reference" as const };
+    fast.reference = { ...reference, milliseconds: 3 };
+    fast.native!.milliseconds = 6;
+    const canonical: CanonicalReference = { kind: "external", measurement: reference };
+
+    const table = renderComparisonSummary([slow, fast], false, "native", canonical);
+    const referenceRow = table.split('class="role-reference"')[1]!.split("</tr>")[0];
+    const nativeRow = table.split('class="role-native"')[1]!.split("</tr>")[0];
+    expect(referenceRow).toContain("Mean 1.25×");
+    expect(referenceRow).toContain("vs n4m C++");
+    expect(nativeRow).not.toContain("vs n4m C++");
+    expect(renderComparisonSummary([fast], false, "native", canonical)).toContain("Mean 0.5×");
+  });
+
+  it("leaves out the reference multiplier without comparable local C++ times", () => {
+    const work = scenario("case", 0);
+    const native = work.native!;
+    const missingNative = { ...work };
+    delete missingNative.native;
+    const cases: ComparisonScenario[] = [
+      missingNative,
+      { ...work, native: { ...native, milliseconds: 0 } },
+      { ...work, native: { ...native, statistic: "single" } },
+      { ...work, reference: { ...reference, timingScope: "includes process launch" } },
+      { ...work, reference: { ...reference, timingComparable: false } },
+      { ...work, hardware: { source: "archive" } },
+      { ...work, native: { ...native, implementationType: "binding" } },
+    ];
+    for (const candidate of cases) {
+      expect(renderComparisonSummary([candidate])).not.toContain("Reference elapsed time divided by C++ elapsed time");
+    }
+  });
+
   it("keeps distinct metrics, timing hosts and gated failures separate", () => {
     const first = scenario("tall", 0);
     const second = scenario("wide", 400);
