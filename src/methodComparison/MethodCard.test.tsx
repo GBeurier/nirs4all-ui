@@ -48,6 +48,7 @@ const card = (scenarios: Partial<ComparisonScenario>[]) => renderToStaticMarkup(
 const cppMark = (html: string) => /n4mc-cpp-result[\s\S]*?n4mc-parity-ref is-(\w+)/.exec(html)?.[1];
 const cppText = (html: string) => /n4mc-sr">(n4m C\+\+ vs reference[^<]*)</.exec(html)?.[1];
 const bindings = (html: string) => /n4mc-sr">(Bindings: [^<]*)</.exec(html)?.[1];
+const cardSpeed = (html: string) => /C\+\+ speed relative to reference <\/span>([^<]+)/.exec(html)?.[1];
 
 describe("the C++ reference mark of a method card", () => {
   const five = Array<Partial<ComparisonScenario>>(5).fill(measured);
@@ -111,15 +112,18 @@ describe("the reference timing badge", () => {
     const score = nativeReferenceScore(method(scenarios), false)!;
     expect(score.count).toBe(4);
     expect(score.timing?.count).toBe(2);
-    expect(card(scenarios)).toContain("3× C++ time");
+    expect(cardSpeed(card(scenarios))).toBe("3×");
   });
 
-  it("shows the stopwatch with the reference and labels a missing pair", () => {
+  it("stacks the speed under the numerical delta in the same mode", () => {
     const measurement = timed(1, 2);
-    expect(card([measurement])).toMatch(/aria-label="Scientific reference"[\s\S]*0\.5× C\+\+ time[\s\S]*data-mode="CLI"/);
-    expect(card([{ ...measurement, reference: { ...measurement.reference!, timingComparable: false } }]))
-      .toContain("No matched timing");
-    expect(card([measured])).toContain("No matched timing");
+    const withDelta = { ...measurement, native: { ...measured.native!, ...measurement.native! } };
+    const html = card([withDelta]);
+    expect(html).toMatch(/data-mode="CLI"[\s\S]*n4mc-reference-values[\s\S]*n4mc-reference-delta[\s\S]*Δ[\s\S]*n4mc-reference-time/);
+    expect(cardSpeed(html)).toBe("0.5×");
+    expect(html.indexOf('data-mode="CLI"')).toBeLessThan(html.indexOf('class="n4mc-reference-time"'));
+    expect(cardSpeed(card([{ ...withDelta, reference: { ...measurement.reference!, timingComparable: false } }]))).toBe("—");
+    expect(cardSpeed(card([measured]))).toBe("—");
   });
 
   it("keeps the same timing visible when a catalog link opens the method detail", () => {
@@ -135,10 +139,10 @@ describe("the reference timing badge", () => {
       reference: { ...mdatools, canonicalImplementation: true, milliseconds: 6 },
       native: cpp({ milliseconds: 2 }),
     };
-    expect(card([direct])).toContain("3× C++ time");
-    expect(card([{ ...direct, comparisonProtocol: "Unrelated protocol" }])).toContain("No matched timing");
-    expect(card([{ ...direct, reference: { ...direct.reference, referenceOtherVersion: true } }])).toContain("No matched timing");
-    expect(card([direct, direct, timed(1, 2)])).toContain("0.5× C++ time");
+    expect(cardSpeed(card([direct]))).toBe("3×");
+    expect(cardSpeed(card([{ ...direct, comparisonProtocol: "Unrelated protocol" }]))).toBeUndefined();
+    expect(cardSpeed(card([{ ...direct, reference: { ...direct.reference, referenceOtherVersion: true } }]))).toBeUndefined();
+    expect(cardSpeed(card([direct, direct, timed(1, 2)]))).toBe("0.5×");
   });
 
   it("uses the comparable median from a live spectral receipt", () => {
@@ -147,8 +151,8 @@ describe("the reference timing badge", () => {
       reference: { ...mdatools, language: "Python", canonicalImplementation: true, milliseconds: 9, statistic: "median", samples: 3 },
       native: cpp({ milliseconds: 3, timingScope: "Direct fit and transform", statistic: "median", samples: 3 }),
     };
-    expect(card([direct])).toContain("3× C++ time");
-    expect(card([{ ...direct, reference: { ...direct.reference, statistic: "single" } }])).toContain("No matched timing");
+    expect(cardSpeed(card([direct]))).toBe("3×");
+    expect(cardSpeed(card([{ ...direct, reference: { ...direct.reference, statistic: "single" } }]))).toBeUndefined();
   });
 });
 

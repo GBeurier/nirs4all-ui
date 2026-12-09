@@ -27,11 +27,10 @@ function ModeIcon({ native }: { native: boolean }) {
     : <span className="n4mc-mode-logo" aria-hidden="true" />;
 }
 
-function ComparisonModeFrame({ evidence, mode, recordedReference, score, onOpen }: {
+function ComparisonModeFrame({ evidence, mode, recordedReference, onOpen }: {
   evidence: MethodEvidence;
   mode: "CLI" | "n4a";
   recordedReference: ComparisonMeasurement | undefined;
-  score: ReturnType<typeof nativeReferenceScore>;
   onOpen: MethodCardProps["onOpen"];
 }) {
   const id = useId();
@@ -41,7 +40,8 @@ function ComparisonModeFrame({ evidence, mode, recordedReference, score, onOpen 
   const strip = useMemo(() => parityChecks({ ...method, scenarios }, !native), [method, scenarios, native]);
   const reference = method.canonicalReference?.measurement ?? recordedReference;
   const selfReference = method.canonicalReference?.kind === "native";
-  const { mean, spread, count, metric, scenario, checks: referenceChecks } = score ?? {};
+  const score = nativeReferenceScore(method, !native, recordedReference);
+  const { mean, spread, count, metric, scenario, checks: referenceChecks, timing } = score ?? {};
   const runValidation = native ? method.validation : method.pipelineValidation;
   const referenceMark = selfReference ? "original" : !reference ? "missing" : referenceChecks?.fail
     ? runValidation?.status === "partial" && referenceChecks.pass ? "partial" : "fail"
@@ -81,15 +81,17 @@ function ComparisonModeFrame({ evidence, mode, recordedReference, score, onOpen 
           <span className="n4mc-sr">{badgeLabel}. </span>
           <span>n4m C++ vs reference</span>
         </div>
-        <div className="n4mc-reference-values">
-          {mean === undefined ? <small className="n4mc-cpp-pending">{noDelta}</small>
-            : <span className={`n4mc-reference-delta is-${referenceMark}`}
-              title={[`C++ vs reference · ${metric}: ${mean} · ${mode}`, scenario?.comparisonProtocol ?? scenario?.label,
-                `n = ${count}`, spread === undefined ? "" : `Sample SD: ${spread}`].filter(Boolean).join(" · ")}>
-              <span aria-hidden="true">Δ</span>
-              <span><span className="n4mc-sr">Mean difference </span>{compactNumber(mean)}</span>
-            </span>}
-        </div>
+        {mean === undefined && !timing ? <small className="n4mc-cpp-pending">{noDelta}</small>
+          : <div className="n4mc-reference-values">
+            {mean === undefined ? <small className="n4mc-cpp-pending">{noDelta}</small>
+              : <span className={`n4mc-reference-delta is-${referenceMark}`}
+                title={[`C++ vs reference · ${metric}: ${mean} · ${mode}`, scenario?.comparisonProtocol ?? scenario?.label,
+                  `n = ${count}`, spread === undefined ? "" : `Sample SD: ${spread}`].filter(Boolean).join(" · ")}>
+                <span aria-hidden="true">Δ</span>
+                <span><span className="n4mc-sr">Mean difference </span>{compactNumber(mean)}</span>
+              </span>}
+            <ReferenceTimingBadge mode={mode} timing={timing} selfReference={false} />
+          </div>}
       </div>}
       <div className="n4mc-card-results">
         <span className="n4mc-sr" id={`${id}-summary`}>{checkSummary}</span>
@@ -116,7 +118,6 @@ export function MethodCard({ evidence, accent, onOpen }: MethodCardProps) {
   const recordedReference = legacyReference(method);
   const reference = canonical?.measurement ?? recordedReference;
   const selfReference = canonical?.kind === "native";
-  const cliScore = nativeReferenceScore(method, false, recordedReference);
   const recipe = canonical ? undefined : method.sdkRecipe;
   const language = reference && languageIcons[reference.language.toLowerCase()];
   const ref = reference && (selfReference
@@ -168,7 +169,6 @@ export function MethodCard({ evidence, accent, onOpen }: MethodCardProps) {
               {selfReference && <b>Native C++</b>}
             </span> : "Reference pending"}
           </strong>
-          {reference && <ReferenceTimingBadge timing={cliScore?.timing} selfReference={selfReference} />}
           {recipe && <details className="n4mc-reference-help">
             <summary aria-label="How this recipe was tested" title="How this recipe was tested">
               <span aria-hidden="true">?</span>
@@ -204,10 +204,9 @@ export function MethodCard({ evidence, accent, onOpen }: MethodCardProps) {
           </details>}
         </div>
         <div className="n4mc-mode-layout">
-          <ComparisonModeFrame evidence={evidence} mode="CLI" recordedReference={recordedReference} score={cliScore} onOpen={onOpen} />
+          <ComparisonModeFrame evidence={evidence} mode="CLI" recordedReference={recordedReference} onOpen={onOpen} />
           {Boolean(method.pipelineScenarios?.length) && <ComparisonModeFrame
-            evidence={evidence} mode="n4a" recordedReference={recordedReference}
-            score={nativeReferenceScore(method, true, recordedReference)} onOpen={onOpen}
+            evidence={evidence} mode="n4a" recordedReference={recordedReference} onOpen={onOpen}
           />}
         </div>
       </div>

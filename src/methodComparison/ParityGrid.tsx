@@ -370,7 +370,7 @@ export function ParityLegend() {
         <summary>What is compared?</summary>
         <dl>
           <div><dt>Reference</dt><dd>Each method has one reference in CLI and n4a, identified by its callable and version. For a method without an external implementation, n4m C++ is the reference. An SDK recipe has no single native operation, so each of its scopes is checked against its own control.</dd></div>
-          <div><dt>C++</dt><dd>Each mode shows the measured difference between n4m C++ and the reference. Beside the reference name, the stopwatch shows its elapsed time divided by the direct C++ time on matched inputs.</dd></div>
+          <div><dt>C++</dt><dd>The triangle shows the measured difference. The stopwatch below it shows C++ speed relative to the reference on matched runs. A value of 2× means C++ took half the reference time.</dd></div>
           <div><dt>Bindings</dt><dd>Python, R, WASM, Octave and Rust are checked against the reference or a matching portable n4m run. Rust groups both linkage modes.</dd></div>
           <div><dt>Variants</dt><dd>Compute builds are checked against portable n4m in the selected execution mode. The comparison names C++ when its recorded output is the measured baseline or matches it exactly.</dd></div>
           <div><dt>Third party</dt><dd>Other implementations of the method compared with the same reference.</dd></div>
