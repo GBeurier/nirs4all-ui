@@ -94,6 +94,35 @@ describe("the C++ reference mark of a method card", () => {
   });
 });
 
+describe("the reference timing badge", () => {
+  const hardware = { source: "local", cpu: "Lab CPU", threadsPerCell: 1 } as const;
+  const timed = (referenceMs: number, nativeMs: number): Partial<ComparisonScenario> => ({
+    ...measured,
+    comparisonProtocol: "Matched timing",
+    hardware,
+    reference: { ...mdatools, milliseconds: referenceMs, timingScope: "fit and predict", statistic: "median" },
+    native: cpp({ milliseconds: nativeMs, timingScope: "fit and predict", statistic: "median" }),
+  });
+
+  it("uses the matching timing runs even when a larger group supplies the numerical delta", () => {
+    const untimed = Array<Partial<ComparisonScenario>>(4).fill(measured);
+    const differentCpu = { ...timed(1000, 1), hardware: { ...hardware, cpu: "Other CPU" } };
+    const scenarios = [...untimed, timed(4, 2), timed(8, 2), differentCpu];
+    const score = nativeReferenceScore(method(scenarios), false)!;
+    expect(score.count).toBe(4);
+    expect(score.timing?.count).toBe(2);
+    expect(card(scenarios)).toContain("3× C++ time");
+  });
+
+  it("can show a timer without a numerical delta and leaves it out for unmatched times", () => {
+    const measurement = timed(1, 2);
+    expect(card([measurement])).toContain("0.5× C++ time");
+    expect(card([{ ...measurement, reference: { ...measurement.reference!, timingComparable: false } }]))
+      .not.toContain('class="n4mc-reference-time"');
+    expect(card([measured])).not.toContain('class="n4mc-reference-time"');
+  });
+});
+
 describe("the binding marks of a method card with a shared binding-only conformance run", () => {
   it("do not count the run as a canonical comparison that was not made", () => {
     const html = card([measured, measured, sharedFixture]);

@@ -40,7 +40,7 @@ function ComparisonModeFrame({ evidence, mode, recordedReference, onOpen }: {
   const reference = method.canonicalReference?.measurement ?? recordedReference;
   const selfReference = method.canonicalReference?.kind === "native";
   const score = nativeReferenceScore(method, !native, recordedReference);
-  const { mean, spread, count, metric, scenario, checks: referenceChecks, timeChange } = score ?? {};
+  const { mean, spread, count, metric, scenario, checks: referenceChecks, timing } = score ?? {};
   const runValidation = native ? method.validation : method.pipelineValidation;
   const referenceMark = selfReference ? "original" : !reference ? "missing" : referenceChecks?.fail
     ? runValidation?.status === "partial" && referenceChecks.pass ? "partial" : "fail"
@@ -49,7 +49,6 @@ function ComparisonModeFrame({ evidence, mode, recordedReference, onOpen }: {
     : referenceMark === "partial" ? "Partially validated"
     : referenceMark === "fail" ? "Outside tolerance"
     : referenceMark === "nuance" ? "Limited comparison" : "Comparison pending";
-  const timeLabel = timeChange === undefined ? undefined : `${timeChange > 0 ? "+" : ""}${compactNumber(timeChange)}%`;
   const badgeLabel = selfReference ? "n4m C++ is the reference"
     : !reference ? "Reference pending"
       : referenceChecks ? `n4m C++ vs reference · ${referenceChecks.pass} passed · ${referenceChecks.fail} failed · ${referenceChecks.informational} informational`
@@ -81,21 +80,22 @@ function ComparisonModeFrame({ evidence, mode, recordedReference, onOpen }: {
           <span className="n4mc-sr">{badgeLabel}. </span>
           <span>n4m C++ vs reference</span>
         </div>
-        {mean === undefined ? <small className="n4mc-cpp-pending">{noDelta}</small>
-          : <div className="n4mc-reference-values">
-            <span className={`n4mc-reference-delta is-${referenceMark}`}
+        <div className="n4mc-reference-values">
+          {mean === undefined ? <small className="n4mc-cpp-pending">{noDelta}</small>
+            : <span className={`n4mc-reference-delta is-${referenceMark}`}
               title={[`C++ vs reference · ${metric}: ${mean} · ${mode}`, scenario?.comparisonProtocol ?? scenario?.label,
                 `n = ${count}`, spread === undefined ? "" : `Sample SD: ${spread}`].filter(Boolean).join(" · ")}>
               <span aria-hidden="true">Δ</span>
               <span><span className="n4mc-sr">Mean difference </span>{compactNumber(mean)}</span>
-            </span>
-            <span className="n4mc-reference-time" title={timeLabel
-              ? [`${mode} elapsed time change for n4m C++ vs the reference. Positive means slower.`, scenario?.hardware?.cpu].filter(Boolean).join(" · ")
-              : `No matched elapsed time recorded for ${mode}`}>
-              <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true"><circle cx="8" cy="9" r="5" /><path d="M6 1.5h4M8 4V1.5m0 4.5v3l2 1m1.5-6 1 1" /></svg>
-              <span><span className="n4mc-sr">Elapsed time change </span>{timeLabel ?? "—"}</span>
-            </span>
-          </div>}
+            </span>}
+          {timing && <span className="n4mc-reference-time" title={[
+            `${mode} reference elapsed time divided by n4m C++ elapsed time`,
+            timing.scenario.comparisonProtocol ?? timing.scenario.label, `n = ${timing.count}`, timing.scenario.hardware?.cpu,
+          ].filter(Boolean).join(" · ")}>
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true"><circle cx="8" cy="9" r="5" /><path d="M6 1.5h4M8 4V1.5m0 4.5v3l2 1m1.5-6 1 1" /></svg>
+            <span><span className="n4mc-sr">Reference elapsed time </span>{compactNumber(timing.multiplier)}× C++ time</span>
+          </span>}
+        </div>
       </div>}
       <div className="n4mc-card-results">
         <span className="n4mc-sr" id={`${id}-summary`}>{checkSummary}</span>

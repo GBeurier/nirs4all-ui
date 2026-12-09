@@ -1,7 +1,7 @@
 import { compareImplementationRoles, comparisonRows, compactMeasurement, escapeHtml, implementationIdentity, timingHelp } from "./documentationTable.js";
 import { callableIdentity, comparatorLabel, fullIdentity, pairedSpeed } from "./measurementDisplay.js";
 import { isDefaultBinding, nativeCppRun } from "./evidence.js";
-import { canonicalBaseline, isExactAgreement, type NativeAgreement } from "./canonicalReference.js";
+import { canonicalBaseline, isExactAgreement, referenceTimingPair, type NativeAgreement } from "./canonicalReference.js";
 import type { CanonicalReference, ComparisonCheck, ComparisonMeasurement, ComparisonScenario } from "./types.js";
 
 interface Series {
@@ -135,12 +135,10 @@ export function summarizeComparisons(
         const { cpu, os, logicalCpus, threadsPerCell, concurrentCells } = scenario.hardware;
         const timing = [row.timingScope && row.statistic ? protocol : index, cpu, os, logicalCpus, threadsPerCell, concurrentCells, row.timingScope, row.statistic];
         record(group.time, timing, [row.timingScope, row.statistic].filter(Boolean).join(" · ") || "Recorded local time", row.milliseconds, scenario);
-        if (role === "reference" && row === timingBaseline && row.statistic && canonical?.kind !== "native"
-            && scenario.executed !== false) {
-          const cpp = nativeCppRun(scenario);
-          const multiplier = cpp && cpp !== row ? pairedSpeed(cpp, row) : undefined;
-          if (cpp && multiplier !== undefined)
-            record(group.referenceTimeRatio, [...timing, identity(cpp)], "vs n4m C++", multiplier, undefined,
+        if (role === "reference" && row === timingBaseline && canonical?.kind !== "native") {
+          const pair = referenceTimingPair(scenario, row);
+          if (pair)
+            record(group.referenceTimeRatio, pair.key, "vs n4m C++", pair.multiplier, undefined,
               "Reference elapsed time divided by C++ elapsed time for each matched run");
         }
         const ratio = pairedSpeed(row, timingBaseline);

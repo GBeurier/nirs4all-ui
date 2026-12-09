@@ -87,10 +87,32 @@ export function legacyReference(method: ComparisonMethod): ComparisonMeasurement
   return identities.size === 1 ? identities.values().next().value : undefined;
 }
 
+/** Pair reference and C++ elapsed times from a single executed scenario. */
+export function referenceTimingPair(
+  scenario: ComparisonScenario,
+  reference: ComparisonMeasurement | undefined,
+  cpp = nativeCppRun(scenario),
+) {
+  const hardware = scenario.hardware;
+  if (hardware?.source !== "local" || scenario.executed === false || !reference?.statistic
+      || reference.referenceOtherVersion || !cpp || cpp === reference) return undefined;
+  const multiplier = pairedSpeed(cpp, reference);
+  if (multiplier === undefined || !Number.isFinite(multiplier) || multiplier <= 0) return undefined;
+  const { cpu, os, logicalCpus, threadsPerCell, concurrentCells } = hardware;
+  const key = [
+    scenario.comparisonProtocol ?? scenario.id, cpu, os, logicalCpus, threadsPerCell, concurrentCells,
+    reference.timingScope, reference.statistic,
+    [cpp.implementationName ?? cpp.name, cpp.language, cpp.version, cpp.symbol,
+      cpp.executionHost, cpp.standaloneControl, cpp.comparisonProfile],
+  ];
+  return { key, multiplier };
+}
+
 /** The card describes the C++ implementation. Pipeline bindings have their own results. */
 export function nativeReferenceScore(method: ComparisonMethod, sdk: boolean, recordedReference = legacyReference(method)) {
   if (method.canonicalReference?.kind !== "external" && !recordedReference) return undefined;
-  const groups = new Map<string, { scenario: ComparisonScenario; delta: ComparisonValue; values: number[]; changes: number[] }>();
+  const groups = new Map<string, { scenario: ComparisonScenario; delta: ComparisonValue; values: number[] }>();
+  const timings = new Map<string, { scenario: ComparisonScenario; ratios: number[] }>();
   // `missing` counts declared comparisons with no reference measurement. They are never skipped as if they had passed.
   const checks = { pass: 0, fail: 0, informational: 0, missing: 0 };
   for (const scenario of sdk ? method.pipelineScenarios ?? [] : method.scenarios) {
@@ -102,17 +124,17 @@ export function nativeReferenceScore(method: ComparisonMethod, sdk: boolean, rec
       ? { ...scenario, canonicalReferenceOperand: "reference" as const } : scenario;
     const { comparator, difference, outcome } = canonicalComparison(comparison, native, sdk);
     if (outcome && outcome !== "unavailable") checks[outcome]++;
+    const pair = referenceTimingPair(scenario, comparator, native);
+    if (pair) {
+      const key = JSON.stringify(pair.key);
+      const group = timings.get(key) ?? { scenario, ratios: [] };
+      group.ratios.push(pair.multiplier);
+      timings.set(key, group);
+    }
     if (!difference || !Number.isFinite(difference.value)) continue;
     const key = JSON.stringify([scenario.comparisonProtocol ?? scenario.id, difference.metric]);
-    const group = groups.get(key) ?? { scenario, delta: difference, values: [], changes: [] };
+    const group = groups.get(key) ?? { scenario, delta: difference, values: [] };
     group.values.push(difference.value);
-    if (scenario.hardware?.source === "local") {
-      const speed = pairedSpeed(native, comparator);
-      // Aggregate only elapsed-time ratios from the same measured workload and machine.
-      if (speed && JSON.stringify(scenario.hardware) === JSON.stringify(group.scenario.hardware)
-          && native.timingScope === nativeCppRun(group.scenario)?.timingScope
-          && native.statistic === nativeCppRun(group.scenario)?.statistic) group.changes.push((1 / speed - 1) * 100);
-    }
     groups.set(key, group);
   }
   const group = [...groups.values()].sort((left, right) => right.values.length - left.values.length)[0];
@@ -120,7 +142,11 @@ export function nativeReferenceScore(method: ComparisonMethod, sdk: boolean, rec
   const mean = group?.values.reduce((sum, value) => sum + value / count, 0);
   const spread = group && mean !== undefined && count > 1
     ? Math.sqrt(group.values.reduce((sum, value) => sum + (value - mean) ** 2 / (count - 1), 0)) : undefined;
-  const timeChange = group?.changes.length
-    ? group.changes.reduce((sum, change) => sum + change / group.changes.length, 0) : undefined;
-  return { checks, scenario: group?.scenario, metric: group?.delta.metric, mean, spread, count, timeChange };
+  const timed = [...timings.values()].sort((left, right) => right.ratios.length - left.ratios.length)[0];
+  const timing = timed && {
+    multiplier: timed.ratios.reduce((sum, ratio) => sum + ratio / timed.ratios.length, 0),
+    count: timed.ratios.length,
+    scenario: timed.scenario,
+  };
+  return { checks, scenario: group?.scenario, metric: group?.delta.metric, mean, spread, count, timing };
 }
