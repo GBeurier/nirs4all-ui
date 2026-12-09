@@ -1,4 +1,4 @@
-import { compactReference, fullIdentity, languageIcons, pairedSpeed, referenceName, shortName } from "./measurementDisplay.js";
+import { archivedTimingLabel, compactReference, fullIdentity, languageIcons, pairedSpeed, referenceName, shortName } from "./measurementDisplay.js";
 import { canonicalBaseline, canonicalComparison, nativeAgreement, nativeAgreementText, variantComparison, type NativeAgreement } from "./canonicalReference.js";
 /** Static scientific table for documentation hosts. All measures and checks come from the owner. */
 import {
@@ -179,6 +179,8 @@ function parityTiming(
   /** Another implementation was timed against this baseline. A lone 0% would be meaningless. */
   anchored: boolean,
 ): string {
+  if (row.timingSource === "archive" && row.milliseconds != null)
+    return `<td class="n4-ledger-num"><span title="${escapeHtml(archivedTimingLabel(row))}">${compactMeasurement(row.milliseconds)} ms</span></td>`;
   if (scenario.hardware?.source !== "local" || untimedRoles.includes(role))
     return '<td class="n4-ledger-num">—</td>';
   const ratio = timingRatio(scenario, row, baseline, role);
@@ -361,7 +363,7 @@ export function renderMethodTable(
     <div class="n4-ledger-scroll" role="region" aria-label="All parity comparisons" tabindex="0">
       <table aria-label="All parity comparisons">
         <thead><tr><th scope="col">Implementation</th><th scope="col">Role</th><th scope="col">Compared with</th>
-          ${heading("Difference", "delta")}${heading("Score", "score")}${heading("Local time", "time")}<th scope="col">Result</th></tr></thead>
+          ${heading("Difference", "delta")}${heading("Score", "score")}${heading("Elapsed time", "time")}<th scope="col">Result</th></tr></thead>
         ${bodies}
       </table>
     </div>

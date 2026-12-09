@@ -94,9 +94,20 @@ export function referenceTimingPair(
   cpp = nativeCppRun(scenario),
 ) {
   const hardware = scenario.hardware;
-  if (hardware?.source !== "local" || scenario.executed === false || !reference || !cpp
+  if (scenario.executed === false || !reference || !cpp
       || reference.referenceOtherVersion || cpp === reference || cpp.standaloneControl
       || reference.timingComparable === false || cpp.timingComparable === false) return undefined;
+  const archived = reference.timingSource === "archive" || cpp.timingSource === "archive";
+  if (archived) {
+    if (reference.timingSource !== "archive" || cpp.timingSource !== "archive"
+        || reference.timingComparable !== true || cpp.timingComparable !== true
+        || reference.standaloneControl || reference.analyticalControl) return undefined;
+    const multiplier = pairedSpeed(cpp, reference);
+    if (!reference.timingScope || multiplier === undefined || !Number.isFinite(multiplier) || multiplier <= 0)
+      return undefined;
+    return { key: ["archive", scenario.id], multiplier, scope: reference.timingScope, priority: -1, archived };
+  }
+  if (hardware?.source !== "local") return undefined;
   const { milliseconds: referenceMs } = reference;
   const { milliseconds: cppMs } = cpp;
   if (referenceMs == null || cppMs == null || referenceMs <= 0 || cppMs <= 0) return undefined;
@@ -131,14 +142,14 @@ export function referenceTimingPair(
     [cpp.implementationName ?? cpp.name, cpp.language, cpp.version, cpp.symbol,
       cpp.executionHost, cpp.standaloneControl, cpp.comparisonProfile],
   ];
-  return { key, multiplier, scope, priority };
+  return { key, multiplier, scope, priority, archived };
 }
 
 /** The card describes the C++ implementation. Pipeline bindings have their own results. */
 export function nativeReferenceScore(method: ComparisonMethod, sdk: boolean, recordedReference = legacyReference(method)) {
   if (method.canonicalReference?.kind !== "external" && !recordedReference) return undefined;
   const groups = new Map<string, { scenario: ComparisonScenario; delta: ComparisonValue; values: number[] }>();
-  const timings = new Map<string, { scenario: ComparisonScenario; ratios: number[]; scope: string; priority: number }>();
+  const timings = new Map<string, { scenario: ComparisonScenario; ratios: number[]; scope: string; priority: number; archived: boolean }>();
   // `missing` counts declared comparisons with no reference measurement. They are never skipped as if they had passed.
   const checks = { pass: 0, fail: 0, informational: 0, missing: 0 };
   for (const scenario of sdk ? method.pipelineScenarios ?? [] : method.scenarios) {
@@ -153,7 +164,7 @@ export function nativeReferenceScore(method: ComparisonMethod, sdk: boolean, rec
     const pair = referenceTimingPair(scenario, comparator, native);
     if (pair) {
       const key = JSON.stringify(pair.key);
-      const group = timings.get(key) ?? { scenario, ratios: [], scope: pair.scope, priority: pair.priority };
+      const group = timings.get(key) ?? { scenario, ratios: [], scope: pair.scope, priority: pair.priority, archived: pair.archived };
       group.ratios.push(pair.multiplier);
       timings.set(key, group);
     }
@@ -175,6 +186,7 @@ export function nativeReferenceScore(method: ComparisonMethod, sdk: boolean, rec
     count: timed.ratios.length,
     scenario: timed.scenario,
     scope: timed.scope,
+    archived: timed.archived,
   };
   return { checks, scenario: group?.scenario, metric: group?.delta.metric, mean, spread, count, timing };
 }

@@ -133,6 +133,28 @@ describe("the reference timing badge", () => {
     expect(html).toMatch(/n4mc-reading-head[\s\S]*n4mc-reference-time[\s\S]*Reference time <b>3× C\+\+ time/);
   });
 
+  it("shows a single archived n4a ratio only for a comparable C++ and reference pair", () => {
+    const archive = {
+      timingSource: "archive", timingComparable: true, timingScope: "fit and predict", statistic: "single run",
+    } as const;
+    const run = {
+      ...method([measured]).scenarios[0]!, id: "archive-a",
+      native: cpp({ ...archive, milliseconds: 2 }),
+      reference: { ...mdatools, ...archive, milliseconds: 8 },
+    } satisfies ComparisonScenario;
+    const second = { ...run, id: "archive-b", reference: { ...run.reference, milliseconds: 20 } };
+    const payload = { ...method([measured]), pipelineScenarios: [run, second] };
+    const html = renderToStaticMarkup(<MethodComparison methods={[payload]}
+      selection={{ method: "", scenario: "", metric: "delta" }} onSelect={() => {}} />);
+    expect(nativeReferenceScore(payload, true)?.timing).toMatchObject({ archived: true, count: 1, multiplier: 4 });
+    expect(html).toMatch(/data-mode="n4a"[\s\S]*n4mc-reference-time[\s\S]*≈4×/);
+
+    const incompatible = { ...run, reference: { ...run.reference, timingScope: "fit only" } };
+    const unmatched = { ...run, reference: { ...run.reference, timingComparable: false } };
+    expect(nativeReferenceScore({ ...payload, pipelineScenarios: [incompatible, unmatched] },
+      true)?.timing).toBeUndefined();
+  });
+
   it("uses legacy paired direct receipts but leaves arbitrary unlabeled timings unmatched", () => {
     const direct = {
       ...measured, hardware, comparisonProtocol: "Direct C++ and reference on matched pipeline inputs",

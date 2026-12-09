@@ -105,8 +105,13 @@ export function fullIdentity(name: string, row?: ComparisonMeasurement): string 
     .filter(Boolean).join(" · ");
 }
 
+export function archivedTimingLabel(row: ComparisonMeasurement) {
+  return `Archived run · ${row.timingScope ?? "Timing scope not recorded"}`;
+}
+
 export function pairedSpeed(row: ComparisonMeasurement, baseline?: ComparisonMeasurement) {
   return baseline?.milliseconds != null &&
+    row.timingSource === baseline.timingSource &&
     row.timingComparable !== false && baseline.timingComparable !== false &&
     baseline.milliseconds > 0 &&
     row.milliseconds != null &&

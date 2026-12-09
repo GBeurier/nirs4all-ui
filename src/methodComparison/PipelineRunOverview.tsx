@@ -190,7 +190,7 @@ export function PipelineRunOverview({ runs, onSelect, selected, details, status,
         <span className="n4-run-summary">{summarize(scoped, metric, mode)}</span>
         <span><i className="n4-run-symbol is-delta" aria-hidden="true" /> Difference vs recorded comparator</span>
         {(hasRelativeTime || hasElapsedTime) && <span><i className="n4-run-symbol is-time" aria-hidden="true" /> {relativeTime
-          ? "Elapsed-time change vs reference" : "Recorded local elapsed time"}</span>}
+          ? "Elapsed-time change vs reference" : "Recorded elapsed time"}</span>}
         <span>{relativeTime ? "Positive time change means slower. Ratios use matched local measurements."
           : hasElapsedTime ? "Timing boundaries can vary between runs. See the measurement details." : "Timing is unavailable for these runs."}</span>
       </figcaption>
@@ -227,14 +227,15 @@ export function PipelineRunOverview({ runs, onSelect, selected, details, status,
         <table aria-label="Archived run measurements">
           <caption>{`Archived ${mode} runs`}</caption>
           <thead><tr><th scope="col">Implementation</th><th scope="col">Dataset</th><th scope="col">Comparison</th>
-            <th scope="col">Difference</th><th scope="col">Time change</th><th scope="col">Local time</th></tr></thead>
+            <th scope="col">Difference</th><th scope="col">Time change</th><th scope="col">Elapsed time</th></tr></thead>
           <tbody>{scoped.map(run => <tr key={run.archive}>
             <th scope="row"><button type="button" onClick={() => onSelect(run)}>{run.implementation}</button><small>{run.role} · {run.language} {run.version}</small></th>
             <td>{run.dataset}</td><td>{run.baseline ? "Baseline" : run.comparison ?? "—"}
               {run.baseline && run.comparison && <small>Checked against {run.comparison}</small>}{run.outcome && <small>{run.outcome}</small>}</td>
             <td title={run.difference?.toString()}>{format(run.difference)}{run.reportedMetric && <small>{run.reportedMetric}</small>}</td>
             <td>{run.timeChange === undefined ? "—" : `${format(run.timeChange)}%`}</td>
-            <td title={run.timingScope}>{run.milliseconds === undefined ? "—" : `${format(run.milliseconds)} ms`}{run.hardware && <small>{run.hardware}</small>}</td>
+            <td title={run.timingScope}>{run.milliseconds === undefined ? "—" : `${format(run.milliseconds)} ms`}{run.hardware && <small>{run.hardware}</small>}
+              {run.timingSource === "archive" && <small>{run.timingScope}</small>}</td>
           </tr>)}</tbody>
         </table>
       </div>

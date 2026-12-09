@@ -61,6 +61,16 @@ describe("archived pipeline run chart data", () => {
     expect(points[1]).not.toHaveProperty("timeChange");
   });
 
+  it("retains raw archived binding times with their provenance and no relative change", () => {
+    const recorded: ComparisonScenario = { ...scenario, hardware: { source: "archive" }, variants: [
+      { ...scenario.variants[0]!, timingSource: "archive", timingComparable: false, statistic: "single run" },
+    ] };
+    const points = projectPipelineRuns(runs, [recorded]);
+    const binding = points.find(point => point.archive === "wasm.n4a");
+    expect(binding).toMatchObject({ milliseconds: 10, timingScope: "Archived run · fit", timingStatistic: "single run" });
+    expect(binding).not.toHaveProperty("timeChange");
+  });
+
   it("uses Methods as the baseline for an original method checked by a scientific control", () => {
     const points = projectPipelineRuns(runs, [scenario], "original");
     expect(points[0]).toMatchObject({ role: "Scientific control" });

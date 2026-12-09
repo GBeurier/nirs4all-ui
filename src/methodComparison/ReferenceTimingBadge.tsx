@@ -11,11 +11,12 @@ export function ReferenceTimingBadge({ timing, selfReference, mode }: {
   const help = selfReference ? "n4m C++ is this method’s timing baseline."
     : timing ? [mode ? `${mode} C++ speed relative to the reference (reference time divided by C++ time)`
       : "Reference elapsed time divided by direct n4m C++ elapsed time",
-      timing.scope, timing.scenario.comparisonProtocol ?? timing.scenario.label,
+      timing.archived && "Archived single runs on matching inputs and timing scope",
+      timing.scope, timing.archived ? timing.scenario.label : timing.scenario.comparisonProtocol ?? timing.scenario.label,
       `n = ${timing.count}`, timing.scenario.hardware?.cpu].filter(Boolean).join(" · ")
       : mode ? `No matched elapsed time recorded for ${mode}`
         : "No matched timing is recorded for this reference and direct n4m C++.";
-  const multiplier = timing && `${compactNumber(timing.multiplier)}×`;
+  const multiplier = timing && `${timing.archived ? "≈" : ""}${compactNumber(timing.multiplier)}×`;
   const size = mode ? 12 : 14;
 
   return <span className="n4mc-reference-time" title={help}>

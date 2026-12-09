@@ -1,6 +1,6 @@
 import { compareImplementationRoles, comparisonRows } from "./documentationTable.js";
 import { canonicalBaseline } from "./canonicalReference.js";
-import { callableIdentity, compactReference, comparatorLabel, pairedSpeed, shortName } from "./measurementDisplay.js";
+import { archivedTimingLabel, callableIdentity, compactReference, comparatorLabel, pairedSpeed, shortName } from "./measurementDisplay.js";
 import type { CanonicalReference, ComparisonMeasurement, ComparisonScenario, MethodCategory } from "./types.js";
 
 interface ArchiveLink {
@@ -34,6 +34,7 @@ export interface PipelineRunPoint {
   timeChange?: number;
   milliseconds?: number;
   timingScope?: string;
+  timingSource?: ComparisonMeasurement["timingSource"];
   timingStatistic?: string;
   timingContextId?: string;
   timingBaselineId?: string;
@@ -73,9 +74,11 @@ export function projectPipelineRuns(
       const archive = archives.get(row);
       if (!archive) return [];
       const local = scenario.hardware?.source === "local";
-      const hasTiming = local && ["reference", "native", "library"].includes(role)
+      const archived = row.timingSource === "archive";
+      const hasLocalTiming = local && !archived && ["reference", "native", "library"].includes(role)
         && !row.primaryBinding && !row.standaloneControl;
-      const speed = hasTiming ? pairedSpeed(row, baseline) : undefined;
+      const hasTiming = archived || hasLocalTiming;
+      const speed = hasLocalTiming ? pairedSpeed(row, baseline) : undefined;
       const identity = role === "reference" && canonical ? compactReference(canonical.measurement) : undefined;
       const archiveLabel = label === "Third-party" && !row.comparisonProfile
         ? archive.label?.replace(/\s+(?:SDK )?archive$/i, "").replace(" to ", " → ") : undefined;
@@ -104,13 +107,14 @@ export function projectPipelineRuns(
           difference: difference.value,
         }),
         ...(hasTiming && row.milliseconds !== undefined && { milliseconds: row.milliseconds }),
-        ...(hasTiming && row.timingScope && { timingScope: row.timingScope }),
+        ...(archived ? { timingScope: archivedTimingLabel(row), timingSource: "archive" as const }
+          : hasTiming && row.timingScope && { timingScope: row.timingScope }),
         ...(hasTiming && row.statistic && { timingStatistic: row.statistic }),
         ...(hasTiming && row.milliseconds !== undefined && {
-          timingContextId: JSON.stringify([scenario.hardware, row.timingScope, row.statistic]),
+          timingContextId: JSON.stringify([archived ? run.id : scenario.hardware, row.timingScope, row.statistic]),
         }),
         ...(speed !== undefined && baseline && { timingBaselineId: scienceIdentity(baseline) }),
-        ...(hasTiming && scenario.hardware?.cpu && { hardware: scenario.hardware.cpu }),
+        ...(hasLocalTiming && scenario.hardware?.cpu && { hardware: scenario.hardware.cpu }),
         ...(speed !== undefined && Number.isFinite(1 / speed) && { timeChange: (1 / speed - 1) * 100 }),
       };
       return [point];

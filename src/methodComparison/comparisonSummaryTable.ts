@@ -1,5 +1,5 @@
 import { compareImplementationRoles, comparisonRows, compactMeasurement, escapeHtml, implementationIdentity, timingHelp } from "./documentationTable.js";
-import { callableIdentity, comparatorLabel, fullIdentity, pairedSpeed } from "./measurementDisplay.js";
+import { archivedTimingLabel, callableIdentity, comparatorLabel, fullIdentity, pairedSpeed } from "./measurementDisplay.js";
 import { isDefaultBinding, nativeCppRun } from "./evidence.js";
 import { canonicalBaseline, isExactAgreement, referenceTimingPair, type NativeAgreement } from "./canonicalReference.js";
 import type { CanonicalReference, ComparisonCheck, ComparisonMeasurement, ComparisonScenario } from "./types.js";
@@ -11,6 +11,7 @@ interface Series {
   /** Complete identity of the comparator, for the tooltip. */
   detail?: string;
   priority?: number;
+  archived?: boolean;
 }
 
 interface SummaryRow {
@@ -53,11 +54,11 @@ function identity(row: ComparisonMeasurement) {
 
 function record(
   groups: Map<string, Series>, scope: unknown[], label: string, value: number, hardware?: ComparisonScenario,
-  detail?: string, priority?: number,
+  detail?: string, priority?: number, archived?: boolean,
 ) {
   if (!Number.isFinite(value)) return;
   const key = JSON.stringify(scope);
-  const series: Series = groups.get(key) ?? { label, values: [], ...(hardware && { hardware }), ...(detail && { detail }), ...(priority && { priority }) };
+  const series: Series = groups.get(key) ?? { label, values: [], ...(hardware && { hardware }), ...(detail && { detail }), ...(priority && { priority }), ...(archived && { archived }) };
   series.values.push(value);
   groups.set(key, series);
 }
@@ -132,18 +133,24 @@ export function summarizeComparisons(
           fullIdentity(operand.implementationName ?? operand.name, operand));
       }
       if (row.score) record(group.score, [protocol, row.score.metric], row.score.metric, row.score.value);
-      if (scenario.hardware?.source === "local" && ["reference", "native", "library"].includes(role) && label !== "Binding" && label !== "Python registry"
-          && row.milliseconds !== undefined) {
-        const { cpu, os, logicalCpus, threadsPerCell, concurrentCells } = scenario.hardware;
-        const timing = [row.timingScope && row.statistic ? protocol : index, cpu, os, logicalCpus, threadsPerCell, concurrentCells, row.timingScope, row.statistic];
-        record(group.time, timing, [row.timingScope, row.statistic].filter(Boolean).join(" · ") || "Recorded local time", row.milliseconds, scenario);
+      const archived = row.timingSource === "archive";
+      const local = !archived && scenario.hardware?.source === "local" && ["reference", "native", "library"].includes(role)
+        && label !== "Binding" && label !== "Python registry";
+      if ((archived || local) && row.milliseconds !== undefined) {
+        const { cpu, os, logicalCpus, threadsPerCell, concurrentCells } = scenario.hardware ?? {};
+        const timing = archived ? ["archive", index, row.timingScope]
+          : [row.timingScope && row.statistic ? protocol : index, cpu, os, logicalCpus, threadsPerCell, concurrentCells, row.timingScope, row.statistic];
+        const description = archived ? archivedTimingLabel(row)
+          : [row.timingScope, row.statistic].filter(Boolean).join(" · ") || "Recorded local time";
+        record(group.time, timing, description, row.milliseconds, local ? scenario : undefined,
+          archived ? scenario.label : undefined, archived ? -1 : undefined, archived);
         if (role === "reference" && row === timingBaseline && canonical?.kind !== "native") {
           const pair = referenceTimingPair(scenario, row);
           if (pair)
             record(group.referenceTimeRatio, pair.key, "vs n4m C++", pair.multiplier, undefined,
-              `Reference elapsed time divided by C++ elapsed time for each matched run · ${pair.scope}`, pair.priority);
+              `Reference elapsed time divided by C++ elapsed time for each matched run · ${pair.scope}`, pair.priority, pair.archived);
         }
-        const ratio = pairedSpeed(row, timingBaseline);
+        const ratio = local ? pairedSpeed(row, timingBaseline) : undefined;
         if (ratio !== undefined && timingBaseline && row.timingScope && row.statistic && row !== timingBaseline)
           record(group.timeChange, [...timing, identity(canonical?.measurement ?? timingBaseline)],
             `vs ${canonical?.measurement.implementationName ?? timingBaseline.name}`, (1 / ratio - 1) * 100);
@@ -166,8 +173,10 @@ function statistics(groups: Map<string, Series>, unit = ""): string {
     const n = item.values.length;
     const mean = item.values.reduce((total, x) => total + x / n, 0);
     const variance = n < 2 ? undefined : item.values.reduce((total, x) => total + (x - mean) ** 2 / (n - 1), 0);
-    return `<span title="${escapeHtml(`Mean ${mean}${unit}${variance === undefined ? "" : ` · Sample variance ${variance}${unit ? unit + "²" : ""}`} · ${item.label}${item.detail ? ` (${item.detail})` : ""}`)}">${compactMeasurement(mean)}${unit}</span>`
-      + `<small>${variance === undefined ? "" : `Var ${compactMeasurement(variance)}${unit ? unit + "²" : ""} · `}n = ${n}</small>`
+    const statistic = item.archived ? "Archived run" : "Mean";
+    const approximate = item.archived && unit === "×" ? "≈" : "";
+    return `<span title="${escapeHtml(`${item.archived ? "" : "Mean "}${mean}${unit}${variance === undefined ? "" : ` · Sample variance ${variance}${unit ? unit + "²" : ""}`} · ${item.label}${item.detail ? ` (${item.detail})` : ""}`)}">${approximate}${compactMeasurement(mean)}${unit}</span>`
+      + `<small>${variance === undefined ? "" : `Var ${compactMeasurement(variance)}${unit ? unit + "²" : ""} · `}${item.archived ? statistic : `n = ${n}`}</small>`
       + (unit === " ms" ? "" : `<small>${escapeHtml(item.label)}</small>`);
   }
   const other = [...groups.values()].filter(item => item !== series);
@@ -253,7 +262,7 @@ export function renderComparisonSummary(
     rows.splice(rows.filter(entry => entry.role === "Reference").length, 0,
       summaryRow("Native C++", { name: "n4m", language: "C++", status: "Run not recorded" }));
   }
-  const hardware = rows.flatMap(row => [...row.time.values()].map(series => series.hardware!));
+  const hardware = rows.flatMap(row => [...row.time.values()].flatMap(series => series.hardware ? [series.hardware] : []));
   const hardwareDescriptions = new Map(hardware.map(scenario => [JSON.stringify(scenario.hardware), scenario]));
   const timing = [...hardwareDescriptions.values()].map(scenario => timingHelp(scenario)).join("");
   return `<div class="n4-ledger n4-comparison-summary"><div class="n4-ledger-scroll" role="region" aria-label="Comparison summary" tabindex="0">
@@ -280,8 +289,9 @@ export function renderComparisonFrame(
   canonical?: CanonicalReference,
 ): string {
   const label = mode === "native" ? "CLI" : "n4a";
-  const untimed = mode === "n4a" && !scenarios.some(scenario => scenario.hardware?.source === "local"
-    && [scenario.native, scenario.reference, ...scenario.libraries].some(row => row?.milliseconds != null));
+  const untimed = mode === "n4a" && !scenarios.some(scenario =>
+    [scenario.native, scenario.reference, ...scenario.variants, ...scenario.libraries].some(row =>
+      row?.milliseconds != null && (scenario.hardware?.source === "local" || row.timingSource === "archive")));
   return `<section class="n4-comparison-frame" data-mode="${mode}" aria-label="${label} comparisons"><h3>${label}</h3>`
     + (untimed && scenarios.length ? '<p class="n4-comparison-timing-note">No verified local pipeline timing for this selection.</p>' : "")
     + renderComparisonSummary(scenarios, nonReplayable, mode, canonical) + "</section>";
