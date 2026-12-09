@@ -198,7 +198,7 @@
   flex-direction: column;
   gap: 1px;
 }
-.n4mc-reference-delta, .n4mc-reference-time {
+.n4mc-reference-delta {
   display: grid;
   grid-template-columns: 13px minmax(0, 1fr);
   column-gap: 5px;
@@ -207,7 +207,22 @@
   color: var(--text-2, #475569);
   font: 600 10.5px/14px var(--mono, monospace);
 }
-.n4mc-reference-time { grid-area: timing; }
+.n4mc-reference-time {
+  grid-area: timing;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 2px 6px;
+  border: 1px solid var(--line, #d6dfe7);
+  border-radius: 4px;
+  color: var(--text, #0f172a);
+  font: 600 11px/1.35 var(--font, system-ui);
+}
+.n4mc-reference-time svg { flex: none; }
+.n4mc-reference-time b { white-space: nowrap; }
+.n4mc-reading-head .n4mc-reference-time { margin-top: 6px; }
 .n4mc-reference-values > span > :first-child { justify-self: center; }
 .n4mc-reference-delta > :first-child { font: 700 11px/1 var(--font, system-ui); }
 .n4mc-reference-values > span > :last-child { min-width: 0; overflow-wrap: anywhere; }

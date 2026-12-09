@@ -122,6 +122,13 @@ describe("the reference timing badge", () => {
     expect(card([measured])).toContain("No matched timing");
   });
 
+  it("keeps the same timing visible when a catalog link opens the method detail", () => {
+    const payload = method([timed(6, 2)]);
+    const html = renderToStaticMarkup(<MethodComparison methods={[payload]}
+      selection={{ method: payload.id, scenario: "", metric: "delta" }} onSelect={() => {}} />);
+    expect(html).toMatch(/n4mc-reading-head[\s\S]*n4mc-reference-time[\s\S]*Reference time <b>3× C\+\+ time/);
+  });
+
   it("uses legacy paired direct receipts but leaves arbitrary unlabeled timings unmatched", () => {
     const direct = {
       ...measured, hardware, comparisonProtocol: "Direct C++ and reference on matched pipeline inputs",

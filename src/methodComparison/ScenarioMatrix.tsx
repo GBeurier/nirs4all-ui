@@ -2,6 +2,8 @@ import type { ComparisonMethod, ComparisonMetric } from "./types.js";
 import type { MethodEvidence } from "./evidence.js";
 import { renderMethodTable } from "./documentationTable.js";
 import { ComparisonSummary } from "./ComparisonSummary.js";
+import { legacyReference, nativeReferenceScore } from "./canonicalReference.js";
+import { ReferenceTimingBadge } from "./ReferenceTimingBadge.js";
 
 interface ScenarioMatrixProps {
   evidence: MethodEvidence;
@@ -40,6 +42,8 @@ export function ScenarioMatrix({
   onBack,
 }: ScenarioMatrixProps) {
   const { method } = evidence;
+  const recordedReference = legacyReference(method);
+  const reference = method.canonicalReference?.measurement ?? recordedReference;
   return (
     <div className="n4mc-detail method-detail">
       <button className="n4mc-back" type="button" onClick={onBack}>
@@ -53,6 +57,8 @@ export function ScenarioMatrix({
           <small title={method.id}>
             {method.family} · {method.id}
           </small>
+          {reference && <ReferenceTimingBadge timing={nativeReferenceScore(method, false, recordedReference)?.timing}
+            selfReference={method.canonicalReference?.kind === "native"} />}
         </div>
         {method.documentation && (
           <a className="n4mc-read-doc" href={method.documentation}>

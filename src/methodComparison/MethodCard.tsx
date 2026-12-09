@@ -4,6 +4,7 @@ import { countText, type MethodEvidence } from "./evidence.js";
 import { compactNumber, compactReference, languageIcons } from "./measurementDisplay.js";
 import { legacyReference, nativeReferenceScore } from "./canonicalReference.js";
 import { ParityGrid, parityChecks, ReferenceSymbol } from "./ParityGrid.js";
+import { ReferenceTimingBadge } from "./ReferenceTimingBadge.js";
 import { methodCategory, methodCategoryLabels, validationStatus } from "./validationDisplay.js";
 import type { ComparisonMeasurement, ComparisonScenario } from "./types.js";
 
@@ -116,12 +117,6 @@ export function MethodCard({ evidence, accent, onOpen }: MethodCardProps) {
   const reference = canonical?.measurement ?? recordedReference;
   const selfReference = canonical?.kind === "native";
   const cliScore = nativeReferenceScore(method, false, recordedReference);
-  const timing = cliScore?.timing;
-  const timingHelp = selfReference ? "n4m C++ is this method’s timing baseline."
-    : timing ? ["Reference elapsed time divided by direct n4m C++ elapsed time",
-      timing.scope, timing.scenario.comparisonProtocol ?? timing.scenario.label,
-      `n = ${timing.count}`, timing.scenario.hardware?.cpu].filter(Boolean).join(" · ")
-      : "No matched timing is recorded for this reference and direct n4m C++.";
   const recipe = canonical ? undefined : method.sdkRecipe;
   const language = reference && languageIcons[reference.language.toLowerCase()];
   const ref = reference && (selfReference
@@ -173,12 +168,7 @@ export function MethodCard({ evidence, accent, onOpen }: MethodCardProps) {
               {selfReference && <b>Native C++</b>}
             </span> : "Reference pending"}
           </strong>
-          {reference && <span className="n4mc-reference-time" title={timingHelp}>
-            <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true"><circle cx="8" cy="9" r="5" /><path d="M6 1.5h4M8 4V1.5m0 4.5v3l2 1m1.5-6 1 1" /></svg>
-            <span>{selfReference ? "1× · C++ baseline" : timing
-              ? <><span className="n4mc-sr">Reference elapsed time </span>{compactNumber(timing.multiplier)}× C++ time</>
-              : "No matched timing"}</span>
-          </span>}
+          {reference && <ReferenceTimingBadge timing={cliScore?.timing} selfReference={selfReference} />}
           {recipe && <details className="n4mc-reference-help">
             <summary aria-label="How this recipe was tested" title="How this recipe was tested">
               <span aria-hidden="true">?</span>
