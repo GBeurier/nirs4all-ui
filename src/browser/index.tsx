@@ -22,12 +22,13 @@ import { PackageGraphView, type PackageGraphViewProps } from "../packageGraph/Pa
 import { SpectraCompareChart, type SpectraCompareChartProps } from "../qualification/SpectraCompareChart.js";
 import { SpectraExplorer, type SpectraExplorerProps } from "../qualification/SpectraExplorer.js";
 import {
-  ComparisonSummary, MethodComparison, PipelineReplay, PipelineRunOverview,
-  type ComparisonSummaryProps, type MethodComparisonProps, type PipelineReplayProps, type PipelineRunOverviewProps,
+  ComparisonSummary, MethodComparison, MethodRunChart, PipelineReplay, PipelineRunOverview,
+  type ComparisonSummaryProps, type MethodComparisonProps, type MethodRunChartProps, type PipelineReplayProps,
+  type PipelineRunOverviewProps,
 } from "../methodComparison/index.js";
 import "./browser.css";
 
-export type { MethodComparisonProps } from "../methodComparison/index.js";
+export type { MethodComparisonProps, MethodRunChartProps } from "../methodComparison/index.js";
 export { projectPipelineRuns } from "../methodComparison/index.js";
 
 export type { PackageGraphViewProps } from "../packageGraph/PackageGraphView.js";
@@ -163,6 +164,11 @@ export function mountComparisonSummary(host: HTMLElement, props: ComparisonSumma
 
 export function mountPipelineReplay(host: HTMLElement, props: PipelineReplayProps): Mounted<PipelineReplayProps> {
   return mountComponent(host, PipelineReplay, props);
+}
+
+/** Mount the method run chart. The host filters the runs, owns selection and keeps the run table. */
+export function mountMethodRunChart(host: HTMLElement, props: MethodRunChartProps): Mounted<MethodRunChartProps> {
+  return mountComponent(host, MethodRunChart, props);
 }
 
 export function mountPipelineRunOverview(host: HTMLElement, props: PipelineRunOverviewProps): Mounted<PipelineRunOverviewProps> {

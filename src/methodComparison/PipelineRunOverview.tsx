@@ -18,6 +18,8 @@ export interface PipelineRunOverviewProps {
   status?: string;
   /** Execution mode named in the chart summary and table caption. Defaults to the n4a pipeline mode. */
   mode?: string;
+  /** Use host-provided filtering and run tables. */
+  chartOnly?: boolean;
 }
 
 function implementationKey(run: PipelineRunPoint) {
@@ -27,15 +29,16 @@ function implementationKey(run: PipelineRunPoint) {
 const format = (value: number | undefined) => value === undefined ? "—" : compactNumber(value);
 
 /** The conclusion of the chart in words, for readers who cannot see the marks. */
-function summarize(runs: readonly PipelineRunPoint[], metric: string | undefined, mode: string) {
+function summarize(runs: readonly PipelineRunPoint[], metric: string | undefined, mode: string, chartOnly: boolean) {
   const checked = runs.filter(run => run.outcome);
-  const archived = `${runs.length} archived ${mode} run${runs.length === 1 ? "" : "s"}`;
-  if (!checked.length) return `${archived}. No run has a recorded comparison.`;
+  const total = `${runs.length} ${chartOnly ? "" : "archived "}${mode} run${runs.length === 1 ? "" : "s"}`;
+  if (!checked.length) return `${total}. No run has a recorded comparison.`;
   const count = (outcome: string) => checked.filter(run => run.outcome === outcome).length;
-  const other = checked.length - count("pass") - count("fail");
+  const warnings = count("warning");
+  const other = checked.length - count("pass") - count("fail") - warnings;
   const differences = checked.flatMap(run => run.metric === metric && run.difference !== undefined ? [Math.abs(run.difference)] : []);
-  return [`${checked.length} of ${archived} ${checked.length === 1 ? "was" : "were"} compared with a recorded comparator: ${count("pass")} pass`,
-    `${count("fail")} fail`, other ? `${other} limited or unavailable` : undefined].filter(Boolean).join(", ") + "."
+  return [`${checked.length} of ${total} ${checked.length === 1 ? "was" : "were"} compared with a recorded comparator: ${count("pass")} pass`,
+    `${count("fail")} fail`, warnings ? `${warnings} warning` : undefined, other ? `${other} limited or unavailable` : undefined].filter(Boolean).join(", ") + "."
     + (differences.length && metric ? ` Largest difference ${format(Math.max(...differences))} (${metric}).` : "");
 }
 interface MeanMark {
@@ -82,18 +85,18 @@ function position(value: number, domain: ReturnType<typeof extremes>, zero: numb
     : zero + (bottom - zero) * value / (domain.low || -1);
 }
 
-export function PipelineRunOverview({ runs, onSelect, selected, details, status, mode = "n4a pipeline" }: PipelineRunOverviewProps) {
+export function PipelineRunOverview({ runs, onSelect, selected, details, status, mode = "n4a pipeline", chartOnly = false }: PipelineRunOverviewProps) {
   const heading = useId();
   const inspection = useRef<HTMLElement>(null);
   const [pickedDataset, setPickedDataset] = useState("");
   const [pickedMetric, setPickedMetric] = useState("");
   const [pickedTiming, setPickedTiming] = useState("relative");
   const datasets = useMemo(() => new Map(runs.map(run => [run.scenario, run.dataset])), [runs]);
-  const byMean = pickedDataset === "mean";
-  const dataset = pickedDataset.startsWith("case:") ? pickedDataset.slice(5) : "";
+  const byMean = !chartOnly && pickedDataset === "mean";
+  const dataset = !chartOnly && pickedDataset.startsWith("case:") ? pickedDataset.slice(5) : "";
   const scoped = useMemo(() => runs.filter(run => !dataset || run.scenario === dataset), [runs, dataset]);
   const metrics = [...new Set(scoped.flatMap(run => run.metric ? [run.metric] : []))];
-  const metric = metrics.includes(pickedMetric) ? pickedMetric : metrics[0];
+  const metric = !chartOnly && metrics.includes(pickedMetric) ? pickedMetric : metrics[0];
   const implementations = new Map<string, PipelineRunPoint[]>();
   scoped.forEach(run => {
     const key = implementationKey(run);
@@ -130,13 +133,13 @@ export function PipelineRunOverview({ runs, onSelect, selected, details, status,
 
   return <section className="n4-run-overview" aria-labelledby={heading}>
     <header className="n4-replay-heading">
-      <div><h2 id={heading}>Runs by implementation</h2><small>{scoped.length} archived runs</small></div>
-      {datasets.size > 1 && <label>Dataset <select aria-label="Dataset" value={pickedDataset} onChange={event => setPickedDataset(event.target.value)}>
+      <div><h2 id={heading}>Runs by implementation</h2><small>{scoped.length} {chartOnly ? "runs" : "archived runs"}</small></div>
+      {!chartOnly && datasets.size > 1 && <label>Dataset <select aria-label="Dataset" value={pickedDataset} onChange={event => setPickedDataset(event.target.value)}>
         <option value="">All runs</option>
         <option value="mean">Mean across datasets</option>
         {[...datasets].map(([id, label]) => <option key={id} value={`case:${id}`}>{label}</option>)}
       </select></label>}
-      {metrics.length > 1 && <label>Difference metric <select aria-label="Difference metric" value={metric} onChange={event => setPickedMetric(event.target.value)}>
+      {!chartOnly && metrics.length > 1 && <label>Difference metric <select aria-label="Difference metric" value={metric} onChange={event => setPickedMetric(event.target.value)}>
         {metrics.map(option => <option key={option}>{option}</option>)}
       </select></label>}
       {hasRelativeTime && hasElapsedTime && <label>Timing <select aria-label="Timing" value={pickedTiming} onChange={event => setPickedTiming(event.target.value)}>
@@ -145,7 +148,7 @@ export function PipelineRunOverview({ runs, onSelect, selected, details, status,
       </select></label>}
     </header>
     <figure>
-      <div className="n4-run-plot-scroll" role="region" tabIndex={0} aria-label="Archived runs chart">
+      <div className="n4-run-plot-scroll" role="region" tabIndex={0} aria-label={chartOnly ? "Run comparison chart" : "Archived runs chart"}>
         <div className="n4-run-plot" style={{ width, height }}>
           <svg width={width} height={height} aria-hidden="true">
             <path d={`M${gutter},${top}V${bottom} M${width - gutter},${top}V${bottom}`} className="n4-run-axis" />
@@ -187,7 +190,7 @@ export function PipelineRunOverview({ runs, onSelect, selected, details, status,
         </div>
       </div>
       <figcaption className="n4-run-legend">
-        <span className="n4-run-summary">{summarize(scoped, metric, mode)}</span>
+        <span className="n4-run-summary">{summarize(scoped, metric, mode, chartOnly)}</span>
         <span><i className="n4-run-symbol is-delta" aria-hidden="true" /> Difference vs recorded comparator</span>
         {(hasRelativeTime || hasElapsedTime) && <span><i className="n4-run-symbol is-time" aria-hidden="true" /> {relativeTime
           ? "Elapsed-time change vs reference" : "Recorded elapsed time"}</span>}
@@ -217,7 +220,7 @@ export function PipelineRunOverview({ runs, onSelect, selected, details, status,
         </tr>))}</tbody></table>
       </div>
     </details>}
-    <details className="n4-run-data">
+    {!chartOnly && <details className="n4-run-data">
       <summary>Chart data and run details</summary>
       <p className="n4-run-note">
         Values are rounded to three significant digits; the exact value is in the tooltip. A dash means not recorded.
@@ -239,6 +242,6 @@ export function PipelineRunOverview({ runs, onSelect, selected, details, status,
           </tr>)}</tbody>
         </table>
       </div>
-    </details>
+    </details>}
   </section>;
 }

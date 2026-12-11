@@ -35,4 +35,13 @@ describe("PipelineRunOverview", () => {
     const unchecked = renderToStaticMarkup(<PipelineRunOverview runs={runs.slice(0, 1)} onSelect={() => {}} />);
     expect(unchecked).toContain("1 archived n4a pipeline run. No run has a recorded comparison.");
   });
+
+  it("uses the supplied runs without adding filters or a second table in chart-only mode", () => {
+    const compared = [...runs, { ...runs[2]!, archive: "warning", scenario: "wide", outcome: "warning" }];
+    const chart = renderToStaticMarkup(<PipelineRunOverview runs={compared} onSelect={() => {}} mode="campaign" chartOnly />);
+    expect(chart).toContain("3 of 4 campaign runs were compared with a recorded comparator: 1 pass, 1 fail, 1 warning.");
+    expect(chart).not.toContain("archived");
+    expect(chart).not.toContain("<select");
+    expect(chart).not.toContain("<table");
+  });
 });

@@ -523,3 +523,123 @@
 .n4mc-reading-head small {
   font-style: italic;
 }
+
+/* ==========================================================================
+   Method run chart (.n4-mrc): one row per implementation, one lane per mode,
+   a logarithmic difference panel with an exact-zero band and a time-ratio panel.
+   Outcome colours always pair with a shape; host role colours come from --t.
+   ========================================================================== */
+.n4-mrc {
+  --n4-mrc-ink: var(--c-text, #0f172a);
+  --n4-mrc-muted: var(--c-muted, #475569);
+  --n4-mrc-line: var(--c-border, #e2e8f0);
+  --n4-mrc-panel: var(--c-surface, #fff);
+  --n4-mrc-pass: var(--c-pass, #047857);
+  --n4-mrc-warn: var(--c-warn, #b45309);
+  --n4-mrc-fail: var(--c-fail, #be123c);
+  --n4-mrc-measured: #64748b;
+  --n4-mrc-time: #4f46e5;
+  --n4-mrc-focus: var(--c-primary-deep, #0f766e);
+  position: relative;
+  /* Clip, not scroll: the lanes follow the measured width, and the axis row stays sticky to the page. */
+  overflow-x: clip;
+  margin: 6px 0 12px;
+  padding: 12px 12px 8px;
+  border: 1px solid var(--n4-mrc-line);
+  border-radius: 10px;
+  background: var(--n4-mrc-panel);
+  color: var(--n4-mrc-ink);
+  font: 12.5px/1.4 var(--c-sans, system-ui, sans-serif);
+}
+.n4-mrc-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 16px; }
+.n4-mrc-head h3 { margin: 0; font-size: 15px; }
+.n4-mrc-count { margin: 2px 0 0; color: var(--n4-mrc-muted); }
+.n4-mrc-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.n4-mrc-actions button, .n4-mrc-switch button {
+  min-height: 30px; padding: 4px 10px; border: 1px solid #cbd5e1; border-radius: 999px; background: #fff;
+  color: var(--n4-mrc-muted); font: 650 12px var(--c-sans, system-ui, sans-serif); cursor: pointer;
+}
+.n4-mrc-switch { display: inline-flex; gap: 4px; }
+.n4-mrc-switch button[aria-pressed="true"] { border-color: var(--n4-mrc-focus); background: #e6f5f2; color: var(--n4-mrc-focus); }
+.n4-mrc-context { margin: 8px 0 4px; padding: 0 0 0 18px; color: var(--n4-mrc-muted); }
+.n4-mrc-context li { margin: 1px 0; }
+.n4-mrc-plot { margin-top: 8px; }
+.n4-mrc-axisrow { position: sticky; top: 0; z-index: 3; display: flex; align-items: flex-end; border-bottom: 1px solid var(--n4-mrc-line); background: var(--n4-mrc-panel); }
+.n4-mrc-corner { flex: none; padding: 0 6px 4px 0; color: var(--n4-mrc-muted); font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.n4-mrc-axis { flex: none; }
+.n4-mrc-axis svg { display: block; overflow: visible; }
+.n4-mrc-axis text { fill: var(--n4-mrc-muted); font: 10.5px var(--c-mono, ui-monospace, monospace); }
+.n4-mrc-axis text.is-reference { fill: var(--n4-mrc-ink); font-weight: 700; }
+.n4-mrc-caption { display: block; padding: 0 12px 2px; }
+.n4-mrc-caption small { display: block; color: var(--n4-mrc-muted); font-size: 11px; }
+.n4-mrc-zero { fill: color-mix(in srgb, var(--n4-mrc-pass) 7%, transparent); }
+.n4-mrc-grid { stroke: #eef2f6; }
+.n4-mrc-ref { stroke: #7c8f99; stroke-dasharray: 3 3; }
+.n4-mrc-group { padding: 4px 0 0; border-top: 1px solid #eef2f6; }
+.n4-mrc-row { display: flex; align-items: stretch; border-top: 1px solid #eef2f6; }
+.n4-mrc-row.is-member .n4-mrc-label { padding-left: 22px; }
+.n4-mrc-group + .n4-mrc-row { border-top: 0; }
+.n4-mrc-label {
+  flex: none; display: flex; flex-direction: column; justify-content: center; gap: 1px; min-width: 0; padding: 3px 6px 3px 8px;
+  border-left: 3px solid var(--t, #94a3b8); background: color-mix(in srgb, var(--t, #94a3b8) 5%, transparent);
+}
+.n4-mrc-title, .n4-mrc-toggle { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 5px; min-width: 0; font-weight: 680; }
+.n4-mrc-toggle { min-height: 24px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.n4-mrc-toggle small { color: var(--n4-mrc-muted); font-weight: 600; }
+.n4-mrc-group .n4-mrc-toggle { padding-left: 8px; font-size: 12px; }
+.n4-mrc-caret { display: inline-block; width: 10px; color: var(--n4-mrc-muted); }
+.n4-mrc-name { overflow-wrap: anywhere; }
+.n4-mrc-tag { padding: 0 5px; border: 1px solid #94a3b8; border-radius: 4px; background: #f1f5f9; font-size: 10.5px; font-weight: 700; white-space: nowrap; }
+.n4-mrc-role { color: var(--n4-mrc-muted); font-size: 10.5px; overflow-wrap: anywhere; }
+.n4-mrc-row.is-baseline .n4-mrc-label { background: color-mix(in srgb, var(--n4-mrc-pass) 8%, transparent); }
+.n4-mrc-lanes { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+.n4-mrc-laneline { display: flex; align-items: center; }
+.n4-mrc-laneline + .n4-mrc-laneline { border-top: 1px dashed #f1f5f9; }
+.n4-mrc-mode { flex: none; color: var(--n4-mrc-muted); font: 700 10px var(--c-sans, system-ui, sans-serif); text-align: center; }
+.n4-mrc-mode.is-sdk { color: #115e59; }
+.n4-mrc-lane { position: relative; flex: none; }
+.n4-mrc-lane > svg { position: absolute; inset: 0; }
+.n4-mrc-none, .n4-mrc-baseline { position: absolute; top: 50%; transform: translateY(-50%); color: #94a3b8; font-size: 10.5px; font-style: italic; white-space: nowrap; }
+.n4-mrc-none { left: 12px; }
+.n4-mrc-baseline { transform: translate(6px, -50%); color: #115e59; font-weight: 650; }
+.n4-mrc-baseline.is-left { transform: translate(calc(-100% - 6px), -50%); }
+.n4-mrc-mark {
+  position: absolute; display: grid; place-items: center; min-width: 24px; min-height: 24px; padding: 0;
+  border: 0; border-radius: 50%; background: transparent; transform: translate(-50%, -50%); cursor: pointer;
+}
+.n4-mrc-mark svg { overflow: visible; }
+.n4-mrc-mark svg :is(circle, path, rect) { fill: var(--mark); stroke: #fff; stroke-width: 1; }
+.n4-mrc-mark svg .is-hollow, .n4-mrc-key svg .is-hollow { fill: #fff; stroke: var(--mark); stroke-width: 1.6; }
+.n4-mrc-mark svg text, .n4-mrc-key svg text { fill: #fff; font: 700 9px var(--c-sans, system-ui, sans-serif); pointer-events: none; }
+.n4-mrc-mark svg text.is-small { font-size: 7.5px; }
+.n4-mrc-mark.is-measured svg text { fill: var(--mark); }
+.n4-mrc :is(.n4-mrc-mark, .n4-mrc-key).is-warning { --mark: var(--n4-mrc-warn); }
+.n4-mrc :is(.n4-mrc-mark, .n4-mrc-key).is-fail { --mark: var(--n4-mrc-fail); }
+.n4-mrc :is(.n4-mrc-mark, .n4-mrc-key).is-measured { --mark: var(--n4-mrc-measured); }
+.n4-mrc :is(.n4-mrc-mark, .n4-mrc-key).is-time { --mark: var(--n4-mrc-time); }
+.n4-mrc :is(.n4-mrc-mark, .n4-mrc-key).is-pass { --mark: var(--n4-mrc-pass); }
+.n4-mrc-mark svg .is-range { fill: color-mix(in srgb, var(--mark) 16%, #fff); stroke: var(--mark); stroke-width: 1.3; stroke-dasharray: 3 2; }
+.n4-mrc-mark.is-range { border-radius: 9px; }
+.n4-mrc-mark.is-range svg text { fill: color-mix(in srgb, var(--mark) 75%, #000); }
+.n4-mrc-mark.is-crowded svg { opacity: .78; }
+.n4-mrc-mark:hover { z-index: 2; }
+.n4-mrc-mark:focus-visible { z-index: 2; outline: 2px solid var(--n4-mrc-focus); outline-offset: -1px; }
+.n4-mrc-mark[aria-pressed="true"] { z-index: 2; box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--n4-mrc-ink); }
+.n4-mrc-tip {
+  position: absolute; z-index: 8; width: 300px; max-width: calc(100% - 16px); padding: 8px 10px; transform: translateY(calc(-100% - 8px));
+  border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; box-shadow: 0 8px 24px -8px rgb(15 23 42 / .3); pointer-events: auto;
+}
+.n4-mrc-tip b, .n4-mrc-tip span, .n4-mrc-tip small { display: block; }
+.n4-mrc-tip span { font-family: var(--c-mono, ui-monospace, monospace); font-size: 12px; }
+.n4-mrc-tip ul { margin: 4px 0; padding-left: 16px; }
+.n4-mrc-tip small { margin-top: 3px; color: var(--n4-mrc-muted); }
+.n4-mrc-tip.is-pinned { border-color: var(--n4-mrc-ink); }
+.n4-mrc-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 8px 0 2px; color: var(--n4-mrc-muted); font-size: 11.5px; }
+.n4-mrc-keys { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.n4-mrc-key { display: inline-flex; align-items: center; gap: 3px; }
+.n4-mrc-key svg :is(circle, path, rect) { fill: var(--mark); }
+@media (max-width: 560px) {
+  .n4-mrc { padding: 10px 8px 6px; }
+  .n4-mrc-label { padding-left: 5px; }
+  .n4-mrc-role { display: none; }
+}
