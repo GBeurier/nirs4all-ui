@@ -60,6 +60,9 @@ jobs:
 
   publish:
     needs: build
+    permissions:
+      contents: read
+      id-token: write # a trusted publisher of npmjs.com; without one, npm uses the token
     runs-on: ubuntu-latest
     if: (startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-')) || inputs.dry_run == 'false'
     steps:
