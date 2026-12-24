@@ -2,7 +2,7 @@
  * Contracts for the `pipelineEditor` domain.
  *
  * The editor works directly on the canonical nirs4all pipeline JSON (the
- * `pipeline` list of steps accepted by the SDK and stored by the repository).
+ * `pipeline` list of steps accepted by the SDK and stored by Recipes).
  * It never converts the document into a private editor format: every view node
  * points back at a JSON path, and edits are applied in place, so constructs the
  * editor does not model are carried through untouched.
@@ -22,7 +22,7 @@ export type JsonPath = readonly (string | number)[];
 export const BYPASS_KEY = "_bypassed_" as const;
 
 /**
- * The edited document. Same shape as the SDK / repository pipeline wrapper
+ * The edited document. Same shape as the SDK / Recipes pipeline wrapper
  * (`{ name, description, pipeline }`); unknown top-level keys are preserved.
  * A document without bypassed elements is canonical as is.
  */

@@ -22,7 +22,7 @@ Brands:
 - `nirs4all-datasets` (#FFBE00)
 - `nirs4all-providers` (#D946EF)
 - `nirs4all-benchmarks` (#00704A)
-- `nirs4all-repository` (#AC564A)
+- `nirs4all-recipes` (#AC564A)
 - `nirs4all-tools` (#475569)
 - `nirs4all-papers` (#C2255C)
 - `nirs4all-device` (#10B981)

@@ -31,7 +31,7 @@ const EXPECTED_IDS = [
   "nirs4all-datasets",
   "nirs4all-providers",
   "nirs4all-benchmarks",
-  "nirs4all-repository",
+  "nirs4all-recipes",
   "nirs4all-tools",
   "nirs4all-papers",
   "nirs4all-device",

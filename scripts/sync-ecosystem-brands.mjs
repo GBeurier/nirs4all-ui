@@ -37,7 +37,7 @@ const REPO = {
   "nirs4all-datasets": "nirs4all-datasets",
   "nirs4all-providers": "nirs4all-providers",
   "nirs4all-benchmarks": "nirs4all-benchmarks",
-  "nirs4all-repository": "nirs4all-repository",
+  "nirs4all-recipes": "nirs4all-recipes",
   "nirs4all-papers": "nirs4all-papers",
   "dag-ml": "dag-ml",
   "dag-ml-data": "dag-ml-data",

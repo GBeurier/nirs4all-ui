@@ -13,7 +13,7 @@ export interface PipelinePresetCardProps {
   renderVariant: (variant: PipelinePresetVariantId) => ReactNode;
 }
 
-/** Studio preset presentation, shared with the server-rendered repository catalogue. */
+/** Studio preset presentation, shared with the server-rendered Recipes catalogue. */
 export function PipelinePresetCard({
   preset, templateIcon, complexityBadge, complexityHint, complexityIcon, previewIcons,
   labels = {}, moreSteps = (count) => `+${count} more steps`, renderVariant,

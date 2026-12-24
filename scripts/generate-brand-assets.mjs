@@ -41,7 +41,7 @@ const brands = [
   { id: "nirs4all-datasets", accent: "#FFBE00", source: `${ORG}/nirs4all-datasets` },
   { id: "nirs4all-providers", accent: "#D946EF", source: `${ORG}/nirs4all-providers` },
   { id: "nirs4all-benchmarks", accent: "#00704A", source: `${ORG}/nirs4all-benchmarks` },
-  { id: "nirs4all-repository", accent: "#AC564A", source: `${ORG}/nirs4all-repository` },
+  { id: "nirs4all-recipes", accent: "#AC564A", source: `${ORG}/nirs4all-recipes` },
   { id: "nirs4all-tools", accent: "#475569", source: `${ORG}/nirs4all-tools` },
   { id: "nirs4all-papers", accent: "#C2255C", source: `${ORG}/nirs4all-papers` },
   { id: "nirs4all-device", accent: "#10B981", source: `${ORG}/nirs4all-device` },

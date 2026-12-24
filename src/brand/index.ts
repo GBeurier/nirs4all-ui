@@ -24,7 +24,7 @@ export type Nirs4allBrandId =
   | "nirs4all-datasets"
   | "nirs4all-providers"
   | "nirs4all-benchmarks"
-  | "nirs4all-repository"
+  | "nirs4all-recipes"
   | "nirs4all-tools"
   | "nirs4all-papers"
   | "nirs4all-device"
@@ -102,7 +102,7 @@ export const NIRS4ALL_BRANDS: readonly Nirs4allBrandDefinition[] = [
   brand("nirs4all-datasets", "nirs4all-datasets", "Curated dataset catalog", "#FFBE00", ["datasets", "catalog"]),
   brand("nirs4all-providers", "nirs4all-providers", "Optional provider facade", "#D946EF", ["providers", "datasets"]),
   brand("nirs4all-benchmarks", "nirs4all-benchmarks", "Reproducible scored pipelines", "#00704A", ["benchmarks", "arena"]),
-  brand("nirs4all-repository", "nirs4all-repository", "Pipeline repository", "#AC564A", ["repository", "pipelines"]),
+  brand("nirs4all-recipes", "nirs4all-recipes", "Pipeline recipes", "#AC564A", ["recipes", "pipelines"]),
   brand("nirs4all-tools", "nirs4all-tools", "Migration & converter toolkit", "#475569", ["tools", "migration"]),
   brand("nirs4all-papers", "nirs4all-papers", "Deposited papers archive", "#C2255C", ["papers", "reproducibility"]),
   brand("nirs4all-device", "nirs4all-device", "Device integration", "#10B981", ["device", "hardware"]),

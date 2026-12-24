@@ -31,7 +31,7 @@ export const NIRS4ALL_STYLE_ASSETS = [
   {
     id: "pipeline-presets", kind: "css", path: "assets/pipeline-presets.css",
     packageExport: "nirs4all-ui/assets/pipeline-presets.css",
-    description: "Studio and repository pipeline preset cards, statistics, preview lists, and task actions.",
+    description: "Studio and Recipes pipeline preset cards, statistics, preview lists, and task actions.",
   },
   {
     id: "qualification", kind: "css", path: "assets/qualification.css",

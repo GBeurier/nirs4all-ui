@@ -381,16 +381,15 @@ and icons. Import `nirs4all-ui/assets/pipeline-presets.css` for the shared appea
 model helpers. The component supports React server rendering for static catalogues;
 it owns no routing, API access or application state.
 
-The shared preset content is generated from Studio's `api/presets/*.yaml`:
+The shared preset content is the snapshot `catalog/studio-presets.json` of nirs4all-recipes, byte for byte:
 
 ```bash
-python scripts/sync-studio-presets.py --studio ../nirs4all-studio
-# Requires PyYAML; use a Studio or Repository Python environment.
+python scripts/sync-studio-presets.py --recipes ../nirs4all-recipes
 ```
 
 `getStudioPipelinePresets()` returns independent copies of all ten defaults and
-both task variants. Studio checks the snapshot against its authored YAML hashes;
-Repository checks its recipes against the same shared data before rendering.
+both task variants, written with the classes of `n4m`. The snapshot keeps the hashes
+of the Studio YAML files from which Recipes made it.
 
 ### Method comparison table
 
