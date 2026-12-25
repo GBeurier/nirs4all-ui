@@ -24,4 +24,10 @@ describe("Studio preset catalogue", () => {
     expect(next[0]!.name).toBe("Simple PLS");
     expect(next[0]!.variants!.regression!.pipeline.length).toBeGreaterThan(0);
   });
+
+  it("gives no classification preset an OSC filter, which would read the class numbers as a quantity", () => {
+    const withOsc = getStudioPipelinePresets().flatMap((preset) =>
+      Object.entries(preset.variants).filter(([, variant]) => JSON.stringify(variant).includes("n4m.roles.OSC")).map(([task]) => task));
+    expect(withOsc).toEqual(Array(7).fill("regression"));
+  });
 });

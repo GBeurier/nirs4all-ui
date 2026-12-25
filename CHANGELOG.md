@@ -8,6 +8,7 @@ Versions are `X.Y.Z`. A patch release only contains fixes and purely additive, b
 
 - `nirs4all-ui/brand`: the brand `nirs4all-repository` is now `nirs4all-recipes`, with its folder `assets/brands/nirs4all-recipes` and its logos. The old id is refused.
 - `getStudioPipelinePresets()` returns the presets of nirs4all-recipes 0.3.0: their steps name the classes of `n4m`, for nirs4all 1.11, and `catalog_variants` gives the id of the recipe of each task. `scripts/sync-studio-presets.py --recipes` copies the snapshot of Recipes in the place of the YAML files of Studio.
+- Seven classification presets no longer offer `n4m.roles.OSC`, so a run of them gives other scores. It read the class numbers as a quantity: the same classes under other names gave another score. The regression presets keep it.
 
 ## 0.3.16
 
