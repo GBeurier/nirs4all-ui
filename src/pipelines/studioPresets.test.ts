@@ -27,7 +27,10 @@ describe("Studio preset catalogue", () => {
 
   it("gives no classification preset an OSC filter, which would read the class numbers as a quantity", () => {
     const withOsc = getStudioPipelinePresets().flatMap((preset) =>
-      Object.entries(preset.variants).filter(([, variant]) => JSON.stringify(variant).includes("n4m.roles.OSC")).map(([task]) => task));
+      Object.entries(preset.variants!)
+        .filter(([, variant]) => JSON.stringify(variant).includes("n4m.roles.OSC"))
+        .map(([task]) => task),
+    );
     expect(withOsc).toEqual(Array(7).fill("regression"));
   });
 });
