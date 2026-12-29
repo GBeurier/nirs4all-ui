@@ -1,11 +1,14 @@
 /* nirs4all-ui optional browser entry styles (emitted once as dist/browser/browser.css).
  *
- * Class-scoped only: the shared qualification chart/table styles (all `.n4q-*`) plus
+ * Class-scoped chart, workbench, DAG and inspector styles plus
  * prefixed rules for the mounted card and owner proposal list. No `:root`
  * tokens, no global element rules, no fonts or remote assets. Host theme tokens such as
  * `--text` or `--border` are read when present and fall back to the shared palette.
  */
 @import "../../assets/qualification.css";
+@import "../../assets/workbench.css";
+@import "../../assets/dag.css";
+@import "../../assets/n4a-inspector.css";
 @import "../../assets/viz.css";
 @import "../../assets/packageGraph.css";
 @import "../../assets/methodComparison.css";

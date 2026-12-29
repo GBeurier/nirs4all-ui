@@ -44,7 +44,7 @@ Disabled options and an in-progress fieldset are supported without package IO.
 | `datasetBuilder` | `nirs4all-ui/datasetBuilder` | Multisource dataset-builder wizard components and pure dataset-config helpers. |
 | `brand` | `nirs4all-ui/brand` | Ecosystem brand definitions, stable asset paths, palettes, and deterministic SVG generators. |
 | `styles` | `nirs4all-ui/styles` | Default theme tokens, CSS/motion asset manifests, and CSS variable helpers. |
-| `browser` | `nirs4all-ui/browser` | Optional self-contained entry for vanilla (non-React) hosts: three mount functions for the dataset preview card, the spectra explorer (whose own accessible band-data table is the only data table), and the controlled owner proposal list. Bundles React; never part of the root barrel. |
+| `browser` | `nirs4all-ui/browser` | Self-contained mounts for vanilla hosts include the dataset preview, spectra explorer, owner proposals, package graph, method comparisons and read-only N4A inspector. React is bundled in this separate entry. |
 | `assets` | `nirs4all-ui/assets/*` | Package logo kit, ecosystem brand SVGs, default CSS, dataset-builder CSS, quality/lab theme CSS, and animated NIR spectra asset. |
 
 The root export also exposes namespace barrels:
@@ -266,6 +266,12 @@ entries imports it.
   scores as uncalibrated and shows a dash for missing scores. Alternatives report
   their opaque `choiceId`; overrides report the exact host `choice.value`. The host
   keeps the original owner objects and runs every owner call.
+
+Use `projectN4aInspection` on the verified Core inspection and pass the result
+to `mountN4aInspector(element, { inspection, onRequestPreview })`. Keep file
+selection in the host. On a preview request, supply the owner response through
+`projectN4aPreview` and update the mounted view with the complete props. Mounting
+the inspector alone performs no file access or execution.
 
 Hosts stage `nirs4all-ui-browser.iife.js` (or the `.mjs`), `browser.css`,
 `THIRD_PARTY_NOTICES.md` and the texts in `LICENSES/THIRD-PARTY/` together, because

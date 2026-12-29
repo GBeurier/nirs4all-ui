@@ -20,7 +20,7 @@ vi.mock("react-dom/client", () => ({
   },
 }));
 
-import { mountPackageGraph, mountSpectraCompare, mountSpectraExplorer, type SpectraExplorerProps } from "./index.js";
+import { formatN4aBytes, mountN4aInspector, projectN4aInspection, type N4aInspectionView, mountPackageGraph, mountSpectraCompare, mountSpectraExplorer, type SpectraExplorerProps } from "./index.js";
 
 const host = { nodeType: 1 } as unknown as HTMLElement;
 const markup = () => renderToStaticMarkup(roots.renders.at(-1) as ReactElement);
@@ -156,5 +156,61 @@ describe("browser package graph mount", () => {
     expect(roots.created).toBe(1);
     expect(markup()).toContain("0.3.10");
     expect(markup()).not.toContain("0.3.9");
+  });
+});
+
+describe("browser N4A Inspector mount", () => {
+  const inspection: N4aInspectionView = {
+    fileName: "bundle.n4a",
+    byteLength: "18446744073709551615",
+    containerId: "container:1",
+    schema: "nirs4all.n4a.container.v1",
+    schemaVersion: 1,
+    minimumReaderVersion: 1,
+    physicalProfile: "zip-stored.v1",
+    containerSha256: "c".repeat(64),
+    manifestSha256: "d".repeat(64),
+    storageStatus: "verified",
+    executability: "not_evaluated",
+    semantics: {},
+    trainingView: {},
+    requiredFeatures: [],
+    artifacts: [
+      {
+        id: "data:wheat", kind: "dataset", owner: "nirs4all-io", contentType: "nirs4all.dataset", contentVersion: 1, identity: {},
+        section: "data", storage: "embedded", rootMember: "a/root.json", memberPaths: ["a/root.json"], byteLength: "10",
+        rootSha256: "e".repeat(64), requirements: null, contentStatus: "not_evaluated", contentDetail: null,
+      },
+    ],
+    members: [{ path: "a/root.json", byteLength: "10", sha256: "e".repeat(64) }],
+    links: [],
+    entrypoints: [],
+    counts: { overview: 1, data: 1, pipelines: 0, results: 0, models: 0, other: 0, files: 1 },
+    embeddedCount: 1,
+    referenceCount: 0,
+    manifestText: "{}",
+  };
+
+  it("mounts, updates and unmounts without requesting previews by itself", () => {
+    const onRequestPreview = vi.fn();
+    const handle = mountN4aInspector(host, { inspection, onRequestPreview });
+    expect(markup()).toContain("Storage verified");
+    handle.update({ inspection, onRequestPreview, section: "data", selectedArtifactId: "data:wheat" });
+    expect(markup()).toContain("Load preview");
+    handle.update({ inspection, onRequestPreview, section: "data", selectedArtifactId: "data:wheat", previews: { "data:wheat": { status: "loading" } } });
+    expect(markup()).toContain("Loading preview…");
+    expect(onRequestPreview).not.toHaveBeenCalled();
+    handle.unmount();
+    expect(roots.unmounts).toBe(1);
+  });
+
+  it("ignores React nodes smuggled through the data-only props", () => {
+    mountN4aInspector(host, { inspection, sourceSlot: "INJECTED", headerActions: "INJECTED" } as never);
+    expect(markup()).not.toContain("INJECTED");
+  });
+
+  it("exposes the pure projection helpers", () => {
+    expect(typeof projectN4aInspection).toBe("function");
+    expect(formatN4aBytes("1024")).toBe("1.0 KiB");
   });
 });

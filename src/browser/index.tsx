@@ -18,6 +18,8 @@ import { createRoot } from "react-dom/client";
 
 import { DatasetPreviewCard, type DatasetPreviewCardProps } from "../components/DatasetPreviewCard.js";
 import { OwnerProposalList, type OwnerProposalListProps } from "../datasetBuilder/OwnerProposalList.js";
+import { N4aInspector } from "../n4aInspector/N4aInspector.js";
+import type { N4aInspectorProps } from "../n4aInspector/types.js";
 import { PackageGraphView, type PackageGraphViewProps } from "../packageGraph/PackageGraphView.js";
 import { SpectraCompareChart, type SpectraCompareChartProps } from "../qualification/SpectraCompareChart.js";
 import { SpectraExplorer, type SpectraExplorerProps } from "../qualification/SpectraExplorer.js";
@@ -27,6 +29,19 @@ import {
   type PipelineRunOverviewProps,
 } from "../methodComparison/index.js";
 import "./browser.css";
+
+// Pure `.n4a` projections for vanilla hosts: Core-verified inspection → view, owner preview → view.
+export {
+  formatN4aBytes,
+  linkedN4aArtifacts,
+  n4aSectionForKind,
+  projectN4aInspection,
+  projectN4aPreview,
+  N4A_SECTION_LABELS,
+  N4A_SECTIONS,
+} from "../n4aInspector/model.js";
+export type { N4aInspectionDocument, N4aOwnerPreview } from "../n4aInspector/model.js";
+export type * from "../n4aInspector/types.js";
 
 export type { MethodComparisonProps, MethodRunChartProps } from "../methodComparison/index.js";
 export { projectPipelineRuns } from "../methodComparison/index.js";
@@ -173,4 +188,25 @@ export function mountMethodRunChart(host: HTMLElement, props: MethodRunChartProp
 
 export function mountPipelineRunOverview(host: HTMLElement, props: PipelineRunOverviewProps): Mounted<PipelineRunOverviewProps> {
   return mountComponent(host, PipelineRunOverview, props);
+}
+
+/**
+ * Data-only N4A Inspector props: everything except React nodes. Vanilla hosts keep their file
+ * chooser and actions outside the mounted element and pass callbacks for explicit requests.
+ */
+export type BrowserN4aInspectorProps = Omit<N4aInspectorProps, "sourceSlot" | "headerActions">;
+
+function BrowserN4aInspector(props: BrowserN4aInspectorProps) {
+  // Plain-JS callers cannot inject React nodes through the data-only contract.
+  const { sourceSlot: _source, headerActions: _actions, ...data } = props as N4aInspectorProps;
+  return <N4aInspector {...data} />;
+}
+
+/**
+ * Mount the read-only `.n4a` inspector. `update` replaces the complete props (inspection, phase,
+ * section/selection, previews); previews are requested only through `onRequestPreview` when the
+ * user asks, never by mounting or updating.
+ */
+export function mountN4aInspector(host: HTMLElement, props: BrowserN4aInspectorProps): Mounted<BrowserN4aInspectorProps> {
+  return mountComponent(host, BrowserN4aInspector, props);
 }
