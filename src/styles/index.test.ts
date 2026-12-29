@@ -24,6 +24,7 @@ describe("nirs4all-ui/styles", () => {
       "chains-explorer",
       "workbench",
       "conformal-tree",
+      "n4a-inspector",
       "quality-lab-theme",
       "spectra-motion",
     ]);
@@ -51,6 +52,7 @@ describe("nirs4all-ui/styles", () => {
       "chains-explorer": ".n4chains",
       workbench: ".n4wb",
       "conformal-tree": ".n4conf-tree",
+      "n4a-inspector": ".n4ai",
       "quality-lab-theme": "--success",
       "spectra-motion": "<svg",
     } as const;

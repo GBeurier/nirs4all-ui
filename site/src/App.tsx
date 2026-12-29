@@ -9,6 +9,7 @@ import * as chainsExports from "../../src/chains/index.js";
 import * as workbenchExports from "../../src/workbench/index.js";
 import * as playgroundExports from "../../src/playground/index.js";
 import * as inspectorExports from "../../src/inspector/index.js";
+import * as n4aInspectorExports from "../../src/n4aInspector/index.js";
 import * as labExports from "../../src/lab/index.js";
 import * as datasetBuilderExports from "../../src/datasetBuilder/index.js";
 import * as multimodalExports from "../../src/multimodal/index.js";
@@ -26,6 +27,7 @@ import { ChainExplorer, ChainNodeHub, ChainNodeOrbit } from "../../src/chains/in
 import packageJson from "../../package.json" with { type: "json" };
 import { CANONICAL_SITE_URL, PUBLICATION_ASSETS } from "./showcaseMetadata.js";
 import { WorkbenchShowcase } from "./demo/WorkbenchShowcase.js";
+import { N4aInspectorDemo } from "./demo/N4aInspectorDemo.js";
 import { MultimodalBuilderDemo } from "./demo/MultimodalBuilderDemo.js";
 import { MultimodalPipelineDemo } from "./demo/MultimodalPipelineDemo.js";
 import {
@@ -43,6 +45,7 @@ const packageVersion = packageJson.version;
 const EXPORT_SURFACE = [
   { entry: "nirs4all-ui/playground", title: "Playground capsule", symbols: Object.keys(playgroundExports) },
   { entry: "nirs4all-ui/inspector", title: "Inspector capsule", symbols: Object.keys(inspectorExports) },
+  { entry: "nirs4all-ui/n4aInspector", title: "N4A container inspector", symbols: Object.keys(n4aInspectorExports) },
   { entry: "nirs4all-ui/workbench", title: "Workbench kit", symbols: Object.keys(workbenchExports) },
   { entry: "nirs4all-ui/viz", title: "Scientific charts", symbols: Object.keys(vizExports) },
   { entry: "nirs4all-ui/dag", title: "Compiled-graph explorer", symbols: Object.keys(dagExports) },
@@ -71,6 +74,7 @@ const ASSET_REFERENCES = [
   "assets/datasetBuilder.css",
   "assets/conformal.css",
   "assets/workbench.css",
+  "assets/n4a-inspector.css",
   "assets/theme.css",
   "assets/motion/nirs-spectra.svg",
 ] as const;
@@ -335,6 +339,16 @@ export function App() {
         variant="plain"
       >
         <WorkbenchShowcase />
+      </Section>
+
+      <Section
+        id="n4a"
+        kicker="n4aInspector · container inspector"
+        title={<>Explore a <em className="n4-gradient-text">.n4a container</em></>}
+        lead="Inspect the datasets, pipelines, results and models in this synthetic example. Select an artifact to see what the owner verified and which previews are available."
+        variant="plain"
+      >
+        <N4aInspectorDemo />
       </Section>
 
       <Section

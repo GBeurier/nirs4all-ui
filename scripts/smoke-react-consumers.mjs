@@ -105,7 +105,7 @@ async function writeConsumerProject(consumerDir, label) {
     path.join(consumerDir, "src", "type-smoke.tsx"),
     `import { createElement, type ReactElement, type ReactNode } from "react";
 import { renderToString } from "react-dom/server";
-	import { brand, components, dataset, datasetBuilder, lab, runtime, score, styles } from "nirs4all-ui";
+	import { brand, components, dataset, datasetBuilder, lab, n4aInspector, runtime, score, styles } from "nirs4all-ui";
 	import {
 	  getNirs4allBrandAssetPath,
 	  type Nirs4allBrandDefinition,
@@ -133,6 +133,7 @@ import { renderToString } from "react-dom/server";
 	  getSampleStatusDisplay,
 	  type DecisionView,
 	} from "nirs4all-ui/lab";
+import { N4aInspector } from "nirs4all-ui/n4aInspector";
 	import {
 	  buildRuntimeResultStatusView,
   normalizeRuntimeDiagnostics,
@@ -211,6 +212,7 @@ const datasetCardProps: DatasetPreviewCardProps = {
 
 const datasetCard: ReactElement = createElement(DatasetPreviewCard, datasetCardProps);
 const metricBadge: ReactElement = createElement(MetricValueBadge, badgeProps);
+const inspector: ReactElement = createElement(N4aInspector, { variant: "compact" } satisfies n4aInspector.N4aInspectorProps);
 const rootDatasetCard: ReactElement = createElement(components.DatasetPreviewCard, { view: rootDatasetPreview });
 const rootMetricBadge: ReactElement = createElement(components.MetricValueBadge, {
   metric: "rmse",
@@ -248,7 +250,7 @@ const diagnosticsList: ReactElement = createElement(RuntimeDiagnosticList, { dia
 	  sampleStatusLabel,
 	);
 
-renderToString(createElement("section", null, datasetCard, metricBadge, rootDatasetCard, rootMetricBadge, statusBadge, engineBadge, diagnosticsList, visualMetadata));
+renderToString(createElement("section", null, inspector, datasetCard, metricBadge, rootDatasetCard, rootMetricBadge, statusBadge, engineBadge, diagnosticsList, visualMetadata));
 `,
   );
 
@@ -256,12 +258,13 @@ renderToString(createElement("section", null, datasetCard, metricBadge, rootData
     path.join(consumerDir, "src", "runtime-smoke.mjs"),
     `import React from "react";
 import { renderToString } from "react-dom/server";
-import { brand, components, dataset, datasetBuilder, lab, runtime, score, styles } from "nirs4all-ui";
+import { brand, components, dataset, datasetBuilder, lab, n4aInspector, runtime, score, styles } from "nirs4all-ui";
 import { getNirs4allBrandAssetPath, getNirs4allBrandDefinition } from "nirs4all-ui/brand";
 import { DatasetPreviewCard, MetricValueBadge, RuntimeResultStatusBadge } from "nirs4all-ui/components";
 import { buildDatasetPreview } from "nirs4all-ui/dataset";
 import { buildExportConfig } from "nirs4all-ui/datasetBuilder";
 import { buildDecisionView } from "nirs4all-ui/lab";
+import { N4aInspector } from "nirs4all-ui/n4aInspector";
 import { buildRuntimeResultStatusView } from "nirs4all-ui/runtime";
 import { canonicalMetricKey, formatMetricValue } from "nirs4all-ui/score";
 import { getNirs4allCssVariable, getNirs4allStyleAsset } from "nirs4all-ui/styles";
@@ -270,6 +273,9 @@ function assert(condition, message) {
   if (!condition) throw new Error(message);
 }
 
+assert(n4aInspector.N4aInspector === N4aInspector, "inspector subpath and root export differ");
+assert(renderToString(React.createElement(N4aInspector, { variant: "compact" })).includes("N4A Inspector"), "inspector render failed");
+assert(getNirs4allStyleAsset("n4a-inspector").path === "assets/n4a-inspector.css", "inspector style asset failed");
 assert(score.canonicalMetricKey("r2-score") === "r2", "root score namespace import failed");
 assert(canonicalMetricKey("r2_score") === "r2", "score subpath import failed");
 assert(dataset.buildDatasetPreview({ name: "Root dataset" })?.title === "Root dataset", "root dataset namespace import failed");

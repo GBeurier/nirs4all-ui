@@ -15,7 +15,8 @@ export type Nirs4allStyleAssetId =
   | "quality-lab-theme"
   | "spectra-motion"
   | "qualification"
-  | "pipeline-presets";
+  | "pipeline-presets"
+  | "n4a-inspector";
 
 export type Nirs4allStyleAssetKind = "css" | "svg-motion";
 
@@ -79,6 +80,13 @@ export const NIRS4ALL_STYLE_ASSETS = [
     path: "assets/conformal.css",
     packageExport: "nirs4all-ui/assets/conformal.css",
     description: "Default chrome for the nested conformal prediction tree: tier/sample cards, chevrons, chips, legend, and per-coverage level rows.",
+  },
+  {
+    id: "n4a-inspector",
+    kind: "css",
+    path: "assets/n4a-inspector.css",
+    packageExport: "nirs4all-ui/assets/n4a-inspector.css",
+    description: "N4A Inspector layout (sections, artifact detail, previews, exact tables) layered on the workbench tokens and chrome.",
   },
   {
     id: "quality-lab-theme",

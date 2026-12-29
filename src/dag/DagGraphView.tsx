@@ -44,6 +44,8 @@ export interface DagGraphViewProps {
   showMinimap?: boolean;
   showLegend?: boolean;
   showInspector?: boolean;
+  /** Embedded page previews can reserve unmodified scrolling for the page. */
+  wheelZoom?: "always" | "modifier";
   /** Start with dataset-shape annotations on (when the graph carries shapes). Default true. */
   showShapes?: boolean;
   labels?: Partial<DagViewLabels>;
@@ -118,6 +120,7 @@ export function DagGraphView({
   showMinimap = true,
   showLegend = true,
   showInspector = true,
+  wheelZoom = "always",
   showShapes = true,
   labels: labelsProp,
 }: DagGraphViewProps) {
@@ -183,17 +186,18 @@ export function DagGraphView({
     });
   }, []);
 
-  // native, non-passive wheel listener so zoom doesn't scroll the page
+  // Capture only intentional zoom gestures in a scrolling page preview.
   useEffect(() => {
     const svg = svgRef.current;
     if (!svg) return;
     const onWheel = (e: WheelEvent) => {
+      if (wheelZoom === "modifier" && !e.ctrlKey && !e.metaKey) return;
       e.preventDefault();
       zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * 0.0015));
     };
     svg.addEventListener("wheel", onWheel, { passive: false });
     return () => svg.removeEventListener("wheel", onWheel);
-  }, [zoomAt]);
+  }, [zoomAt, wheelZoom]);
 
   const centerOn = useCallback((ln: DagLayoutNode) => {
     setTransform((t) => ({

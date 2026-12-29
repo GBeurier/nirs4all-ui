@@ -10,6 +10,8 @@ import "../../assets/chains.css";
 import "../../assets/datasetBuilder.css";
 import "../../assets/conformal.css";
 import "../../assets/workbench.css";
+import "../../assets/qualification.css";
+import "../../assets/n4a-inspector.css";
 import "../../assets/multimodal.css";
 import "./styles.css";
 

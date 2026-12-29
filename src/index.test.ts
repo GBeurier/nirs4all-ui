@@ -21,6 +21,8 @@ describe("nirs4all-ui root barrel", () => {
     expect(typeof root.playground.Playground).toBe("function");
     expect(typeof root.qualification.buildQualificationReportView).toBe("function");
     expect(typeof root.inspector.Inspector).toBe("function");
+    expect(typeof root.n4aInspector.N4aInspector).toBe("function");
+    expect(typeof root.n4aInspector.formatN4aBytes).toBe("function");
     expect(typeof root.packageGraph.PackageGraphView).toBe("function");
     expect(typeof root.pipelineEditor.PipelineChainEditor).toBe("function");
     expect(typeof root.pipelineEditor.toCanonicalPipeline).toBe("function");

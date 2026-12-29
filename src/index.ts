@@ -21,6 +21,7 @@ export * as chains from "./chains/index.js";
 export * as workbench from "./workbench/index.js";
 export * as playground from "./playground/index.js";
 export * as inspector from "./inspector/index.js";
+export * as n4aInspector from "./n4aInspector/index.js";
 export * as brand from "./brand/index.js";
 export * as styles from "./styles/index.js";
 export * as lab from "./lab/index.js";

@@ -85,6 +85,10 @@
       "types": "./dist/playground/index.d.ts",
       "import": "./dist/playground/index.js"
     },
+    "./n4aInspector": {
+      "types": "./dist/n4aInspector/index.d.ts",
+      "import": "./dist/n4aInspector/index.js"
+    },
     "./inspector": {
       "types": "./dist/inspector/index.d.ts",
       "import": "./dist/inspector/index.js"
