@@ -2,6 +2,16 @@
 
 Versions are `X.Y.Z`. A patch release only contains fixes and purely additive, backward-compatible features.
 
+## [0.4.1] - 2026-12-30
+
+### Added
+
+- Choose methods and edit their parameters with `NodePicker`, `NodeSettings` and `SettingControl`. The picker and the controls use the same host-supplied descriptions.
+- Review files, IO proposals and loaded partitions in `DatasetSpecBuilder`. Saving requires a successful load of the current draft and file selection.
+- Edit named columns and review split choices in `PipelineBuilder`. The host qualifies each execution or export route for the current inputs and pipeline.
+- Switch between sources and targets in `ProjectPlayground`, with optional project-wide undo and redo. Inspect completed and failed variants, searches and trials in `RunInspector`.
+- Mount these components from the standalone browser entry. Hosts retain file access, persistence and execution.
+
 ## [0.4.0] - 2026-12-30
 
 ### Changed (breaking)
