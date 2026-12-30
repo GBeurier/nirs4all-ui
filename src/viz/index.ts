@@ -24,6 +24,7 @@ export * from "./geometry.js";
 // --- spectra + dataset ---
 export * from "./SpectraPlot.js";
 export * from "./Histogram.js";
+export * from "./BinnedDistribution.js";
 export * from "./PcaScatter.js";
 
 // --- regression + classification diagnostics ---

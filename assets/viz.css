@@ -315,25 +315,25 @@
 }
 
 /* reference absorption bands (annotations behind the spectral importance curve) */
-.n4viz-band {
+.n4viz-bands > .n4viz-band {
   fill: var(--n4-viz-band, #7c3aed);
   fill-opacity: 0.09;
   transition: fill-opacity 120ms ease;
 }
 
-.n4viz-band[data-active="true"] {
+.n4viz-bands > .n4viz-band[data-active="true"] {
   fill-opacity: 0.2;
 }
 
 /* bandFocus="important": fewer, more prominent bands over the important regions */
-.n4viz-band[data-focus="important"] {
+.n4viz-bands > .n4viz-band[data-focus="important"] {
   fill-opacity: 0.18;
   stroke: var(--n4-viz-band, #7c3aed);
   stroke-opacity: 0.55;
   stroke-width: 1;
 }
 
-.n4viz-band[data-focus="important"][data-active="true"] {
+.n4viz-bands > .n4viz-band[data-focus="important"][data-active="true"] {
   fill-opacity: 0.3;
 }
 
@@ -576,10 +576,10 @@ button.n4viz-attr-rowlabel {
   .n4viz-cursor-region {
     stroke: CanvasText;
   }
-  .n4viz-band {
+  .n4viz-bands > .n4viz-band {
     fill: GrayText;
   }
-  .n4viz-band[data-focus="important"] {
+  .n4viz-bands > .n4viz-band[data-focus="important"] {
     stroke: CanvasText;
   }
   .n4viz-band-label {
