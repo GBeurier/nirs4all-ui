@@ -25,6 +25,8 @@ export * from "./geometry.js";
 export * from "./SpectraPlot.js";
 export * from "./Histogram.js";
 export * from "./BinnedDistribution.js";
+export * from "./CorrelationProfile.js";
+export * from "./IntervalPlot.js";
 export * from "./PcaScatter.js";
 
 // --- regression + classification diagnostics ---
