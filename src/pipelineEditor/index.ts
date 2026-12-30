@@ -103,3 +103,4 @@ export { CHAIN_GROUP_COLORS, CHAIN_ROLE_COLORS } from "./glyphs.js";
 export { DEFAULT_PIPELINE_CHAIN_LABELS, resolvePipelineChainLabels, type PipelineChainLabels } from "./locale.js";
 export { stepLines, type CellLine } from "./ChainCanvas.js";
 export { PipelineChainEditor, type PipelineChainEditorProps } from "./PipelineChainEditor.js";
+export * from "./PipelineBuilder.js";

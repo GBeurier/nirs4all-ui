@@ -261,6 +261,7 @@ import { renderToString } from "react-dom/server";
 import { brand, components, dataset, datasetBuilder, lab, n4aInspector, runtime, score, styles } from "nirs4all-ui";
 import { getNirs4allBrandAssetPath, getNirs4allBrandDefinition } from "nirs4all-ui/brand";
 import { DatasetPreviewCard, MetricValueBadge, RuntimeResultStatusBadge } from "nirs4all-ui/components";
+import { PipelineBuilder } from "nirs4all-ui/pipelineEditor";
 import { buildDatasetPreview } from "nirs4all-ui/dataset";
 import { buildExportConfig } from "nirs4all-ui/datasetBuilder";
 import { buildDecisionView } from "nirs4all-ui/lab";
@@ -275,6 +276,7 @@ function assert(condition, message) {
 
 const nodes = [{ ref: "example", params: [{ name: "count", forms: [{ type: "int" }] }] }];
 const selected = { nodes, reference: "example" };
+assert(renderToString(React.createElement(PipelineBuilder, { value: { pipeline: [] }, catalog: { operators: [] }, inputs: { name: "Trials", targets: [], target: "", sources: [], training: "20", holdout: "8" } })).includes("No qualified route"), "pipeline builder failed");
 assert(renderToString(React.createElement(datasetBuilder.DatasetSpecBuilder, { files: [], state: { status: "idle" } })).includes("choose files"), "dataset spec picker failed");
 assert(renderToString(React.createElement(components.NodePicker, { ...selected, onPick() {} })).includes("example"), "picker failed");
 assert(renderToString(React.createElement(components.NodeSettings, { ...selected, values: {}, onEdit() {} })).includes("count"), "settings failed");

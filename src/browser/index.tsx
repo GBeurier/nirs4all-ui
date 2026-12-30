@@ -16,6 +16,7 @@ import { createElement, type Attributes, type FunctionComponent } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 
+import { PipelineBuilder, type PipelineBuilderProps } from "../pipelineEditor/PipelineBuilder.js";
 import { NodePicker, NodeSettings, type NodePickerProps, type NodeSettingsProps } from "../components/NodeSettings.js";
 import { DatasetPreviewCard, type DatasetPreviewCardProps } from "../components/DatasetPreviewCard.js";
 import { DatasetSpecBuilder, type DatasetSpecBuilderProps } from "../datasetBuilder/DatasetSpecBuilder.js";
@@ -49,6 +50,8 @@ export { describeMethodNodes, resolveNode } from "../nodeRegistry/settings.js";
 export type { NodeDescription, NodeSetting, NodeValues } from "../nodeRegistry/settings.js";
 export type { NodePickerProps, NodeSettingsProps } from "../components/NodeSettings.js";
 
+export type { PipelineBuilderProps, PipelineInputs, PipelineReview, PipelineRoute, PipelineColumnSelector } from "../pipelineEditor/PipelineBuilder.js";
+export { itemIdAt } from "../pipelineEditor/model.js";
 export type { DatasetPartitionPreview, DatasetSpecBuilderProps, DatasetSpecLoad, DatasetSpecState } from "../datasetBuilder/DatasetSpecBuilder.js";
 export type { MethodComparisonProps, MethodRunChartProps } from "../methodComparison/index.js";
 export { projectPipelineRuns } from "../methodComparison/index.js";
@@ -228,4 +231,8 @@ export function mountNodeSettings(host: HTMLElement, props: NodeSettingsProps): 
 
 export function mountDatasetSpecBuilder(host: HTMLElement, props: DatasetSpecBuilderProps): Mounted<DatasetSpecBuilderProps> {
   return mountComponent(host, DatasetSpecBuilder, props);
+}
+
+export function mountPipelineBuilder(host: HTMLElement, props: PipelineBuilderProps): Mounted<PipelineBuilderProps> {
+  return mountComponent(host, PipelineBuilder, props);
 }

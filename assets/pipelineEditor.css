@@ -1276,3 +1276,47 @@ select.n4rack__input {
     width: 150px;
   }
 }
+
+/* The host-reviewed builder wraps the rack without overriding its gesture controls. */
+.n4pipeline {
+  --n4pipeline-line: var(--n4-color-border, var(--border, #cbd5e1));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .75rem;
+  font: .9rem/1.5 var(--n4-font-sans, system-ui, sans-serif);
+  color: var(--n4-color-text, var(--text, #1e293b));
+  overflow-wrap: anywhere;
+}
+.n4pipeline-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .5rem 1rem;
+}
+.n4pipeline fieldset.n4pipeline-row, .n4pipeline-review {
+  min-width: 0;
+  margin: 0;
+  padding: .6rem 1rem;
+  border: 1px solid var(--n4pipeline-line);
+  border-radius: .75rem;
+  background: var(--n4-color-surface, var(--surface, #fff));
+}
+.n4pipeline-row :is(button, select) {
+  max-width: 100%;
+  border: 1px solid var(--n4pipeline-line);
+  border-radius: .45rem;
+  padding: .4rem .65rem;
+  font: inherit;
+  color: inherit;
+  background: var(--n4-color-bg, var(--paper, #f8fafc));
+}
+.n4pipeline-row :is(button, select):enabled { cursor: pointer; }
+.n4pipeline-row button:disabled { opacity: .55; }
+.n4pipeline-row input { accent-color: var(--n4-color-primary, #0f766e); margin-right: .4rem; }
+.n4pipeline-review .n4pipeline-row + .n4pipeline-row {
+  padding-top: .6rem;
+  margin-top: .6rem;
+  border-top: 1px solid var(--n4pipeline-line);
+}
+.n4pipeline-review [role="alert"] { color: var(--n4-color-danger, #b91c1c); }
+.n4pipeline-row[data-status="ready"] strong { color: var(--n4-color-primary, #0f766e); }

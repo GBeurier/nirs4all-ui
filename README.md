@@ -17,6 +17,28 @@ for choosing archive content. Pass `options`, selected IDs in `value`, and
 `onChange`; the host resolves selected payloads and writes the Core container.
 Disabled options and an in-progress fieldset are supported without package IO.
 
+## Pipeline builder
+
+Use `PipelineBuilder` from `nirs4all-ui/pipelineEditor` with
+`nirs4all-ui/assets/pipelineEditor.css`, or `mountPipelineBuilder` from
+`nirs4all-ui/browser` with the browser stylesheet. It includes the visual chain
+editor, its catalog, keyboard controls, sweeps and host-managed history.
+
+Keep `value` and `inputs` as immutable snapshots. Source and target controls
+report identifiers to the host, which resolves the dataset and updates the
+recipe together. Provide `review.document` and `review.inputs` as the same
+object references that were checked. Editing either snapshot invalidates
+that review. Supply route support and reasons from the host, including any
+groups shared with the retained test set. Only ready routes offer actions.
+
+Use `splitChoice` for an explicit decision about a root split. Each choice
+replaces that step alone with the complete host-proposed step and requires a
+fresh review. To edit named column lists, supply `columns` with the step ID
+from `itemIdAt`, its transformer tuple index and available names. Numeric
+selectors remain in the chain editor. Check, export and run callbacks receive
+a canonical copy with bypassed steps removed. The host owns translation to
+the selected runtime, execution and file handling.
+
 ## DatasetSpec editor
 
 Use `DatasetSpecBuilder` from `nirs4all-ui/datasetBuilder` with
