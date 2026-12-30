@@ -16,6 +16,7 @@ import { createElement, type Attributes, type FunctionComponent } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 
+import { NodePicker, NodeSettings, type NodePickerProps, type NodeSettingsProps } from "../components/NodeSettings.js";
 import { DatasetPreviewCard, type DatasetPreviewCardProps } from "../components/DatasetPreviewCard.js";
 import { OwnerProposalList, type OwnerProposalListProps } from "../datasetBuilder/OwnerProposalList.js";
 import { N4aInspector } from "../n4aInspector/N4aInspector.js";
@@ -42,6 +43,10 @@ export {
 } from "../n4aInspector/model.js";
 export type { N4aInspectionDocument, N4aOwnerPreview } from "../n4aInspector/model.js";
 export type * from "../n4aInspector/types.js";
+
+export { describeMethodNodes, resolveNode } from "../nodeRegistry/settings.js";
+export type { NodeDescription, NodeSetting, NodeValues } from "../nodeRegistry/settings.js";
+export type { NodePickerProps, NodeSettingsProps } from "../components/NodeSettings.js";
 
 export type { MethodComparisonProps, MethodRunChartProps } from "../methodComparison/index.js";
 export { projectPipelineRuns } from "../methodComparison/index.js";
@@ -209,4 +214,12 @@ function BrowserN4aInspector(props: BrowserN4aInspectorProps) {
  */
 export function mountN4aInspector(host: HTMLElement, props: BrowserN4aInspectorProps): Mounted<BrowserN4aInspectorProps> {
   return mountComponent(host, BrowserN4aInspector, props);
+}
+
+export function mountNodePicker(host: HTMLElement, props: NodePickerProps): Mounted<NodePickerProps> {
+  return mountComponent(host, NodePicker, props);
+}
+
+export function mountNodeSettings(host: HTMLElement, props: NodeSettingsProps): Mounted<NodeSettingsProps> {
+  return mountComponent(host, NodeSettings, props);
 }

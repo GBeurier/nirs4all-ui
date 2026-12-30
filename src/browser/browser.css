@@ -12,6 +12,7 @@
 @import "../../assets/viz.css";
 @import "../../assets/packageGraph.css";
 @import "../../assets/methodComparison.css";
+@import "../../assets/nodeSettings.css";
 
 .n4ui-b-root {
   --n4ui-b-text: var(--text, #0f172a);

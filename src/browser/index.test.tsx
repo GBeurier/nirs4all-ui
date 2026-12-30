@@ -20,6 +20,7 @@ vi.mock("react-dom/client", () => ({
   },
 }));
 
+import { mountNodePicker, mountNodeSettings } from "./index.js";
 import { formatN4aBytes, mountN4aInspector, projectN4aInspection, type N4aInspectionView, mountPackageGraph, mountSpectraCompare, mountSpectraExplorer, type SpectraExplorerProps } from "./index.js";
 
 const host = { nodeType: 1 } as unknown as HTMLElement;
@@ -213,4 +214,17 @@ describe("browser N4A Inspector mount", () => {
     expect(typeof projectN4aInspection).toBe("function");
     expect(formatN4aBytes("1024")).toBe("1.0 KiB");
   });
+});
+
+it("mounts the picker and updates the panel with host qualification", () => {
+  const selection = { reference: "example", nodes: [{ ref: "example", params: [] }] };
+  const picker = mountNodePicker(host, { ...selection, onPick: vi.fn() });
+  expect(markup()).toContain("example");
+  picker.unmount();
+  const props = { ...selection, values: {}, onEdit: vi.fn() };
+  const panel = mountNodeSettings(host, props);
+  expect(markup()).toContain("Unqualified");
+  panel.update({ ...props, qualification: "Python only" });
+  expect(markup()).toContain("Python only");
+  panel.unmount();
 });

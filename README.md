@@ -17,6 +17,27 @@ for choosing archive content. Pass `options`, selected IDs in `value`, and
 `onChange`; the host resolves selected payloads and writes the Core container.
 Disabled options and an in-progress fieldset are supported without package IO.
 
+## Node settings
+
+Use `describeMethodNodes(manifest)` from `nirs4all-ui/nodeRegistry` to build one
+entry per declared Methods node. Pass the same `nodes` array and `reference` to
+`NodePicker` and `NodeSettings` from `nirs4all-ui/components`. Import
+`nirs4all-ui/assets/nodeSettings.css` for the default layout. Vanilla hosts
+can use `mountNodePicker` and `mountNodeSettings` from `nirs4all-ui/browser`.
+Remount the panel when switching between steps of the same kind.
+
+The picker calls `onPick(reference)`. The panel reads explicit overrides from
+`values` and calls `onEdit(name, value)` for a single change. Delete that key
+when the value is `undefined` to restore the owner default. Keep other keys,
+including unknown settings. Set the React key to the step ID when switching
+between steps of the same kind to discard unfinished drafts.
+
+Hosts can supply additional signature descriptions and aliases. Only supply
+aliases with matching parameter contracts. The original recipe reference stays
+with the host. Ambiguous names, missing descriptions and absent host evidence
+leave a route unqualified. Hosts provide `qualification` for the current route,
+validate complete settings and handle opaque objects such as callables.
+
 ## Domains
 
 | Domain | Export | What it owns |

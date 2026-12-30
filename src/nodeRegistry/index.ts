@@ -7,3 +7,4 @@
  */
 
 export * from "./n4m.js";
+export * from "./settings.js";
