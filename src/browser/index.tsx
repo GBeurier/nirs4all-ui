@@ -18,6 +18,7 @@ import { createRoot } from "react-dom/client";
 
 import { NodePicker, NodeSettings, type NodePickerProps, type NodeSettingsProps } from "../components/NodeSettings.js";
 import { DatasetPreviewCard, type DatasetPreviewCardProps } from "../components/DatasetPreviewCard.js";
+import { DatasetSpecBuilder, type DatasetSpecBuilderProps } from "../datasetBuilder/DatasetSpecBuilder.js";
 import { OwnerProposalList, type OwnerProposalListProps } from "../datasetBuilder/OwnerProposalList.js";
 import { N4aInspector } from "../n4aInspector/N4aInspector.js";
 import type { N4aInspectorProps } from "../n4aInspector/types.js";
@@ -48,6 +49,7 @@ export { describeMethodNodes, resolveNode } from "../nodeRegistry/settings.js";
 export type { NodeDescription, NodeSetting, NodeValues } from "../nodeRegistry/settings.js";
 export type { NodePickerProps, NodeSettingsProps } from "../components/NodeSettings.js";
 
+export type { DatasetPartitionPreview, DatasetSpecBuilderProps, DatasetSpecLoad, DatasetSpecState } from "../datasetBuilder/DatasetSpecBuilder.js";
 export type { MethodComparisonProps, MethodRunChartProps } from "../methodComparison/index.js";
 export { projectPipelineRuns } from "../methodComparison/index.js";
 
@@ -222,4 +224,8 @@ export function mountNodePicker(host: HTMLElement, props: NodePickerProps): Moun
 
 export function mountNodeSettings(host: HTMLElement, props: NodeSettingsProps): Mounted<NodeSettingsProps> {
   return mountComponent(host, NodeSettings, props);
+}
+
+export function mountDatasetSpecBuilder(host: HTMLElement, props: DatasetSpecBuilderProps): Mounted<DatasetSpecBuilderProps> {
+  return mountComponent(host, DatasetSpecBuilder, props);
 }

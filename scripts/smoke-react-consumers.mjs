@@ -275,6 +275,7 @@ function assert(condition, message) {
 
 const nodes = [{ ref: "example", params: [{ name: "count", forms: [{ type: "int" }] }] }];
 const selected = { nodes, reference: "example" };
+assert(renderToString(React.createElement(datasetBuilder.DatasetSpecBuilder, { files: [], state: { status: "idle" } })).includes("choose files"), "dataset spec picker failed");
 assert(renderToString(React.createElement(components.NodePicker, { ...selected, onPick() {} })).includes("example"), "picker failed");
 assert(renderToString(React.createElement(components.NodeSettings, { ...selected, values: {}, onEdit() {} })).includes("count"), "settings failed");
 assert(n4aInspector.N4aInspector === N4aInspector, "inspector subpath and root export differ");

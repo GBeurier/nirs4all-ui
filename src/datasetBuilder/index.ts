@@ -52,3 +52,4 @@ export {
   type OwnerProposalListProps,
   type OwnerProposalOverrideChoice,
 } from "./OwnerProposalList.js";
+export * from "./DatasetSpecBuilder.js";

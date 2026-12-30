@@ -17,6 +17,24 @@ for choosing archive content. Pass `options`, selected IDs in `value`, and
 `onChange`; the host resolves selected payloads and writes the Core container.
 Disabled options and an in-progress fieldset are supported without package IO.
 
+## DatasetSpec editor
+
+Use `DatasetSpecBuilder` from `nirs4all-ui/datasetBuilder` with
+`nirs4all-ui/assets/datasetSpecBuilder.css`, or `mountDatasetSpecBuilder` from
+`nirs4all-ui/browser` with the browser stylesheet. The host keeps the original
+files, reads their bytes and handles saving.
+
+On `onFiles`, assign a new `inputId`, supply the file names and set
+`state.status` to `checking`. Ask IO for a proposal. Supply its JSON as
+`proposal` and `text`, and optionally pass `decisions` for `OwnerProposalList`.
+On `onEdit`, replace `text` and set the state to `idle`. This includes restoring
+the proposal. On initial load and `onCheck`, have IO validate and materialize
+the selected files with that exact text. Return either an error message or a
+`loaded` state with the original input ID, checked text and partitions in owner
+order. Keep source dimensions, units, targets and identity excerpts aligned.
+Discard superseded requests, including after `onClear`. Saving requires a
+nonempty load matching both the current input ID and text.
+
 ## Node settings
 
 Use `describeMethodNodes(manifest)` from `nirs4all-ui/nodeRegistry` to build one
