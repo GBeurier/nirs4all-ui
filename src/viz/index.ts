@@ -56,3 +56,4 @@ export { compactNumber, signedNumber } from "./description.js";
 // --- pipeline + scores ---
 export * from "./PipelineFlow.js";
 export * from "./ScoreSummary.js";
+export * from "./Sparkline.js";

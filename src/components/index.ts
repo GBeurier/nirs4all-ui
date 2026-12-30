@@ -13,3 +13,4 @@ export * from "./PipelinePresetCard.js";
 export * from "./DatasetDropzone.js";
 export * from "./N4aExportSelection.js";
 export * from "./NodeSettings.js";
+export * from "./ComparisonTable.js";
