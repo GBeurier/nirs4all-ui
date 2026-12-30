@@ -2,6 +2,17 @@
 
 Versions are `X.Y.Z`. A patch release only contains fixes and purely additive, backward-compatible features.
 
+## [0.4.2] - 2026-12-30
+
+### Added
+
+- Compare grouped records with `ComparisonTable` and show gaps with `Sparkline`.
+- Render measured distributions, intervals and channel correlations from host summaries with `BinnedDistribution`, `IntervalPlot` and `CorrelationProfile`.
+
+### Fixed
+
+- Scope spectral annotation styles to their own chart layer.
+
 ## [0.4.1] - 2026-12-30
 
 ### Added
