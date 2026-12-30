@@ -2,7 +2,7 @@
 
 Versions are `X.Y.Z`. A patch release only contains fixes and purely additive, backward-compatible features.
 
-## [0.4.0] - Unreleased
+## [0.4.0] - 2026-12-30
 
 ### Changed (breaking)
 
