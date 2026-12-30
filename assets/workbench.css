@@ -1480,3 +1480,57 @@ button.n4wb-chip-main:hover { color: var(--wb-text); }
 /* heat map legend */
 .n4pg-heat-ramp { width: 120px; height: 9px; border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.08); }
 .n4pg-opside-item .n4pg-op-dot, .n4pg-opgrid-title .n4pg-op-dot { margin-top: 0; }
+
+/* Hosts supply immutable project data and recorded run outcomes. */
+.n4project {
+  --n4project-line: var(--n4-color-border, var(--border, #d6dfe7));
+  --n4project-action: var(--n4-color-primary, var(--teal-d, #0f766e));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .75rem;
+  color: var(--n4-color-text, var(--text, #1e293b));
+  font: .9rem/1.5 var(--n4-font-sans, system-ui, sans-serif);
+  overflow-wrap: anywhere;
+}
+.n4project-capsule { min-width: 0; height: var(--n4project-height, max(620px, 75vh)); }
+.n4project-bar {
+  display: flex;
+  align-items: baseline;
+  gap: .4rem 1rem;
+  flex-wrap: wrap;
+  padding-bottom: .65rem;
+  border-bottom: 1px solid var(--n4project-line);
+}
+.n4project :is(.n4project-bar, .n4project-scroll) button, .n4project > label select, .n4project-bar select {
+  max-width: 100%;
+  color: inherit;
+  font: inherit;
+  background: var(--n4-color-surface, var(--surface, #fff));
+  padding: .38rem .65rem;
+  border: 1px solid var(--n4project-line);
+  border-radius: .5rem;
+  cursor: pointer;
+}
+.n4project :is(.n4project-bar, .n4project-scroll) button[aria-pressed=true] {
+  border-color: var(--n4project-action);
+  color: var(--n4project-action);
+  background: color-mix(in srgb, var(--n4project-action) 10%, transparent);
+}
+.n4project-bar button:disabled { opacity: .5; cursor: default; }
+.n4project-scroll { overflow: auto; max-height: 65vh; }
+.n4project-scroll table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+.n4project-scroll :is(th, td) { padding: .5rem; border-bottom: 1px solid var(--n4project-line); text-align: left; }
+.n4project-scroll thead { position: sticky; top: 0; background: var(--n4-color-surface, var(--surface, #fff)); }
+.n4project-scroll tbody th { min-width: 10rem; }
+.n4project-scroll td { min-width: 6rem; }
+.n4project-scroll td p, .n4project > [role="alert"], .n4project > article [role="alert"] {
+  color: var(--n4-color-danger, #b91c1c);
+}
+.n4project :is(article, .n4project-scroll) dl, .n4project > dl { margin: .25rem 0; }
+.n4project :is(article, .n4project-scroll) dl > div, .n4project > dl > div {
+  display: flex;
+  gap: .25rem .75rem;
+  flex-wrap: wrap;
+}
+.n4project :is(article, .n4project-scroll) dd, .n4project > dl dd { margin: 0; font-weight: 600; }
+.n4project > article summary { cursor: pointer; color: var(--n4project-action); }

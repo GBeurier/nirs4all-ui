@@ -34,3 +34,4 @@ export {
 export { ChainList } from "./ChainList.js";
 export { COMPARE_COLORS, StepChips } from "./views.js";
 export { Inspector, DEFAULT_INSPECTOR_LAYOUT, perspectiveViews, type InspectorPerspective, type InspectorProps } from "./Inspector.js";
+export * from "./RunInspector.js";

@@ -27,4 +27,5 @@ export {
 } from "./locale.js";
 export { OperatorPicker, OPERATOR_KIND_COLORS, OPERATOR_KIND_LABELS } from "./OperatorPicker.js";
 export { PipelinePanel, DatasetCard, type PipelinePanelProps } from "./PipelinePanel.js";
-export { Playground, DEFAULT_PLAYGROUND_LAYOUT, type PlaygroundProps } from "./Playground.js";
+export { Playground, DEFAULT_PLAYGROUND_LAYOUT, type PlaygroundProps, type PlaygroundHistory } from "./Playground.js";
+export * from "./ProjectPlayground.js";

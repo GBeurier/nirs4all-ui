@@ -16,6 +16,8 @@ import { createElement, type Attributes, type FunctionComponent } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 
+import { RunInspector, type RunInspectorProps } from "../inspector/RunInspector.js";
+import { ProjectPlayground, type ProjectPlaygroundProps } from "../playground/ProjectPlayground.js";
 import { PipelineBuilder, type PipelineBuilderProps } from "../pipelineEditor/PipelineBuilder.js";
 import { NodePicker, NodeSettings, type NodePickerProps, type NodeSettingsProps } from "../components/NodeSettings.js";
 import { DatasetPreviewCard, type DatasetPreviewCardProps } from "../components/DatasetPreviewCard.js";
@@ -50,6 +52,8 @@ export { describeMethodNodes, resolveNode } from "../nodeRegistry/settings.js";
 export type { NodeDescription, NodeSetting, NodeValues } from "../nodeRegistry/settings.js";
 export type { NodePickerProps, NodeSettingsProps } from "../components/NodeSettings.js";
 
+export type { RunInspectorProps, RunVariant, InspectorTrial, InspectorSearch } from "../inspector/RunInspector.js";
+export type { ProjectPlaygroundProps, PlaygroundProject, ProjectPreparation } from "../playground/ProjectPlayground.js";
 export type { PipelineBuilderProps, PipelineInputs, PipelineReview, PipelineRoute, PipelineColumnSelector } from "../pipelineEditor/PipelineBuilder.js";
 export { itemIdAt } from "../pipelineEditor/model.js";
 export type { DatasetPartitionPreview, DatasetSpecBuilderProps, DatasetSpecLoad, DatasetSpecState } from "../datasetBuilder/DatasetSpecBuilder.js";
@@ -235,4 +239,12 @@ export function mountDatasetSpecBuilder(host: HTMLElement, props: DatasetSpecBui
 
 export function mountPipelineBuilder(host: HTMLElement, props: PipelineBuilderProps): Mounted<PipelineBuilderProps> {
   return mountComponent(host, PipelineBuilder, props);
+}
+
+export function mountProjectPlayground(host: HTMLElement, props: ProjectPlaygroundProps): Mounted<ProjectPlaygroundProps> {
+  return mountComponent(host, ProjectPlayground, props);
+}
+
+export function mountRunInspector(host: HTMLElement, props: RunInspectorProps): Mounted<RunInspectorProps> {
+  return mountComponent(host, RunInspector, props);
 }

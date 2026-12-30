@@ -17,6 +17,33 @@ for choosing archive content. Pass `options`, selected IDs in `value`, and
 `onChange`; the host resolves selected payloads and writes the Core container.
 Disabled options and an in-progress fieldset are supported without package IO.
 
+## Project preparation and run inspection
+
+`ProjectPlayground` from `nirs4all-ui/playground` binds the existing spectral
+workbench to a host project. Supply immutable source preparations, a selected
+source and target, and unique `rowIds` in the order of the active dataset.
+Use observation keys for repeated samples. Preserve the original sample IDs
+and partition labels on the dataset. Change `revision` whenever rows change.
+Handle source, target, step and selection edits in the host and use the same
+project history for undo and redo. Retain all other source preparations.
+
+The host executes previews and discards superseded requests. Pass the original
+project snapshot with each result. A reordered, filtered or augmented result
+needs an explicit row mapping. Transfer requires the current immutable project
+reference and a host callback. Host-approved transfers carry the full project.
+
+`RunInspector` from `nirs4all-ui/inspector` opens Explain for the selected
+variant. The host supplies recorded choices, durations, fold and final search
+trials, explanations and failures. Give each run and variant a stable ID.
+Keep test scores and predictions private until explicitly opened by the host.
+Pass only authorized scoring contexts and predictions. The Compare view uses
+the original Inspector with owner scores for completed variants. Keep, edit a
+copy and explore actions report the run and variant IDs to the host.
+
+React hosts import `nirs4all-ui/assets/workbench.css` and
+`nirs4all-ui/assets/chains.css`. Vanilla hosts use `mountProjectPlayground`
+and `mountRunInspector` from `nirs4all-ui/browser` with its browser stylesheet.
+
 ## Pipeline builder
 
 Use `PipelineBuilder` from `nirs4all-ui/pipelineEditor` with

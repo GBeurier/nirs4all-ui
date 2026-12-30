@@ -89,7 +89,16 @@ import {
   type VarianceOptions,
 } from "./views.js";
 
+export interface PlaygroundHistory {
+  canUndo: boolean;
+  canRedo: boolean;
+  undo: () => void;
+  redo: () => void;
+}
+
 export interface PlaygroundProps {
+  /** Optional project-wide history for a controlled pipeline. */
+  history?: PlaygroundHistory;
   /** Raw dataset; `null` renders the empty state (with `emptySlot`). */
   dataset: PlaygroundDataset | null;
   /** Operator catalog offered in the picker. */
@@ -323,28 +332,31 @@ export function Playground(props: PlaygroundProps) {
   const [, bump] = useState(0);
   const setPipeline = useCallback(
     (next: readonly PipelineStep[]) => {
+      if (props.history) return setPipelineRaw(next);
       history.current.past.push(pipeline);
       if (history.current.past.length > 100) history.current.past.shift();
       history.current.future = [];
       setPipelineRaw(next);
       bump((n) => n + 1);
     },
-    [pipeline, setPipelineRaw],
+    [pipeline, setPipelineRaw, props.history],
   );
   const undo = useCallback(() => {
+    if (props.history) return props.history.canUndo ? props.history.undo() : undefined;
     const previous = history.current.past.pop();
     if (!previous) return;
     history.current.future.push(pipeline);
     setPipelineRaw(previous);
     bump((n) => n + 1);
-  }, [pipeline, setPipelineRaw]);
+  }, [pipeline, setPipelineRaw, props.history]);
   const redo = useCallback(() => {
+    if (props.history) return props.history.canRedo ? props.history.redo() : undefined;
     const next = history.current.future.pop();
     if (!next) return;
     history.current.past.push(pipeline);
     setPipelineRaw(next);
     bump((n) => n + 1);
-  }, [pipeline, setPipelineRaw]);
+  }, [pipeline, setPipelineRaw, props.history]);
   const [cursor, setCursor] = useState<string | null>(null);
   useEffect(() => {
     if (cursor && cursor !== RAW_CURSOR && !pipeline.some((s) => s.id === cursor)) setCursor(null);
@@ -1146,8 +1158,8 @@ export function Playground(props: PlaygroundProps) {
       onClear={() => setPipeline([])}
       onUndo={undo}
       onRedo={redo}
-      canUndo={history.current.past.length > 0}
-      canRedo={history.current.future.length > 0}
+      canUndo={props.history?.canUndo ?? history.current.past.length > 0}
+      canRedo={props.history?.canRedo ?? history.current.future.length > 0}
       columns={dataset.metadata ?? []}
       rawShape={[raw.matrix.rows, raw.matrix.cols]}
       running={busy}
